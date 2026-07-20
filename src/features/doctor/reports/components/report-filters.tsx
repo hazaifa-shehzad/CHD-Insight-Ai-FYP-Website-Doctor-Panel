@@ -1,0 +1,118 @@
+"use client";
+
+import { HiMagnifyingGlass, HiXMark } from "react-icons/hi2";
+
+import {
+  DEFAULT_REPORT_FILTERS,
+  REPORT_DATE_RANGE_OPTIONS,
+  REPORT_SORT_OPTIONS,
+  REPORT_STATUS_OPTIONS,
+} from "../constants/report.constants";
+import type { ReportFilters as ReportFiltersValue } from "../types/report.types";
+
+interface ReportFiltersProps {
+  value: ReportFiltersValue;
+  onChange: (filters: ReportFiltersValue) => void;
+}
+
+export function ReportFilters({ value, onChange }: ReportFiltersProps) {
+  const hasActiveFilters =
+    value.search.length > 0 ||
+    value.status !== DEFAULT_REPORT_FILTERS.status ||
+    value.dateRange !== DEFAULT_REPORT_FILTERS.dateRange ||
+    value.sort !== DEFAULT_REPORT_FILTERS.sort;
+
+  return (
+    <section
+      aria-label="Report filters"
+      className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-sm md:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_180px_180px_180px_auto]"
+    >
+      <label className="relative block">
+        <span className="sr-only">Search reports</span>
+        <HiMagnifyingGlass
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <input
+          type="search"
+          value={value.search}
+          onChange={(event) =>
+            onChange({ ...value, search: event.target.value })
+          }
+          placeholder="Search case or patient reference"
+          className="min-h-10 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      </label>
+
+      <label>
+        <span className="sr-only">Filter by status</span>
+        <select
+          value={value.status}
+          onChange={(event) =>
+            onChange({
+              ...value,
+              status: event.target.value as ReportFiltersValue["status"],
+            })
+          }
+          className="min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {REPORT_STATUS_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label>
+        <span className="sr-only">Filter by date range</span>
+        <select
+          value={value.dateRange}
+          onChange={(event) =>
+            onChange({
+              ...value,
+              dateRange: event.target.value as ReportFiltersValue["dateRange"],
+            })
+          }
+          className="min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {REPORT_DATE_RANGE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label>
+        <span className="sr-only">Sort reports</span>
+        <select
+          value={value.sort}
+          onChange={(event) =>
+            onChange({
+              ...value,
+              sort: event.target.value as ReportFiltersValue["sort"],
+            })
+          }
+          className="min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {REPORT_SORT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <button
+        type="button"
+        onClick={() => onChange({ ...DEFAULT_REPORT_FILTERS })}
+        disabled={!hasActiveFilters}
+        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <HiXMark aria-hidden="true" className="size-4" />
+        Clear
+      </button>
+    </section>
+  );
+}

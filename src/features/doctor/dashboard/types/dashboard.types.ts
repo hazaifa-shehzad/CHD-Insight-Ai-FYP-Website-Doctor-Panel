@@ -1,0 +1,75 @@
+export const DASHBOARD_TIME_RANGES = ["7d", "30d", "90d", "1y"] as const;
+
+export type DashboardTimeRange = (typeof DASHBOARD_TIME_RANGES)[number];
+
+export type CasePrediction = "chd" | "non-chd" | "pending";
+
+export type CaseStatus = "completed" | "draft" | "processing" | "failed";
+
+export type AiServiceHealth = "operational" | "degraded" | "offline";
+
+export type MetricTone = "neutral" | "critical" | "positive" | "warning";
+
+export interface DashboardMetric {
+  value: number;
+  changePercentage: number;
+  comparisonLabel: string;
+}
+
+export interface DashboardMetrics {
+  totalCases: DashboardMetric;
+  chdCases: DashboardMetric;
+  nonChdCases: DashboardMetric;
+  pendingCases: DashboardMetric;
+}
+
+export interface CaseTrendPoint {
+  date: string;
+  label: string;
+  totalCases: number;
+  chdCases: number;
+  nonChdCases: number;
+}
+
+export interface ChartDistributionPoint {
+  key: string;
+  label: string;
+  value: number;
+}
+
+export interface RecentCase {
+  id: string;
+  caseReference: string;
+  gestationalAgeWeeks: number;
+  submittedAt: string;
+  prediction: CasePrediction;
+  confidence: number | null;
+  status: CaseStatus;
+}
+
+export interface AiServiceStatusData {
+  status: AiServiceHealth;
+  latencyMs: number | null;
+  modelVersion: string;
+  lastCheckedAt: string;
+}
+
+export interface DoctorDashboardData {
+  doctorName: string;
+  lastUpdatedAt: string;
+  metrics: DashboardMetrics;
+  caseTrend: CaseTrendPoint[];
+  predictionDistribution: ChartDistributionPoint[];
+  caseStatus: ChartDistributionPoint[];
+  recentCases: RecentCase[];
+  aiService: AiServiceStatusData;
+}
+
+export interface DashboardApiResponse {
+  data: DoctorDashboardData;
+}
+
+export interface DashboardQueryParams {
+  range: DashboardTimeRange;
+  signal?: AbortSignal;
+}

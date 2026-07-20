@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+/* Keep public content comfortably wide on desktop and ultrawide displays. */
+@media (min-width: 96rem) {
+  .public-site-shell .max-w-7xl {
+    max-width: 112rem;
+  }
+}
+
+:root {
+  --background: oklch(0.985 0.004 210);
+  --foreground: oklch(0.22 0.025 225);
+
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.025 225);
+
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.025 225);
+
+  --primary: oklch(0.42 0.085 190);
+  --primary-foreground: oklch(0.99 0.005 190);
+
+  --secondary: oklch(0.955 0.013 205);
+  --secondary-foreground: oklch(0.27 0.04 215);
+
+  --muted: oklch(0.955 0.009 215);
+  --muted-foreground: oklch(0.52 0.025 220);
+
+  --accent: oklch(0.94 0.022 188);
+  --accent-foreground: oklch(0.31 0.06 190);
+
+  --destructive: oklch(0.58 0.205 27);
+  --destructive-foreground: oklch(0.99 0.004 27);
+
+  --border: oklch(0.89 0.012 215);
+  --input: oklch(0.89 0.012 215);
+  --ring: oklch(0.5 0.085 190);
+
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: oklch(0.17 0.026 220);
+  --foreground: oklch(0.94 0.009 205);
+
+  --card: oklch(0.205 0.03 220);
+  --card-foreground: oklch(0.94 0.009 205);
+
+  --popover: oklch(0.205 0.03 220);
+  --popover-foreground: oklch(0.94 0.009 205);
+
+  --primary: oklch(0.69 0.105 185);
+  --primary-foreground: oklch(0.16 0.026 220);
+
+  --secondary: oklch(0.255 0.032 220);
+  --secondary-foreground: oklch(0.92 0.01 205);
+
+  --muted: oklch(0.255 0.027 220);
+  --muted-foreground: oklch(0.69 0.024 210);
+
+  --accent: oklch(0.29 0.046 190);
+  --accent-foreground: oklch(0.92 0.018 185);
+
+  --destructive: oklch(0.66 0.19 25);
+  --destructive-foreground: oklch(0.98 0.005 25);
+
+  --border: oklch(0.31 0.028 220);
+  --input: oklch(0.31 0.028 220);
+  --ring: oklch(0.65 0.095 185);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+* {
+  box-sizing: border-box;
+  border-color: var(--border);
+}
+
+html {
+  min-width: 320px;
+  background: var(--background);
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  overflow-x: hidden;
+  background:
+    radial-gradient(
+      circle at top right,
+      color-mix(in oklab, var(--primary) 7%, transparent),
+      transparent 28rem
+    ),
+    var(--background);
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--primary) 24%, transparent);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(
+    in oklab,
+    var(--muted-foreground) 35%,
+    transparent
+  );
+  border: 3px solid var(--background);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(
+    in oklab,
+    var(--muted-foreground) 55%,
+    transparent
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
