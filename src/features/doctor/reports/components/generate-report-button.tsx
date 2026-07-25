@@ -9,12 +9,12 @@ import type { Report } from "../types/report.types";
 import { ReportGenerationProgress } from "./report-generation-progress";
 
 interface GenerateReportButtonProps {
-  caseId: string;
+  analysisId: string;
   onGenerated?: (report: Report) => void;
 }
 
 export function GenerateReportButton({
-  caseId,
+  analysisId,
   onGenerated,
 }: GenerateReportButtonProps) {
   const generate = useGenerateReport();
@@ -27,7 +27,7 @@ export function GenerateReportButton({
     }, 180);
 
     try {
-      const report = await generate.mutateAsync({ caseId });
+      const report = await generate.mutateAsync({ analysisId });
       setProgress(100);
       toast.success("Clinical report generated");
       onGenerated?.(report);
@@ -44,7 +44,7 @@ export function GenerateReportButton({
       <button
         type="button"
         onClick={() => void handleGenerate()}
-        disabled={generate.isPending || caseId.trim().length === 0}
+        disabled={generate.isPending || analysisId.trim().length === 0}
         className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
       >
         <HiOutlineDocumentPlus aria-hidden="true" className="size-4" />

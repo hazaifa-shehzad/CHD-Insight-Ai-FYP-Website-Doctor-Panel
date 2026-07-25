@@ -1,7 +1,7 @@
-import type { ContactChannel, ContactFormValues, UniversityDetail } from "@/features/contact/types/contact.types";
+import type { ContactChannel, ContactFormValues } from "@/features/contact/types/contact.types";
 
 export const CONTACT_PAGE_CONTENT = {
-  eyebrow: "Contact the project team",
+  eyebrow: "Contact CHD Insight AI",
   title: "Start a focused conversation about CHD Insight AI",
   description:
     "Use the secure enquiry form for research, clinical, academic, or technical questions. Please do not include patient-identifying or confidential medical information.",
@@ -47,10 +47,3 @@ export const CONTACT_CHANNELS = [
     icon: "clock",
   },
 ] satisfies readonly ContactChannel[];
-
-export const UNIVERSITY_DETAILS = [
-  { label: "Institution", value: "Iqra University, Islamabad H-9 Campus" },
-  { label: "Programme", value: "BS Software Engineering" },
-  { label: "Project", value: "Final Year Research and Development Project" },
-  { label: "Focus", value: "Prenatal congenital heart disease decision support research" },
-] satisfies readonly UniversityDetail[];

@@ -75,7 +75,7 @@ export function CaseSummaryCard({
             className="mt-1 truncate text-xl font-semibold tracking-tight text-foreground"
             id={`case-summary-${clinicalCase.id}`}
           >
-            {clinicalCase.patientName}
+            {clinicalCase.patientIdentifier}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {clinicalCase.patientIdentifier} · Study{" "}

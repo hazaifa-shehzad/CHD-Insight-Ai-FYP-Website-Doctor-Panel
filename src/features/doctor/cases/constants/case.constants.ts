@@ -41,15 +41,6 @@ export const CASE_PRIORITY_OPTIONS: ReadonlyArray<{
   { value: "urgent", label: "Urgent" },
 ];
 
-export const CHD_TYPE_OPTIONS = [
-  "Unspecified / screening",
-  "Ventricular septal defect",
-  "Atrial septal defect",
-  "Tetralogy of Fallot",
-  "Transposition of the great arteries",
-  "Hypoplastic left heart syndrome",
-] as const;
-
 export const CASE_PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 
 export const DEFAULT_CASE_QUERY: CaseListQuery = {

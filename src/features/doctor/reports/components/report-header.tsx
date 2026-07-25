@@ -42,13 +42,16 @@ export function ReportHeader({ report, onBack }: ReportHeaderProps) {
             {report.title}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Patient reference {report.patientReference} • {report.modelVersion}
+            Case reference {report.caseReference} · {report.analysisId} ·{" "}
+            {report.modelVersion}
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <RegenerateReportDialog reportId={report.id} />
-          {report.status === "ready" ? (
-            <DownloadReportButton reportId={report.id} />
+          {report.status === "GENERATED" ? (
+            <>
+              <RegenerateReportDialog reportId={report.id} />
+              <DownloadReportButton reportId={report.id} />
+            </>
           ) : null}
         </div>
       </div>

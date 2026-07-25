@@ -7,19 +7,16 @@ import type {
 
 export const HOME_TRUST_METRICS: readonly TrustMetric[] = [
   {
-    value: 2,
-    label: "Input modalities",
-    detail: "Prenatal ultrasound and structured clinical data",
+    label: "Decision support",
+    detail: "Keeps qualified professionals responsible for every review",
   },
   {
-    value: 3,
-    label: "Evaluation folds",
-    detail: "Patient-separated cross-validation structure",
+    label: "Professional oversight",
+    detail: "Keeps authorized healthcare users in control",
   },
   {
-    value: 5,
-    label: "Configured CHD classes",
-    detail: "Subtype scope remains tied to the approved model mapping",
+    label: "Privacy-aware access",
+    detail: "Uses anonymized references and controlled portal access",
   },
 ];
 
@@ -33,7 +30,7 @@ export const HOME_FEATURES = [
   {
     title: "Explainable outputs",
     description:
-      "Pairs predictions with model confidence, image attention, clinical contributors, and version information for professional review.",
+      "Presents analysis context and limitations for professional review.",
     icon: "eye",
   },
   {
@@ -41,12 +38,6 @@ export const HOME_FEATURES = [
     description:
       "Keeps case references, input snapshots, model metadata, and generated reports connected throughout the analysis lifecycle.",
     icon: "report",
-  },
-  {
-    title: "Privacy-aware workflow",
-    description:
-      "Uses anonymized case references and controlled access so public visitors never interact with patient or operational data.",
-    icon: "shield",
   },
 ] satisfies readonly FeatureItem[];
 
@@ -69,35 +60,35 @@ export const HOME_WORKFLOW_STEPS = [
     step: 3,
     title: "Run multimodal inference",
     description:
-      "Independent encoders produce image and clinical features that are fused for classification.",
+      "The submitted evidence is processed for CHD or Non-CHD classification.",
     icon: "fusion",
   },
   {
     step: 4,
     title: "Review explanation and report",
     description:
-      "The professional reviews the result, confidence, explainability, and documented limitations.",
+      "The professional reviews the result and documented limitations.",
     icon: "file",
   },
 ] satisfies readonly WorkflowStepItem[];
 
 export const HOME_RESEARCH_PRINCIPLES = [
   {
-    title: "Separated responsibilities",
+    title: "Research prototype",
     description:
-      "The Next.js interface, NestJS application backend, and FastAPI inference service remain independently maintainable.",
+      "Current capability is limited to CHD or Non-CHD classification.",
     icon: "layers",
   },
   {
-    title: "Versioned model context",
+    title: "Evidence in context",
     description:
-      "Every completed analysis can be associated with the preprocessing, class mapping, and model version used.",
+      "Image and clinical information remain available for professional review.",
     icon: "brain",
   },
   {
-    title: "Controlled research data",
+    title: "Transparent scope",
     description:
-      "The complete training dataset stays outside operational application storage and public routes.",
-    icon: "database",
+      "Capabilities and limitations are stated clearly throughout the product.",
+    icon: "shield",
   },
 ] satisfies readonly ResearchPrinciple[];

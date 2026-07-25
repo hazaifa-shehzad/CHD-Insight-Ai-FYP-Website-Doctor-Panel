@@ -206,7 +206,7 @@ export function CasesTable({
                   {clinicalCase.caseNumber}
                 </Link>
                 <h2 className="mt-1 truncate font-semibold text-foreground">
-                  {clinicalCase.patientName}
+                  {clinicalCase.patientIdentifier}
                 </h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {clinicalCase.patientIdentifier} ·{" "}

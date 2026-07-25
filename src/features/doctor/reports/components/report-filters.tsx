@@ -20,12 +20,14 @@ export function ReportFilters({ value, onChange }: ReportFiltersProps) {
     value.search.length > 0 ||
     value.status !== DEFAULT_REPORT_FILTERS.status ||
     value.dateRange !== DEFAULT_REPORT_FILTERS.dateRange ||
+    value.result !== DEFAULT_REPORT_FILTERS.result ||
+    value.modelVersion !== DEFAULT_REPORT_FILTERS.modelVersion ||
     value.sort !== DEFAULT_REPORT_FILTERS.sort;
 
   return (
     <section
       aria-label="Report filters"
-      className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-sm md:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_180px_180px_180px_auto]"
+      className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-6"
     >
       <label className="relative block">
         <span className="sr-only">Search reports</span>
@@ -39,9 +41,41 @@ export function ReportFilters({ value, onChange }: ReportFiltersProps) {
           onChange={(event) =>
             onChange({ ...value, search: event.target.value })
           }
-          placeholder="Search case or patient reference"
+          placeholder="Search report ID or case reference"
           className="min-h-10 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
         />
+      </label>
+
+      <label>
+        <span className="sr-only">Filter by result</span>
+        <select
+          value={value.result}
+          onChange={(event) =>
+            onChange({
+              ...value,
+              result: event.target.value as ReportFiltersValue["result"],
+            })
+          }
+          className="min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="all">All results</option>
+          <option value="CHD">CHD</option>
+          <option value="NON_CHD">Non-CHD</option>
+        </select>
+      </label>
+
+      <label>
+        <span className="sr-only">Filter by model version</span>
+        <select
+          value={value.modelVersion}
+          onChange={(event) =>
+            onChange({ ...value, modelVersion: event.target.value })
+          }
+          className="min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="all">All model versions</option>
+          <option value="fusion-v2.4.1">fusion-v2.4.1</option>
+        </select>
       </label>
 
       <label>

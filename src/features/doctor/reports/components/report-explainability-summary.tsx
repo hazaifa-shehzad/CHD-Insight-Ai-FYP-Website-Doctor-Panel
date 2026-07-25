@@ -1,7 +1,6 @@
 import { HiOutlineSparkles } from "react-icons/hi2";
 
 import type { ReportExplainabilitySummaryData } from "../types/report.types";
-import { formatReportProbability } from "../utils/report.utils";
 
 interface ReportExplainabilitySummaryProps {
   data: ReportExplainabilitySummaryData;
@@ -51,36 +50,6 @@ export function ReportExplainabilitySummary({
           </dd>
         </div>
       </dl>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div>
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Image contribution</span>
-            <span className="font-semibold text-foreground">
-              {formatReportProbability(data.imageContribution)}
-            </span>
-          </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-primary"
-              style={{ width: `${data.imageContribution * 100}%` }}
-            />
-          </div>
-        </div>
-        <div>
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Clinical contribution</span>
-            <span className="font-semibold text-foreground">
-              {formatReportProbability(data.clinicalContribution)}
-            </span>
-          </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-muted-foreground"
-              style={{ width: `${data.clinicalContribution * 100}%` }}
-            />
-          </div>
-        </div>
-      </div>
     </section>
   );
 }

@@ -8,13 +8,13 @@ export function PrivacyScreen() {
   return (
     <main id="privacy-top" className="min-h-screen scroll-mt-24 bg-background text-foreground">
       <header className="border-b border-border bg-card">
-        <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+        <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
           <div className="max-w-4xl">
             <p className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
               <FiLock aria-hidden="true" />
               {privacyPageContent.eyebrow}
             </p>
-            <h1 className="mt-5 text-balance text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+            <h1 className="mt-5 text-balance text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
               {privacyPageContent.title}
             </h1>
             <p className="mt-6 max-w-3xl text-base leading-8 text-muted-foreground sm:text-lg">

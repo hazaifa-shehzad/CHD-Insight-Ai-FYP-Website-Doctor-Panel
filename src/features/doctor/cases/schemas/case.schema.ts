@@ -12,13 +12,12 @@ const baseCaseSchema = z.object({
   patientIdentifier: z
     .string()
     .trim()
-    .min(2, "Patient identifier is required")
-    .max(40, "Patient identifier is too long"),
-  patientName: z
-    .string()
-    .trim()
-    .min(2, "Patient name is required")
-    .max(100, "Patient name is too long"),
+    .min(2, "Anonymized case reference is required")
+    .max(40, "Anonymized case reference is too long")
+    .regex(
+      /^[A-Za-z0-9_-]+$/,
+      "Use letters, numbers, hyphens, or underscores only",
+    ),
   maternalAge: z
     .number()
     .int("Maternal age must be a whole number")
@@ -45,7 +44,6 @@ const baseCaseSchema = z.object({
     .min(2, "Facility is required")
     .max(120, "Facility name is too long"),
   priority: z.enum(["routine", "urgent"]),
-  suspectedChdType: optionalTrimmedText(100),
   clinicalNotes: optionalTrimmedText(1500),
 });
 

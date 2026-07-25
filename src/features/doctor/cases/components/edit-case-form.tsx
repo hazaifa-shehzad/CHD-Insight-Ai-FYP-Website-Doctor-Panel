@@ -37,7 +37,6 @@ export function EditCaseForm({
     resolver: zodResolver(editCaseSchema),
     defaultValues: {
       patientIdentifier: clinicalCase.patientIdentifier,
-      patientName: clinicalCase.patientName,
       maternalAge: clinicalCase.maternalAge,
       gestationalAgeWeeks: clinicalCase.gestationalAgeWeeks,
       studyDate: clinicalCase.studyDate,
@@ -46,14 +45,12 @@ export function EditCaseForm({
       priority: clinicalCase.priority,
       status:
         clinicalCase.status === "archived" ? "submitted" : clinicalCase.status,
-      suspectedChdType: clinicalCase.suspectedChdType ?? "",
       clinicalNotes: clinicalCase.clinicalNotes ?? "",
     },
   });
 
   const registrations: CaseFieldRegistrations = {
     patientIdentifier: register("patientIdentifier"),
-    patientName: register("patientName"),
     maternalAge: register("maternalAge", { valueAsNumber: true }),
     gestationalAgeWeeks: register("gestationalAgeWeeks", {
       valueAsNumber: true,
@@ -62,20 +59,17 @@ export function EditCaseForm({
     referringClinician: register("referringClinician"),
     facility: register("facility"),
     priority: register("priority"),
-    suspectedChdType: register("suspectedChdType"),
     clinicalNotes: register("clinicalNotes"),
   };
 
   const fieldErrors: CaseFieldErrors = {
     patientIdentifier: errors.patientIdentifier?.message,
-    patientName: errors.patientName?.message,
     maternalAge: errors.maternalAge?.message,
     gestationalAgeWeeks: errors.gestationalAgeWeeks?.message,
     studyDate: errors.studyDate?.message,
     referringClinician: errors.referringClinician?.message,
     facility: errors.facility?.message,
     priority: errors.priority?.message,
-    suspectedChdType: errors.suspectedChdType?.message,
     clinicalNotes: errors.clinicalNotes?.message,
   };
 

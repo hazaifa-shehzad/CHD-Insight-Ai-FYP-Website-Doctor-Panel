@@ -45,8 +45,3 @@ export interface ContactChannel {
   readonly action: string;
   readonly icon: "message" | "research" | "clinical" | "clock";
 }
-
-export interface UniversityDetail {
-  readonly label: string;
-  readonly value: string;
-}

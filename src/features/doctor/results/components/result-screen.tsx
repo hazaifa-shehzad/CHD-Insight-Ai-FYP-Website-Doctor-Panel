@@ -3,16 +3,13 @@
 import { motion, useReducedMotion } from "motion/react";
 import { FiAlertCircle, FiRefreshCw } from "react-icons/fi";
 import { AnalysisInformation } from "@/features/results/components/analysis-information";
-import { ChdClassCard } from "@/features/results/components/chd-class-card";
-import { ComponentScores } from "@/features/results/components/component-scores";
-import { ConfidenceScoreCard } from "@/features/results/components/confidence-score-card";
 import { ModelInformationCard } from "@/features/results/components/model-information-card";
+import { MultimodalOverview } from "@/features/results/components/multimodal-overview";
 import { PredictionResultCard } from "@/features/results/components/prediction-result-card";
 import { ResultActions } from "@/features/results/components/result-actions";
 import { ResultDisclaimer } from "@/features/results/components/result-disclaimer";
 import { ResultHeader } from "@/features/results/components/result-header";
 import { ResultSkeleton } from "@/features/results/components/result-skeleton";
-import { RiskIndicator } from "@/features/results/components/risk-indicator";
 import { useAnalysisResult } from "@/features/results/hooks/use-analysis-result";
 
 interface ResultScreenProps {
@@ -44,7 +41,8 @@ export function ResultScreen({ analysisId, caseHref }: ResultScreenProps) {
               Result is unavailable
             </h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              The completed result could not be retrieved. Refresh the protected result record.
+              The completed result could not be retrieved. Refresh the protected
+              result record.
             </p>
             <button
               type="button"
@@ -76,13 +74,16 @@ export function ResultScreen({ analysisId, caseHref }: ResultScreenProps) {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)]">
         <div className="space-y-6">
-          {result.prediction === "CHD" && result.chdClass ? (
-            <ChdClassCard chdClass={result.chdClass} />
-          ) : null}
-          <ComponentScores scores={result.componentScores} />
+          <MultimodalOverview model={result.model} />
           {result.explanationSummary ? (
-            <section className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6" aria-labelledby="explanation-summary-title">
-              <h2 id="explanation-summary-title" className="text-lg font-semibold text-foreground">
+            <section
+              className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6"
+              aria-labelledby="explanation-summary-title"
+            >
+              <h2
+                id="explanation-summary-title"
+                className="text-lg font-semibold text-foreground"
+              >
                 Interpretation context
               </h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -94,8 +95,6 @@ export function ResultScreen({ analysisId, caseHref }: ResultScreenProps) {
         </div>
 
         <div className="space-y-6">
-          <ConfidenceScoreCard confidence={result.confidence} />
-          <RiskIndicator riskLevel={result.riskLevel} />
           <AnalysisInformation
             analysis={result.analysis}
             analysisId={result.analysisId}

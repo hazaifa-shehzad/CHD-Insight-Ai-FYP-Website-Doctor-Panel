@@ -115,14 +115,6 @@ export function CaseDetailsDrawer({
                       </div>
                       <div className="sm:col-span-2">
                         <dt className="text-muted-foreground">
-                          Suspected CHD type
-                        </dt>
-                        <dd className="mt-1 font-medium text-foreground">
-                          {caseQuery.data.suspectedChdType ?? "Not specified"}
-                        </dd>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <dt className="text-muted-foreground">
                           Clinical notes
                         </dt>
                         <dd className="mt-1 whitespace-pre-wrap leading-6 text-foreground">

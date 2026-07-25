@@ -21,7 +21,7 @@ export function NotificationsScreen() {
   const handleFilterChange = (nextFilter: NotificationFilter) => { setFilter(nextFilter); setPage(1); };
   const handleOpen = (notification: Notification) => { if (!notification.readAt) markRead.mutate(notification.id); };
   return (
-    <motion.main initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mx-auto w-full max-w-5xl space-y-5">
+    <motion.main initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="w-full space-y-5">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="text-sm font-semibold text-primary">Doctor portal</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Notifications</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">Review analysis, report, feedback, security, and system updates in one place.</p></div>
         <MarkAllReadButton unreadCount={notifications.data?.unreadCount ?? 0} />

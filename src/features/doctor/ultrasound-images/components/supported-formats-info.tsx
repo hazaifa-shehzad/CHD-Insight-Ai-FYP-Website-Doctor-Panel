@@ -12,7 +12,7 @@ export function SupportedFormatsInfo() {
     {
       icon: LuFileImage,
       title: "Supported formats",
-      description: "JPEG, PNG, and WebP images",
+      description: "PNG, JPG, and JPEG images",
     },
     {
       icon: LuImage,

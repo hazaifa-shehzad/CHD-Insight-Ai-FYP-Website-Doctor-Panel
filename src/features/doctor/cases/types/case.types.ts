@@ -11,7 +11,7 @@ export const CASE_PRIORITIES = ["routine", "urgent"] as const;
 
 export const CASE_SORT_FIELDS = [
   "caseNumber",
-  "patientName",
+  "patientIdentifier",
   "studyDate",
   "status",
   "priority",
@@ -36,7 +36,6 @@ export interface ClinicalCase {
   id: string;
   caseNumber: string;
   patientIdentifier: string;
-  patientName: string;
   maternalAge: number;
   gestationalAgeWeeks: number;
   studyDate: string;
@@ -44,7 +43,6 @@ export interface ClinicalCase {
   facility: string;
   priority: CasePriority;
   status: CaseStatus;
-  suspectedChdType?: string;
   clinicalNotes?: string;
   imageCount: number;
   createdAt: string;
@@ -73,21 +71,18 @@ export interface CaseListResponse {
 
 export interface CreateCaseInput {
   patientIdentifier: string;
-  patientName: string;
   maternalAge: number;
   gestationalAgeWeeks: number;
   studyDate: string;
   referringClinician: string;
   facility: string;
   priority: CasePriority;
-  suspectedChdType?: string;
   clinicalNotes?: string;
   initialStatus: Extract<CaseStatus, "draft" | "submitted">;
 }
 
 export interface UpdateCaseInput {
   patientIdentifier: string;
-  patientName: string;
   maternalAge: number;
   gestationalAgeWeeks: number;
   studyDate: string;
@@ -95,7 +90,6 @@ export interface UpdateCaseInput {
   facility: string;
   priority: CasePriority;
   status: Exclude<CaseStatus, "archived">;
-  suspectedChdType?: string;
   clinicalNotes?: string;
 }
 

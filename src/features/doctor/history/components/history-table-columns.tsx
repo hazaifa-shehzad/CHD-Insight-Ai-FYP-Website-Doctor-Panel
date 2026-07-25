@@ -13,8 +13,6 @@ interface HistoryColumnOptions {
 
 const formatDate = (value: string): string =>
   new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-const formatConfidence = (value: number | null): string =>
-  value === null ? "—" : new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 }).format(value);
 const statusLabels: Record<CaseStatus, string> = { draft: "Draft", ready: "Ready", processing: "Processing", completed: "Completed", failed: "Failed" };
 const statusClasses: Record<CaseStatus, string> = {
   draft: "border-border bg-muted text-muted-foreground",
@@ -51,13 +49,8 @@ export const createHistoryTableColumns = ({ sortBy, sortDirection, onSort }: His
     cell: ({ row }) => {
       const item = row.original;
       if (item.predictionResult === "pending") return <span className="text-muted-foreground">Pending</span>;
-      return <div><p className="font-semibold text-foreground">{item.predictionResult === "chd" ? "CHD" : "Non-CHD"}</p>{item.predictedChdType ? <p className="mt-0.5 max-w-56 truncate text-xs text-muted-foreground" title={item.predictedChdType}>{item.predictedChdType}</p> : null}</div>;
+      return <p className="font-semibold text-foreground">{item.predictionResult === "chd" ? "CHD" : "Non-CHD"}</p>;
     },
-  },
-  {
-    accessorKey: "confidence",
-    header: () => <SortButton field="confidence" label="Confidence" sortBy={sortBy} sortDirection={sortDirection} onSort={onSort} />,
-    cell: ({ row }) => <span className="tabular-nums text-foreground">{formatConfidence(row.original.confidence)}</span>,
   },
   {
     accessorKey: "updatedAt",

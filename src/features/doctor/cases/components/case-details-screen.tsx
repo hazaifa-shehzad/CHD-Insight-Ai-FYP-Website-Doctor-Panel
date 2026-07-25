@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { ArchiveCaseDialog } from "@/features/cases/components/archive-case-dialog";
 import { CaseDetailsSkeleton } from "@/features/cases/components/case-details-skeleton";
 import { CaseStatusTimeline } from "@/features/cases/components/case-status-timeline";
+import { CaseRecordNavigation } from "@/features/cases/components/case-record-navigation";
 import { CaseSummaryCard } from "@/features/cases/components/case-summary-card";
 import { DeleteDraftDialog } from "@/features/cases/components/delete-draft-dialog";
 import { EditCaseForm } from "@/features/cases/components/edit-case-form";
@@ -99,7 +100,7 @@ export function CaseDetailsScreen({
 
   if (caseQuery.isPending) {
     return (
-      <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="w-full">
         <CaseDetailsSkeleton />
       </div>
     );
@@ -107,7 +108,7 @@ export function CaseDetailsScreen({
 
   if (caseQuery.isError || !caseQuery.data) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-16 text-center sm:px-6">
+      <div className="w-full py-16 text-center">
         <HiOutlineExclamationTriangle
           aria-hidden="true"
           className="mx-auto size-10 text-destructive"
@@ -144,7 +145,7 @@ export function CaseDetailsScreen({
   const showEditForm = isEditing && canEdit;
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <main className="w-full space-y-6">
       <motion.header
         animate={{ opacity: 1, y: 0 }}
         className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
@@ -203,6 +204,7 @@ export function CaseDetailsScreen({
           </div>
         ) : null}
       </motion.header>
+      <CaseRecordNavigation caseId={caseId} />
 
       {showEditForm ? (
         <EditCaseForm
@@ -247,12 +249,6 @@ export function CaseDetailsScreen({
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">Suspected CHD type</dt>
-                  <dd className="mt-1 font-medium text-foreground">
-                    {clinicalCase.suspectedChdType ?? "Not specified"}
-                  </dd>
-                </div>
-                <div>
                   <dt className="text-muted-foreground">Created</dt>
                   <dd className="mt-1 font-medium text-foreground">
                     {formatDateTime(clinicalCase.createdAt)}
@@ -285,6 +281,6 @@ export function CaseDetailsScreen({
         onOpenChange={setDeleteOpen}
         open={deleteOpen}
       />
-    </div>
+    </main>
   );
 }

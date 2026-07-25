@@ -1,6 +1,5 @@
 import type {
   AttentionRegion,
-  ExplainabilityData,
 } from "../types/explainability.types";
 
 export const clampPercentage = (value: number): number =>
@@ -22,25 +21,3 @@ export const getTopAttentionRegion = (
   regions: AttentionRegion[],
 ): AttentionRegion | undefined =>
   [...regions].sort((first, second) => second.score - first.score)[0];
-
-export const cloneExplainabilityForAnalysis = (
-  source: ExplainabilityData,
-  analysisId: string,
-): ExplainabilityData => ({
-  ...source,
-  analysisId,
-  caseId: analysisId.startsWith("exp-")
-    ? source.caseId
-    : `CHD-${analysisId.toUpperCase()}`,
-  originalImage: { ...source.originalImage },
-  heatmapImage: { ...source.heatmapImage },
-  attentionRegions: source.attentionRegions.map((region) => ({ ...region })),
-  clinicalFeatures: source.clinicalFeatures.map((feature) => ({ ...feature })),
-  summary: {
-    ...source.summary,
-    supportingSignals: [...source.summary.supportingSignals],
-    counterSignals: [...source.summary.counterSignals],
-  },
-  methods: source.methods.map((method) => ({ ...method })),
-  limitations: [...source.limitations],
-});

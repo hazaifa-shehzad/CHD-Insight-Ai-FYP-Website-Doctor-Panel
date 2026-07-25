@@ -1,12 +1,5 @@
 @import "tailwindcss";
 
-/* Keep public content comfortably wide on desktop and ultrawide displays. */
-@media (min-width: 96rem) {
-  .public-site-shell .max-w-7xl {
-    max-width: 112rem;
-  }
-}
-
 :root {
   --background: oklch(0.985 0.004 210);
   --foreground: oklch(0.22 0.025 225);
@@ -70,6 +63,9 @@
 }
 
 @theme inline {
+  /* Shared page shells stay fluid, but do not become uncomfortably wide. */
+  --container-7xl: 100rem;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 

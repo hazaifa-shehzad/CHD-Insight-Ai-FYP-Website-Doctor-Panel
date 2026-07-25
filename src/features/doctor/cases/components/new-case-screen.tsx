@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useRef } from "react";
 import { HiChevronLeft } from "react-icons/hi2";
 import { toast } from "sonner";
 
@@ -21,32 +22,40 @@ export function NewCaseScreen() {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const createMutation = useCreateCase();
+  const submissionLocked = useRef(false);
 
   const handleSubmit = async (
     values: NewCaseFormValues,
     intent: "draft" | "submitted",
   ) => {
+    if (submissionLocked.current || createMutation.isPending) return;
+    submissionLocked.current = true;
     try {
       const createdCase = await createMutation.mutateAsync({
         ...values,
-        initialStatus: intent,
+        initialStatus: "draft",
       });
       toast.success(
         intent === "draft"
           ? "Draft case saved."
-          : "Case created and submitted.",
+          : "Case created. Continue with clinical data.",
         { description: createdCase.caseNumber },
       );
-      router.push(CASE_ROUTES.details(createdCase.id));
+      router.push(
+        intent === "draft"
+          ? CASE_ROUTES.details(createdCase.id)
+          : `/doctor/cases/${encodeURIComponent(createdCase.id)}/clinical-data`,
+      );
     } catch (error) {
       toast.error("Unable to create case", {
         description: getErrorMessage(error),
       });
+      submissionLocked.current = false;
     }
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <main className="w-full">
       <motion.div
         animate={{ opacity: 1, y: 0 }}
         initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
@@ -76,6 +85,6 @@ export function NewCaseScreen() {
           onSubmit={handleSubmit}
         />
       </motion.div>
-    </div>
+    </main>
   );
 }

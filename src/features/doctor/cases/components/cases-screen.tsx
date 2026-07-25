@@ -79,7 +79,7 @@ export function CasesScreen() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <main className="w-full space-y-6">
       <motion.header
         animate={{ opacity: 1, y: 0 }}
         className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
@@ -217,6 +217,6 @@ export function CasesScreen() {
         }}
         open={Boolean(deleteTarget)}
       />
-    </div>
+    </main>
   );
 }

@@ -8,7 +8,6 @@ import {
   HiOutlineDocumentDuplicate,
 } from "react-icons/hi2";
 
-import { CHD_TYPE_OPTIONS } from "@/features/cases/constants/case.constants";
 import {
   newCaseSchema,
   type NewCaseFormValues,
@@ -16,27 +15,23 @@ import {
 
 export interface CaseFieldRegistrations {
   patientIdentifier: UseFormRegisterReturn;
-  patientName: UseFormRegisterReturn;
   maternalAge: UseFormRegisterReturn;
   gestationalAgeWeeks: UseFormRegisterReturn;
   studyDate: UseFormRegisterReturn;
   referringClinician: UseFormRegisterReturn;
   facility: UseFormRegisterReturn;
   priority: UseFormRegisterReturn;
-  suspectedChdType: UseFormRegisterReturn;
   clinicalNotes: UseFormRegisterReturn;
 }
 
 export interface CaseFieldErrors {
   patientIdentifier?: string;
-  patientName?: string;
   maternalAge?: string;
   gestationalAgeWeeks?: string;
   studyDate?: string;
   referringClinician?: string;
   facility?: string;
   priority?: string;
-  suspectedChdType?: string;
   clinicalNotes?: string;
 }
 
@@ -89,11 +84,11 @@ export function CaseFormFields({
 }: CaseFormFieldsProps) {
   return (
     <div className="grid gap-5">
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-5">
         <FieldShell
           error={errors.patientIdentifier}
           htmlFor="patientIdentifier"
-          label="Patient identifier"
+          label="Anonymized case reference"
           required
         >
           <input
@@ -105,25 +100,8 @@ export function CaseFormFields({
             className={inputClassName}
             disabled={disabled}
             id="patientIdentifier"
-            placeholder="e.g. MRN-10284"
-          />
-        </FieldShell>
-        <FieldShell
-          error={errors.patientName}
-          htmlFor="patientName"
-          label="Patient name"
-          required
-        >
-          <input
-            {...registrations.patientName}
-            aria-describedby={
-              errors.patientName ? "patientName-error" : undefined
-            }
-            aria-invalid={Boolean(errors.patientName)}
-            className={inputClassName}
-            disabled={disabled}
-            id="patientName"
-            placeholder="Enter patient name"
+            autoComplete="off"
+            placeholder="e.g. CHD-2026-001"
           />
         </FieldShell>
       </div>
@@ -194,7 +172,7 @@ export function CaseFormFields({
         </FieldShell>
       </div>
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-5">
         <FieldShell
           error={errors.referringClinician}
           htmlFor="referringClinician"
@@ -250,29 +228,6 @@ export function CaseFormFields({
             <option value="urgent">Urgent</option>
           </select>
         </FieldShell>
-        <FieldShell
-          error={errors.suspectedChdType}
-          htmlFor="suspectedChdType"
-          label="Suspected CHD type"
-        >
-          <select
-            {...registrations.suspectedChdType}
-            aria-describedby={
-              errors.suspectedChdType ? "suspectedChdType-error" : undefined
-            }
-            aria-invalid={Boolean(errors.suspectedChdType)}
-            className={inputClassName}
-            disabled={disabled}
-            id="suspectedChdType"
-          >
-            <option value="">Select when known</option>
-            {CHD_TYPE_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </FieldShell>
       </div>
 
       <FieldShell
@@ -318,21 +273,18 @@ export function NewCaseForm({
     resolver: zodResolver(newCaseSchema),
     defaultValues: {
       patientIdentifier: "",
-      patientName: "",
       maternalAge: 28,
       gestationalAgeWeeks: 22,
       studyDate: new Date().toISOString().slice(0, 10),
       referringClinician: "",
       facility: "",
       priority: "routine",
-      suspectedChdType: "",
       clinicalNotes: "",
     },
   });
 
   const registrations: CaseFieldRegistrations = {
     patientIdentifier: register("patientIdentifier"),
-    patientName: register("patientName"),
     maternalAge: register("maternalAge", { valueAsNumber: true }),
     gestationalAgeWeeks: register("gestationalAgeWeeks", {
       valueAsNumber: true,
@@ -341,20 +293,17 @@ export function NewCaseForm({
     referringClinician: register("referringClinician"),
     facility: register("facility"),
     priority: register("priority"),
-    suspectedChdType: register("suspectedChdType"),
     clinicalNotes: register("clinicalNotes"),
   };
 
   const fieldErrors: CaseFieldErrors = {
     patientIdentifier: errors.patientIdentifier?.message,
-    patientName: errors.patientName?.message,
     maternalAge: errors.maternalAge?.message,
     gestationalAgeWeeks: errors.gestationalAgeWeeks?.message,
     studyDate: errors.studyDate?.message,
     referringClinician: errors.referringClinician?.message,
     facility: errors.facility?.message,
     priority: errors.priority?.message,
-    suspectedChdType: errors.suspectedChdType?.message,
     clinicalNotes: errors.clinicalNotes?.message,
   };
 
@@ -396,7 +345,7 @@ export function NewCaseForm({
             type="submit"
           >
             <HiOutlineCheckCircle aria-hidden="true" className="size-5" />
-            {isSubmitting ? "Creating case…" : "Create and submit"}
+            {isSubmitting ? "Creating case…" : "Create and continue"}
           </button>
         </div>
       </div>

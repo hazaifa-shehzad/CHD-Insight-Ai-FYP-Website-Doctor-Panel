@@ -12,8 +12,6 @@ export type HomeIconName =
   | "shield";
 
 export interface TrustMetric {
-  readonly value: number;
-  readonly suffix?: string;
   readonly label: string;
   readonly detail: string;
 }

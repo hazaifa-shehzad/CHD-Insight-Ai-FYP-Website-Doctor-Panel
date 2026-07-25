@@ -38,7 +38,7 @@ export const limitations = [
   {
     title: "Dataset and population limitations",
     description:
-      "Training data may not represent every hospital, ultrasound device, operator, gestational stage, condition subtype, or patient population.",
+      "Training data may not represent every hospital, ultrasound device, operator, gestational stage, clinical presentation, or patient population.",
     action:
       "Evaluate performance on independent data and communicate unsupported populations clearly.",
     severity: "Critical",

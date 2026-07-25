@@ -19,7 +19,8 @@ export function ContactInformation() {
         Direct your message to the right context
       </h2>
       <p className="mt-4 leading-7 text-muted-foreground">
-        Selecting the most relevant enquiry type helps the project team understand the purpose and required response.
+        Selecting the most relevant enquiry type helps route the message according
+        to its purpose and required response.
       </p>
 
       <div className="mt-7 divide-y divide-border border-y border-border">

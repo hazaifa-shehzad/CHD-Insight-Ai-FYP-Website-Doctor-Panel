@@ -19,7 +19,7 @@ export const privacySections = [
     title: "Scope of this notice",
     summary: "Public website and research prototype",
     paragraphs: [
-      "This notice applies to the CHD Insight AI public website, public contact form, and research demonstration interfaces operated by the project team.",
+      "This notice applies to the CHD Insight AI public website, public contact form, and research demonstration interfaces.",
       "It does not replace the privacy notices, research consent documents, data sharing agreements, or clinical governance policies of a hospital, university, dataset provider, or future deployment partner.",
     ],
   },
@@ -46,7 +46,7 @@ export const privacySections = [
     ],
     items: [
       "Respond to research, clinical, academic, or technical enquiries",
-      "Route a message to the relevant project team context",
+      "Route a message according to the relevant enquiry context",
       "Investigate delivery failures, abuse, or security incidents",
       "Improve the clarity and usability of public project information",
     ],
@@ -66,7 +66,7 @@ export const privacySections = [
     id: "sharing",
     title: "Information sharing",
     paragraphs: [
-      "Public enquiry information should be accessible only to project members or approved service providers who need it to operate the contact workflow, maintain the website, or respond to the message.",
+      "Public enquiry information should be accessible only to authorized recipients or approved service providers who need it to operate the contact workflow, maintain the website, or respond to the message.",
       "Information may also be disclosed when required by applicable law, a valid institutional process, or to protect the security and integrity of the service.",
     ],
     items: [
@@ -95,7 +95,7 @@ export const privacySections = [
     id: "your-choices",
     title: "Your choices and requests",
     paragraphs: [
-      "You may request information about a public contact submission, ask for correction, or request deletion where the project team can reasonably verify the request and no overriding legal or institutional obligation applies.",
+      "You may request information about a public contact submission, ask for correction, or request deletion where the request can be reasonably verified and no overriding legal or institutional obligation applies.",
       "Rights and response procedures can differ by jurisdiction and by the role of a university, hospital, dataset provider, or deployment partner.",
     ],
     items: [

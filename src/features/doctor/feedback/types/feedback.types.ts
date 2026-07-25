@@ -6,8 +6,6 @@ export interface FeedbackRecord {
   caseId: string;
   caseReference: string;
   predictionLabel: "CHD" | "Non-CHD";
-  predictedChdType: string | null;
-  confidence: number;
   status: FeedbackStatus;
   clinicalLabel: ClinicalLabel | null;
   comments: string | null;
@@ -19,8 +17,6 @@ export interface FeedbackContext {
   caseId: string;
   caseReference: string;
   predictionLabel: "CHD" | "Non-CHD";
-  predictedChdType: string | null;
-  confidence: number;
   analysisCompletedAt: string;
   modelVersion: string;
   existingFeedback: FeedbackRecord | null;

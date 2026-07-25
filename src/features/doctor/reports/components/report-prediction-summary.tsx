@@ -1,7 +1,6 @@
 import { HiOutlineHeart, HiOutlineShieldCheck } from "react-icons/hi2";
 
 import type { ReportPredictionSummaryData } from "../types/report.types";
-import { formatReportProbability } from "../utils/report.utils";
 
 interface ReportPredictionSummaryProps {
   data: ReportPredictionSummaryData;
@@ -31,40 +30,18 @@ export function ReportPredictionSummary({
       </div>
 
       <div className="mt-5 rounded-xl border border-border bg-muted/35 p-4">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
           <div>
             <p className="text-sm text-muted-foreground">Model result</p>
             <p className="mt-1 text-lg font-semibold text-foreground">
               {data.label}
             </p>
+            {data.confidence !== undefined ? (
+              <p className="mt-1 text-sm font-medium text-muted-foreground">
+                Confidence {(data.confidence * 100).toFixed(1)}%
+              </p>
+            ) : null}
           </div>
-          <div className="text-right">
-            <p className="text-3xl font-semibold text-primary">
-              {formatReportProbability(data.probability)}
-            </p>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">
-              {data.riskBand} risk band
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-border p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Image branch
-          </p>
-          <p className="mt-2 text-xl font-semibold text-foreground">
-            {formatReportProbability(data.imageBranchProbability)}
-          </p>
-        </div>
-        <div className="rounded-lg border border-border p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Clinical branch
-          </p>
-          <p className="mt-2 text-xl font-semibold text-foreground">
-            {formatReportProbability(data.clinicalBranchProbability)}
-          </p>
         </div>
       </div>
 

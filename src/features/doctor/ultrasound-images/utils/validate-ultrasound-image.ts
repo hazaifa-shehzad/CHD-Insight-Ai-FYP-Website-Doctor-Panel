@@ -29,17 +29,7 @@ const hasValidSignature = async (file: File): Promise<boolean> => {
     bytes[5] === 0x0a &&
     bytes[6] === 0x1a &&
     bytes[7] === 0x0a;
-  const isWebp =
-    bytes[0] === 0x52 &&
-    bytes[1] === 0x49 &&
-    bytes[2] === 0x46 &&
-    bytes[3] === 0x46 &&
-    bytes[8] === 0x57 &&
-    bytes[9] === 0x45 &&
-    bytes[10] === 0x42 &&
-    bytes[11] === 0x50;
-
-  return isJpeg || isPng || isWebp;
+  return isJpeg || isPng;
 };
 
 export const validateUltrasoundImage = async (
@@ -65,7 +55,7 @@ export const validateUltrasoundImage = async (
     errors.push({
       code: "unsupported_type",
       fileName,
-      message: "Use a JPEG, PNG, or WebP image.",
+      message: "Use a PNG, JPG, or JPEG image.",
     });
   }
 
@@ -77,7 +67,7 @@ export const validateUltrasoundImage = async (
     errors.push({
       code: "unsupported_extension",
       fileName,
-      message: "The filename must end in .jpg, .jpeg, .png, or .webp.",
+      message: "The filename must end in .jpg, .jpeg, or .png.",
     });
   }
 

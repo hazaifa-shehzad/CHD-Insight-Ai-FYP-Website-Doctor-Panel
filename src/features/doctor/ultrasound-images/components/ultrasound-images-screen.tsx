@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   LuArrowRight,
   LuImages,
@@ -57,6 +57,7 @@ export function UltrasoundImagesScreen({
   );
   const [replaceImage, setReplaceImage] =
     useState<UltrasoundImageRecord | null>(null);
+  const uploadControllers = useRef(new Map<string, AbortController>());
 
   const uploadedImages = imagesQuery.data?.data ?? [];
   const occupiedPendingSlots = pendingImages.filter(
@@ -88,6 +89,8 @@ export function UltrasoundImagesScreen({
   };
 
   const removePendingImage = (clientId: string) => {
+    uploadControllers.current.get(clientId)?.abort();
+    uploadControllers.current.delete(clientId);
     setPendingImages((current) => {
       const item = current.find((candidate) => candidate.clientId === clientId);
       revokeImagePreview(item?.previewUrl);
@@ -102,6 +105,8 @@ export function UltrasoundImagesScreen({
     width: number,
     height: number,
   ) => {
+    const controller = new AbortController();
+    uploadControllers.current.set(clientId, controller);
     updatePendingImage(clientId, {
       previewUrl,
       width,
@@ -114,10 +119,17 @@ export function UltrasoundImagesScreen({
     try {
       await uploadMutation.mutateAsync({
         file,
+        signal: controller.signal,
         onProgress: (progress) => updatePendingImage(clientId, { progress }),
       });
+      uploadControllers.current.delete(clientId);
       removePendingImage(clientId);
     } catch {
+      if (controller.signal.aborted) {
+        removePendingImage(clientId);
+        return;
+      }
+      uploadControllers.current.delete(clientId);
       updatePendingImage(clientId, {
         status: "error",
         progress: 0,
@@ -174,15 +186,43 @@ export function UltrasoundImagesScreen({
 
   const handleFilesSelected = (files: File[]) => {
     setSelectionErrors([]);
-    const acceptedFiles = files.slice(0, remainingSlots);
-    const rejectedFiles = files.slice(remainingSlots);
+    const knownFiles = new Set([
+      ...uploadedImages.map(
+        (image) => `${image.displayName.toLowerCase()}:${image.sizeBytes}`,
+      ),
+      ...pendingImages.map(
+        (image) => `${image.file.name.toLowerCase()}:${image.file.size}`,
+      ),
+    ]);
+    const uniqueFiles = files.filter((file) => {
+      const key = `${file.name.toLowerCase()}:${file.size}`;
+      if (knownFiles.has(key)) return false;
+      knownFiles.add(key);
+      return true;
+    });
+    const duplicates = files.filter((file) => !uniqueFiles.includes(file));
+    const acceptedFiles = uniqueFiles.slice(0, remainingSlots);
+    const rejectedFiles = uniqueFiles.slice(remainingSlots);
 
     if (rejectedFiles.length > 0) {
-      setSelectionErrors(
-        rejectedFiles.map((file) => ({
-          code: "image_limit_exceeded",
+      setSelectionErrors([
+        ...duplicates.map((file) => ({
+          code: "duplicate_file" as const,
+          fileName: file.name,
+          message: "This image is already selected or uploaded.",
+        })),
+        ...rejectedFiles.map((file) => ({
+          code: "image_limit_exceeded" as const,
           fileName: file.name,
           message: `This case supports up to ${MAX_ULTRASOUND_IMAGE_COUNT} ultrasound images.`,
+        })),
+      ]);
+    } else if (duplicates.length > 0) {
+      setSelectionErrors(
+        duplicates.map((file) => ({
+          code: "duplicate_file",
+          fileName: file.name,
+          message: "This image is already selected or uploaded.",
         })),
       );
     }

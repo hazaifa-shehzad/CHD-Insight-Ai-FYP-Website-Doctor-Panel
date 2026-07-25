@@ -1,6 +1,5 @@
 "use client";
 
-import CountUp from "react-countup";
 import { motion, useReducedMotion } from "motion/react";
 import { FiHeart, FiShield } from "react-icons/fi";
 import {
@@ -8,7 +7,6 @@ import {
   PREDICTION_LABELS,
 } from "@/features/results/constants/result.constants";
 import type { AnalysisResult } from "@/features/results/types/result.types";
-import { confidenceToPercent } from "@/features/results/utils/confidence.utils";
 
 interface PredictionResultCardProps {
   result: AnalysisResult;
@@ -17,7 +15,6 @@ interface PredictionResultCardProps {
 export function PredictionResultCard({ result }: PredictionResultCardProps) {
   const shouldReduceMotion = useReducedMotion();
   const isChd = result.prediction === "CHD";
-  const confidence = confidenceToPercent(result.confidence);
 
   return (
     <motion.section
@@ -59,20 +56,12 @@ export function PredictionResultCard({ result }: PredictionResultCardProps) {
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
               {PREDICTION_DESCRIPTIONS[result.prediction]}
             </p>
+            {result.confidence !== undefined ? (
+              <p className="mt-3 text-sm font-semibold text-foreground">
+                Confidence {(result.confidence * 100).toFixed(1)}%
+              </p>
+            ) : null}
           </div>
-        </div>
-        <div className="min-w-32 rounded-xl border border-border/80 bg-background/85 p-4 text-center shadow-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Confidence
-          </p>
-          <p className="mt-1 text-3xl font-semibold tabular-nums text-foreground">
-            <CountUp
-              end={confidence}
-              decimals={confidence % 1 === 0 ? 0 : 1}
-              duration={shouldReduceMotion ? 0 : 1.1}
-              suffix="%"
-            />
-          </p>
         </div>
       </div>
     </motion.section>

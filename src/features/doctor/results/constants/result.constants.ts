@@ -1,8 +1,4 @@
-import type {
-  ComponentScoreKey,
-  PredictionLabel,
-  RiskLevel,
-} from "@/features/results/types/result.types";
+import type { PredictionLabel } from "@/features/results/types/result.types";
 
 export const RESULT_QUERY_KEYS = {
   all: ["analysis-results"] as const,
@@ -18,30 +14,6 @@ export const PREDICTION_DESCRIPTIONS: Record<PredictionLabel, string> = {
   CHD: "The model identified a pattern associated with congenital heart disease in the submitted multimodal inputs.",
   NON_CHD:
     "The model did not identify a congenital heart disease pattern above its configured decision threshold.",
-};
-
-export const RISK_LEVEL_META: Record<
-  RiskLevel,
-  { label: string; description: string }
-> = {
-  LOW: {
-    label: "Lower model-indicated concern",
-    description: "The output does not remove the need for routine clinical assessment.",
-  },
-  MODERATE: {
-    label: "Moderate model-indicated concern",
-    description: "Review the complete case and consider additional clinical assessment.",
-  },
-  HIGH: {
-    label: "Higher model-indicated concern",
-    description: "Prompt specialist review is appropriate within the applicable clinical pathway.",
-  },
-};
-
-export const COMPONENT_SCORE_LABELS: Record<ComponentScoreKey, string> = {
-  IMAGE: "Ultrasound model",
-  CLINICAL: "Clinical model",
-  FUSION: "Multimodal fusion",
 };
 
 export const RESULT_DISCLAIMER =

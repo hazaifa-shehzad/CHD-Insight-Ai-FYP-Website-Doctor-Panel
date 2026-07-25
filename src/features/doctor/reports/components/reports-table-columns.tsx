@@ -4,7 +4,6 @@ import { HiChevronRight } from "react-icons/hi2";
 import type { ReportListItem } from "../types/report.types";
 import {
   formatReportDate,
-  formatReportProbability,
   getReportStatusClassName,
   getReportStatusLabel,
 } from "../utils/report.utils";
@@ -18,27 +17,27 @@ export const getReportColumns = ({
   onView,
 }: ReportColumnActions): ColumnDef<ReportListItem>[] => [
   {
-    accessorKey: "caseId",
-    header: "Case",
+    accessorKey: "reportId",
+    header: "Report",
     cell: ({ row }) => (
       <div>
-        <p className="font-medium text-foreground">{row.original.caseId}</p>
+        <p className="font-medium text-foreground">{row.original.reportId}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {row.original.patientReference}
+          {row.original.caseReference} · v{row.original.reportVersion}
         </p>
       </div>
     ),
   },
   {
-    accessorKey: "predictionLabel",
+    accessorKey: "result",
     header: "Model result",
     cell: ({ row }) => (
       <div className="max-w-[280px]">
         <p className="truncate font-medium text-foreground">
-          {row.original.predictionLabel}
+          {row.original.result === "NON_CHD" ? "Non-CHD" : "CHD"}
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {formatReportProbability(row.original.probability)} probability
+          {row.original.analysisId}
         </p>
       </div>
     ),
@@ -58,9 +57,12 @@ export const getReportColumns = ({
     accessorKey: "generatedAt",
     header: "Generated",
     cell: ({ row }) => (
-      <span className="whitespace-nowrap text-muted-foreground">
-        {formatReportDate(row.original.generatedAt)}
-      </span>
+      <div className="whitespace-nowrap text-muted-foreground">
+        <p>{formatReportDate(row.original.generatedAt)}</p>
+        <p className="mt-0.5 text-xs">
+          {row.original.generatedBy} · {row.original.modelVersion}
+        </p>
+      </div>
     ),
   },
   {
@@ -69,16 +71,16 @@ export const getReportColumns = ({
     enableSorting: false,
     cell: ({ row }) => (
       <div className="flex items-center justify-end gap-2">
-        {row.original.status === "ready" ? (
+        {row.original.status === "GENERATED" ? (
           <DownloadReportButton reportId={row.original.id} compact />
         ) : null}
         <button
           type="button"
           onClick={() => onView(row.original.id)}
           className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-sm font-semibold text-primary transition hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={`View report for ${row.original.caseId}`}
+          aria-label={`Preview ${row.original.reportId}`}
         >
-          View
+          Preview
           <HiChevronRight aria-hidden="true" className="size-4" />
         </button>
       </div>

@@ -1,35 +1,47 @@
-export type ReportStatus = "ready" | "generating" | "failed";
+export type ReportStatus = "PROCESSING" | "GENERATED" | "FAILED";
 export type ReportDateRange = "all" | "7d" | "30d" | "90d";
 export type ReportSort = "newest" | "oldest" | "case-asc";
 export type ReportStatusFilter = "all" | ReportStatus;
+export type ReportResultFilter = "all" | "CHD" | "NON_CHD";
 
 export interface ReportFilters {
   search: string;
   status: ReportStatusFilter;
   dateRange: ReportDateRange;
+  result: ReportResultFilter;
+  modelVersion: string;
   sort: ReportSort;
+  page: number;
+  pageSize: number;
 }
 
 export interface ReportListItem {
   id: string;
+  reportId: string;
   caseId: string;
-  patientReference: string;
+  caseReference: string;
+  analysisId: string;
   title: string;
   status: ReportStatus;
-  predictionLabel: string;
-  probability: number;
+  result: "CHD" | "NON_CHD";
+  confidence?: number;
   generatedAt: string;
   updatedAt: string;
+  generatedBy: string;
   modelVersion: string;
+  reportVersion: number;
 }
 
 export interface ReportCaseSummary {
   caseId: string;
-  patientReference: string;
+  caseReference: string;
+  analysisId: string;
+  analysisDate: string;
   studyDate: string;
   ultrasoundView: string;
   referringClinician: string;
   facility: string;
+  doctorInformation: string;
 }
 
 export interface ReportClinicalSummaryData {
@@ -41,19 +53,14 @@ export interface ReportClinicalSummaryData {
 }
 
 export interface ReportPredictionSummaryData {
-  label: string;
-  probability: number;
-  riskBand: "low" | "moderate" | "high";
-  imageBranchProbability: number;
-  clinicalBranchProbability: number;
+  label: "CHD" | "Non-CHD";
+  confidence?: number;
   recommendedAction: string;
 }
 
 export interface ReportExplainabilitySummaryData {
   primaryImageRegion: string;
   primaryClinicalFeature: string;
-  imageContribution: number;
-  clinicalContribution: number;
   narrative: string;
 }
 
@@ -78,10 +85,14 @@ export interface Report extends ReportListItem {
 export interface ReportsResponse {
   items: ReportListItem[];
   total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  modelVersions: string[];
 }
 
 export interface GenerateReportInput {
-  caseId: string;
+  analysisId: string;
 }
 
 export interface RegenerateReportInput {

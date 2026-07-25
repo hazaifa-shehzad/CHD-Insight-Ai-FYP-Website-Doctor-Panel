@@ -10,7 +10,10 @@ interface ReportCaseSummaryProps {
 export function ReportCaseSummary({ data }: ReportCaseSummaryProps) {
   const items = [
     ["Case ID", data.caseId],
-    ["Patient reference", data.patientReference],
+    ["Case reference", data.caseReference],
+    ["Analysis ID", data.analysisId],
+    ["Analysis date", data.analysisDate],
+    ["Doctor", data.doctorInformation],
     ["Study date", formatReportDate(data.studyDate)],
     ["Ultrasound view", data.ultrasoundView],
     ["Referring clinician", data.referringClinician],

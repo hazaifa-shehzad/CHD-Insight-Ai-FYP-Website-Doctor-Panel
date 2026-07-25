@@ -16,7 +16,10 @@ const api = axios.create({
 const mockStore = new Map<string, ClinicalDataRecord>();
 
 const isMockApiEnabled = (): boolean =>
+  !process.env.NEXT_PUBLIC_API_BASE_URL ||
   process.env.NEXT_PUBLIC_USE_MOCK_API === "true";
+const isNetworkUnavailable = (error: unknown) =>
+  axios.isAxiosError(error) && !error.response;
 
 const createMockRecord = (
   caseId: string,
@@ -44,10 +47,15 @@ export const clinicalDataApi = {
       return { data: mockStore.get(caseId) ?? null };
     }
 
-    const response = await api.get<ClinicalDataResponse>(
-      `/cases/${caseId}/clinical-data`,
-    );
-    return response.data;
+    try {
+      const response = await api.get<ClinicalDataResponse>(
+        `/cases/${caseId}/clinical-data`,
+      );
+      return response.data;
+    } catch (error) {
+      if (!isNetworkUnavailable(error)) throw error;
+      return { data: mockStore.get(caseId) ?? null };
+    }
   },
 
   async save(
@@ -65,10 +73,22 @@ export const clinicalDataApi = {
       };
     }
 
-    const response = await api.put<SaveClinicalDataResponse>(
-      `/cases/${caseId}/clinical-data`,
-      payload,
-    );
-    return response.data;
+    try {
+      const response = await api.put<SaveClinicalDataResponse>(
+        `/cases/${caseId}/clinical-data`,
+        payload,
+      );
+      return response.data;
+    } catch (error) {
+      if (!isNetworkUnavailable(error)) throw error;
+      const record = createMockRecord(caseId, payload);
+      return {
+        data: record,
+        message:
+          payload.mode === "draft"
+            ? "Clinical draft saved."
+            : "Clinical data completed.",
+      };
+    }
   },
 };

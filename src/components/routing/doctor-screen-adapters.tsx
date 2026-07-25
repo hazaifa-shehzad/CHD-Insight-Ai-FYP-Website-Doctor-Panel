@@ -12,7 +12,9 @@ export function RoutedClinicalDataScreen({ caseId }: { caseId: string }) {
   return (
     <ClinicalDataScreen
       caseId={caseId}
-      onCompleted={() => router.push(`/doctor/cases/${encodeURIComponent(caseId)}/images`)}
+      onCompleted={() =>
+        router.push(`/doctor/cases/${encodeURIComponent(caseId)}/uploads`)
+      }
     />
   );
 }
@@ -22,17 +24,33 @@ export function RoutedUltrasoundImagesScreen({ caseId }: { caseId: string }) {
   return (
     <UltrasoundImagesScreen
       caseId={caseId}
-      onContinue={() => router.push(`/doctor/cases/${encodeURIComponent(caseId)}/analysis`)}
+      onContinue={() =>
+        router.push(`/doctor/cases/${encodeURIComponent(caseId)}/review`)
+      }
     />
   );
 }
 
-export function RoutedExplainabilityScreen({ analysisId }: { analysisId: string }) {
+export function RoutedExplainabilityScreen({
+  analysisId,
+}: {
+  analysisId: string;
+}) {
   const router = useRouter();
-  return <ExplainabilityScreen analysisId={analysisId} onBack={() => router.back()} />;
+  return (
+    <ExplainabilityScreen
+      analysisId={analysisId}
+      onBack={() => router.back()}
+    />
+  );
 }
 
 export function RoutedReportDetailsScreen({ reportId }: { reportId: string }) {
   const router = useRouter();
-  return <ReportDetailsScreen reportId={reportId} onBack={() => router.push("/doctor/reports")} />;
+  return (
+    <ReportDetailsScreen
+      reportId={reportId}
+      onBack={() => router.push("/doctor/reports")}
+    />
+  );
 }

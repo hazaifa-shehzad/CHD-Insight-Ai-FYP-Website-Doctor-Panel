@@ -3,7 +3,6 @@
 import {
   flexRender,
   getCoreRowModel,
-  getPaginationRowModel,
   getSortedRowModel,
   type SortingState,
   useReactTable,
@@ -21,9 +20,18 @@ import { getReportColumns } from "./reports-table-columns";
 interface ReportsTableProps {
   reports: ReportListItem[];
   onView: (reportId: string) => void;
+  page: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
 }
 
-export function ReportsTable({ reports, onView }: ReportsTableProps) {
+export function ReportsTable({
+  reports,
+  onView,
+  page,
+  totalPages,
+  onPageChange,
+}: ReportsTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const columns = useMemo(() => getReportColumns({ onView }), [onView]);
   const table = useReactTable({
@@ -33,8 +41,6 @@ export function ReportsTable({ reports, onView }: ReportsTableProps) {
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    initialState: { pagination: { pageSize: 6 } },
   });
 
   if (reports.length === 0) {
@@ -44,10 +50,18 @@ export function ReportsTable({ reports, onView }: ReportsTableProps) {
           aria-hidden="true"
           className="mx-auto size-9 text-muted-foreground"
         />
-        <h2 className="mt-4 font-semibold text-foreground">No reports found</h2>
+        <h2 className="mt-4 font-semibold text-foreground">
+          No reports generated yet.
+        </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Adjust the filters or generate a report for an available case.
+          Complete a case analysis and generate its report from the result page.
         </p>
+        <a
+          href="/doctor/history"
+          className="mt-5 inline-flex min-h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground"
+        >
+          Open case history
+        </a>
       </div>
     );
   }
@@ -95,14 +109,13 @@ export function ReportsTable({ reports, onView }: ReportsTableProps) {
 
       <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
-          Page {table.getState().pagination.pageIndex + 1} of{" "}
-          {table.getPageCount()}
+          Page {page} of {totalPages}
         </p>
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
+            onClick={() => onPageChange(page - 1)}
+            disabled={page <= 1}
             className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg border border-border px-3 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
           >
             <HiChevronLeft aria-hidden="true" className="size-4" />
@@ -110,8 +123,8 @@ export function ReportsTable({ reports, onView }: ReportsTableProps) {
           </button>
           <button
             type="button"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
+            onClick={() => onPageChange(page + 1)}
+            disabled={page >= totalPages}
             className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg border border-border px-3 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
           >
             Next

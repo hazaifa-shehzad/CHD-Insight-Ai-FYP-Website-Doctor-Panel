@@ -17,6 +17,7 @@ export type UltrasoundImageValidationCode =
   | "empty_file"
   | "invalid_signature"
   | "unreadable_image"
+  | "duplicate_file"
   | "dimensions_too_small"
   | "image_limit_exceeded";
 
@@ -28,6 +29,7 @@ export interface UltrasoundImageValidationError {
 
 export interface UltrasoundImageRecord {
   id: string;
+  fileId: string;
   caseId: string;
   displayName: string;
   mimeType: string;
@@ -36,6 +38,12 @@ export interface UltrasoundImageRecord {
   height: number;
   viewType: UltrasoundViewType;
   url: string;
+  uploadedBy: string;
+  uploadStatus: "READY";
+  usedInAnalysis: boolean;
+  analysisId?: string;
+  readOnly: boolean;
+  checksum?: string;
   uploadedAt: string;
   updatedAt: string;
 }
@@ -67,6 +75,7 @@ export interface RemoveUltrasoundImageResponse {
 export interface UploadUltrasoundImageVariables {
   file: File;
   viewType?: UltrasoundViewType;
+  signal?: AbortSignal;
   onProgress?: (progress: number) => void;
 }
 

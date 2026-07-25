@@ -1,6 +1,8 @@
 import { PREDICTION_LABELS } from "@/features/results/constants/result.constants";
-import type { AnalysisResult, PredictionLabel } from "@/features/results/types/result.types";
-import { confidenceToPercent } from "@/features/results/utils/confidence.utils";
+import type {
+  AnalysisResult,
+  PredictionLabel,
+} from "@/features/results/types/result.types";
 
 export function formatResultDate(value: string): string {
   return new Intl.DateTimeFormat("en", {
@@ -29,8 +31,5 @@ export function getPredictionLabel(prediction: PredictionLabel): string {
 }
 
 export function buildResultSummary(result: AnalysisResult): string {
-  const confidence = confidenceToPercent(result.confidence);
-  const classText = result.chdClass ? `, class ${result.chdClass.name}` : "";
-
-  return `${result.caseReference}: ${getPredictionLabel(result.prediction)}${classText} with ${confidence}% model confidence. Clinical decision support only.`;
+  return `${result.caseReference}: ${getPredictionLabel(result.prediction)}. Clinical decision support only.`;
 }

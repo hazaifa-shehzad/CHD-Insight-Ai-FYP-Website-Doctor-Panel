@@ -64,8 +64,8 @@ export function RegenerateReportDialog({
                 Regenerate clinical report
               </Dialog.Title>
               <Dialog.Description className="mt-2 text-sm leading-6 text-muted-foreground">
-                A new report will be created using the latest available case
-                data and model output.
+                A new version will be created from the same finalized analysis.
+                The original report and prediction remain unchanged.
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>

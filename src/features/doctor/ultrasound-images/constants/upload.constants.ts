@@ -8,14 +8,12 @@ export const MIN_ULTRASOUND_IMAGE_HEIGHT = 224;
 export const SUPPORTED_ULTRASOUND_MIME_TYPES = [
   "image/jpeg",
   "image/png",
-  "image/webp",
 ] as const;
 
 export const SUPPORTED_ULTRASOUND_EXTENSIONS = [
   ".jpg",
   ".jpeg",
   ".png",
-  ".webp",
 ] as const;
 
 export const ULTRASOUND_ACCEPT_ATTRIBUTE = [

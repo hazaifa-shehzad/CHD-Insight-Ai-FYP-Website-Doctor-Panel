@@ -104,12 +104,12 @@ export function createCaseTableColumns(
       ),
     },
     {
-      accessorKey: "patientName",
-      header: "Patient",
+      accessorKey: "patientIdentifier",
+      header: "Clinical profile",
       cell: ({ row }) => (
         <div className="min-w-40">
           <p className="font-medium text-foreground">
-            {row.original.patientName}
+            {row.original.patientIdentifier}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {row.original.gestationalAgeWeeks} weeks · age{" "}

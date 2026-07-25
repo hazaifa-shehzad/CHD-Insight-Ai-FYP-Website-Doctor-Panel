@@ -12,8 +12,8 @@ export function LoginScreen({ redirectTo }: LoginScreenProps) {
       description="Use your authorized organization account to access CHD case review, evidence, and decision-support tools."
       footer={
         <p>
-          CHD Insight AI supports clinical decision-making and does not replace
-          qualified medical judgment.
+          Research use only. Access is limited to authorized users reviewing
+          the prototype.
         </p>
       }
     >

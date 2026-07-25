@@ -85,17 +85,15 @@ export function DoctorDashboardScreen() {
 
   if (dashboardQuery.isPending) {
     return (
-      <main className="min-h-screen bg-background text-foreground">
-        <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <DoctorDashboardSkeleton />
-        </div>
+      <main className="w-full bg-background text-foreground">
+        <DoctorDashboardSkeleton />
       </main>
     );
   }
 
   if (dashboardQuery.isError || !dashboardQuery.data) {
     return (
-      <main className="flex min-h-[70vh] items-center justify-center bg-background px-4 py-12 text-foreground">
+      <main className="flex min-h-[70vh] items-center justify-center bg-background py-12 text-foreground">
         <section
           className="w-full max-w-lg rounded-xl border border-border bg-card p-6 text-center shadow-sm"
           role="alert"
@@ -126,51 +124,49 @@ export function DoctorDashboardScreen() {
   const dashboard = dashboardQuery.data;
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto w-full max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <DashboardHeader
-          doctorName={dashboard.doctorName}
-          lastUpdatedAt={dashboard.lastUpdatedAt}
-          range={range}
-          isRefreshing={dashboardQuery.isRefetching}
-          onRangeChange={setRange}
-          onRefresh={() => void handleRefresh()}
+    <main className="w-full space-y-6 bg-background text-foreground">
+      <DashboardHeader
+        doctorName={dashboard.doctorName}
+        lastUpdatedAt={dashboard.lastUpdatedAt}
+        range={range}
+        isRefreshing={dashboardQuery.isRefetching}
+        onRangeChange={setRange}
+        onRefresh={() => void handleRefresh()}
+      />
+
+      <DashboardMetrics metrics={dashboard.metrics} />
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.8fr)_minmax(20rem,0.8fr)]">
+        <CaseTrendChart data={dashboard.caseTrend} />
+        <PredictionDistributionChart
+          data={dashboard.predictionDistribution}
+        />
+      </div>
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.8fr)_minmax(20rem,0.8fr)]">
+        <RecentCasesTable
+          key={range}
+          cases={dashboard.recentCases}
+          onCaseSelect={handleCaseSelect}
+          onViewAll={handleViewCases}
         />
 
-        <DashboardMetrics metrics={dashboard.metrics} />
-
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.8fr)_minmax(20rem,0.8fr)]">
-          <CaseTrendChart data={dashboard.caseTrend} />
-          <PredictionDistributionChart
-            data={dashboard.predictionDistribution}
+        <aside
+          className="grid gap-6"
+          aria-label="Dashboard supporting information"
+        >
+          <CaseStatusChart data={dashboard.caseStatus} />
+          <QuickActions
+            onCreateCase={handleCreateCase}
+            onViewCases={handleViewCases}
+            onViewReports={handleViewReports}
           />
-        </div>
-
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.8fr)_minmax(20rem,0.8fr)]">
-          <RecentCasesTable
-            key={range}
-            cases={dashboard.recentCases}
-            onCaseSelect={handleCaseSelect}
-            onViewAll={handleViewCases}
+          <AiServiceStatus
+            service={dashboard.aiService}
+            isRefreshing={dashboardQuery.isRefetching}
+            onRefresh={() => void handleRefresh()}
           />
-
-          <aside
-            className="grid gap-6"
-            aria-label="Dashboard supporting information"
-          >
-            <CaseStatusChart data={dashboard.caseStatus} />
-            <QuickActions
-              onCreateCase={handleCreateCase}
-              onViewCases={handleViewCases}
-              onViewReports={handleViewReports}
-            />
-            <AiServiceStatus
-              service={dashboard.aiService}
-              isRefreshing={dashboardQuery.isRefetching}
-              onRefresh={() => void handleRefresh()}
-            />
-          </aside>
-        </div>
+        </aside>
       </div>
     </main>
   );

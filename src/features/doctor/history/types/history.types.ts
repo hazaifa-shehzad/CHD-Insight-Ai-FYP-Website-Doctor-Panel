@@ -1,6 +1,6 @@
 export type CaseStatus = "draft" | "ready" | "processing" | "completed" | "failed";
 export type PredictionResult = "chd" | "non_chd" | "pending";
-export type HistorySortField = "caseReference" | "createdAt" | "updatedAt" | "status" | "confidence";
+export type HistorySortField = "caseReference" | "createdAt" | "updatedAt" | "status";
 export type SortDirection = "asc" | "desc";
 
 export interface CaseHistoryItem {
@@ -9,8 +9,6 @@ export interface CaseHistoryItem {
   gestationalAgeWeeks: number;
   status: CaseStatus;
   predictionResult: PredictionResult;
-  predictedChdType: string | null;
-  confidence: number | null;
   modelVersion: string | null;
   createdAt: string;
   updatedAt: string;

@@ -19,7 +19,10 @@ export function ImageUploadCard({
   onRetry,
 }: ImageUploadCardProps) {
   const canRetry = item.status === "error" && item.errors.length === 0;
-  const canDismiss = item.status === "error";
+  const canDismiss =
+    item.status === "error" ||
+    item.status === "validating" ||
+    item.status === "uploading";
 
   return (
     <article className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
@@ -60,7 +63,7 @@ export function ImageUploadCard({
         ) : null}
         <ImageValidationErrors errors={item.errors} />
 
-        {item.status === "error" ? (
+        {canDismiss ? (
           <div className="flex flex-col gap-2 sm:flex-row">
             {canRetry ? (
               <button
@@ -79,7 +82,7 @@ export function ImageUploadCard({
                 className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-destructive/30 px-3 text-sm font-semibold text-destructive transition hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/30"
               >
                 <LuTrash2 className="size-4" aria-hidden="true" />
-                Remove
+                {item.status === "error" ? "Remove" : "Cancel upload"}
               </button>
             ) : null}
           </div>

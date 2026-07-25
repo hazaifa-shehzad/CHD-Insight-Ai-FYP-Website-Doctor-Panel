@@ -4,28 +4,23 @@ import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useState } from "react";
 import { HiArrowPath, HiOutlineDocumentText } from "react-icons/hi2";
 
-import {
-  DEFAULT_REPORT_CASE_ID,
-  DEFAULT_REPORT_FILTERS,
-} from "../constants/report.constants";
+import { DEFAULT_REPORT_FILTERS } from "../constants/report.constants";
 import { useReports } from "../hooks/use-reports";
 import type { ReportFilters as ReportFiltersValue } from "../types/report.types";
-import { GenerateReportButton } from "./generate-report-button";
 import { ReportDetailsScreen } from "./report-details-screen";
 import { ReportFilters } from "./report-filters";
 import { ReportsSkeleton } from "./reports-skeleton";
 import { ReportsTable } from "./reports-table";
 
-interface ReportsScreenProps {
-  defaultCaseId?: string;
-}
-
 export function ReportsScreen({
-  defaultCaseId = DEFAULT_REPORT_CASE_ID,
-}: ReportsScreenProps) {
+  defaultSearch = "",
+}: {
+  defaultSearch?: string;
+}) {
   const prefersReducedMotion = useReducedMotion();
   const [filters, setFilters] = useState<ReportFiltersValue>({
     ...DEFAULT_REPORT_FILTERS,
+    search: defaultSearch,
   });
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const query = useReports(filters);
@@ -67,14 +62,13 @@ export function ReportsScreen({
             with traceable model and explainability information.
           </p>
         </div>
-        <GenerateReportButton
-          caseId={defaultCaseId}
-          onGenerated={(report) => setSelectedReportId(report.id)}
-        />
       </motion.header>
 
       <motion.div {...animation} transition={{ duration: 0.35, delay: 0.05 }}>
-        <ReportFilters value={filters} onChange={setFilters} />
+        <ReportFilters
+          value={filters}
+          onChange={(next) => setFilters({ ...next, page: 1 })}
+        />
       </motion.div>
 
       {query.isPending ? <ReportsSkeleton /> : null}
@@ -92,8 +86,11 @@ export function ReportsScreen({
             onClick={() => void query.refetch()}
             className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <HiArrowPath aria-hidden="true" className="size-4" />
-            Retry
+            <HiArrowPath
+              aria-hidden="true"
+              className={`size-4 ${query.isFetching ? "animate-spin" : ""}`}
+            />
+            {query.isFetching ? "Retrying…" : "Retry"}
           </button>
         </section>
       ) : null}
@@ -108,7 +105,15 @@ export function ReportsScreen({
               <span className="text-xs text-muted-foreground">Refreshing…</span>
             ) : null}
           </div>
-          <ReportsTable reports={query.data.items} onView={openReport} />
+          <ReportsTable
+            reports={query.data.items}
+            onView={openReport}
+            page={query.data.page}
+            totalPages={query.data.totalPages}
+            onPageChange={(page) =>
+              setFilters((current) => ({ ...current, page }))
+            }
+          />
         </motion.div>
       ) : null}
     </main>

@@ -1,9 +1,6 @@
 import type { FeedbackRecord, FeedbackStatus, SubmitFeedbackInput } from "@/features/doctor/feedback/types/feedback.types";
 import type { FeedbackFormValues } from "@/features/doctor/feedback/schemas/feedback.schema";
 
-export const formatConfidence = (confidence: number): string =>
-  new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 }).format(confidence);
-
 export const formatFeedbackDate = (value: string): string =>
   new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 

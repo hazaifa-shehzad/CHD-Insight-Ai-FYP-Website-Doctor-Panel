@@ -54,7 +54,7 @@ export function ResearchSection() {
                     duration: 0.45,
                     delay: shouldReduceMotion ? 0 : index * 0.07,
                   }}
-                  className="rounded-2xl border border-border bg-card p-5 shadow-sm"
+                  className="border-t border-border pt-5"
                 >
                   <Icon aria-hidden="true" className="size-5 text-primary" />
                   <h3 className="mt-4 font-semibold">{principle.title}</h3>

@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { explainabilityApi } from "../api/explainability.api";
-import { EXPLAINABILITY_QUERY_KEY } from "../constants/explainability.constants";
+const EXPLAINABILITY_QUERY_KEY = "explainability";
 
 export const useExplainability = (analysisId: string) =>
   useQuery({

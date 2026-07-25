@@ -12,17 +12,11 @@ export const formatReportDate = (isoDate: string): string =>
     timeStyle: "short",
   }).format(new Date(isoDate));
 
-export const formatReportProbability = (probability: number): string =>
-  new Intl.NumberFormat("en", {
-    style: "percent",
-    maximumFractionDigits: 0,
-  }).format(probability);
-
 export const getReportStatusLabel = (status: ReportStatus): string => {
   const labels: Record<ReportStatus, string> = {
-    ready: "Ready",
-    generating: "Generating",
-    failed: "Failed",
+    GENERATED: "Generated",
+    PROCESSING: "Processing",
+    FAILED: "Failed",
   };
 
   return labels[status];
@@ -30,11 +24,11 @@ export const getReportStatusLabel = (status: ReportStatus): string => {
 
 export const getReportStatusClassName = (status: ReportStatus): string => {
   const classes: Record<ReportStatus, string> = {
-    ready:
+    GENERATED:
       "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-    generating:
+    PROCESSING:
       "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-    failed: "border-destructive/20 bg-destructive/10 text-destructive",
+    FAILED: "border-destructive/20 bg-destructive/10 text-destructive",
   };
 
   return classes[status];
@@ -61,15 +55,25 @@ export const filterAndSortReports = (
   const filtered = reports.filter((report) => {
     const matchesSearch =
       query.length === 0 ||
-      report.caseId.toLowerCase().includes(query) ||
-      report.patientReference.toLowerCase().includes(query) ||
-      report.title.toLowerCase().includes(query);
+      report.reportId.toLowerCase().includes(query) ||
+      report.caseReference.toLowerCase().includes(query);
     const matchesStatus =
       filters.status === "all" || report.status === filters.status;
     const matchesDate =
       startTime === null || new Date(report.generatedAt).getTime() >= startTime;
+    const matchesResult =
+      filters.result === "all" || report.result === filters.result;
+    const matchesModel =
+      filters.modelVersion === "all" ||
+      report.modelVersion === filters.modelVersion;
 
-    return matchesSearch && matchesStatus && matchesDate;
+    return (
+      matchesSearch &&
+      matchesStatus &&
+      matchesDate &&
+      matchesResult &&
+      matchesModel
+    );
   });
 
   return filtered
@@ -84,17 +88,22 @@ export const filterAndSortReports = (
         ? firstTime - secondTime
         : secondTime - firstTime;
     })
-    .map(
-      ({
-        caseSummary,
-        clinicalSummary,
-        predictionSummary,
-        explainabilitySummary,
-        modelInformation,
-        disclaimer,
-        ...item
-      }) => item,
-    );
+    .map((report) => ({
+      id: report.id,
+      reportId: report.reportId,
+      caseId: report.caseId,
+      caseReference: report.caseReference,
+      analysisId: report.analysisId,
+      title: report.title,
+      status: report.status,
+      result: report.result,
+      confidence: report.confidence,
+      generatedAt: report.generatedAt,
+      updatedAt: report.updatedAt,
+      generatedBy: report.generatedBy,
+      modelVersion: report.modelVersion,
+      reportVersion: report.reportVersion,
+    }));
 };
 
 export const cloneReport = (report: Report): Report => ({
