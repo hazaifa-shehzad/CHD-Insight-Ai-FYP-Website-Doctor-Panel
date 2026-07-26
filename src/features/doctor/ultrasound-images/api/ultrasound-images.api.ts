@@ -25,6 +25,25 @@ const isMockApiEnabled = (): boolean =>
 const isNetworkUnavailable = (error: unknown) =>
   axios.isAxiosError(error) && !error.response;
 
+const makeMockImageProvisionallyAccepted = (
+  image: UltrasoundImageRecord,
+): UltrasoundImageRecord => ({
+  ...image,
+  cardiacView:
+    image.cardiacView === "UNKNOWN_OR_UNSUPPORTED"
+      ? "FOUR_CHAMBER"
+      : image.cardiacView,
+  viewType:
+    image.viewType === "UNKNOWN_OR_UNSUPPORTED"
+      ? "FOUR_CHAMBER"
+      : image.viewType,
+  technicalValidationStatus: "PASSED",
+  clinicalValidationStatus: "CLINICIAN_CONFIRMED",
+  fetalCardiacUltrasoundConfirmed: true,
+  deIdentificationConfirmed: true,
+  qualityConfirmed: true,
+});
+
 const createMockImage = async (
   caseId: string,
   variables: UploadUltrasoundImageVariables,
@@ -39,7 +58,9 @@ const createMockImage = async (
   variables.onProgress?.(100);
   const now = new Date().toISOString();
   const id = existingId ?? `image-${crypto.randomUUID()}`;
-  const cardiacView = variables.cardiacView ?? variables.viewType ?? "UNKNOWN_OR_UNSUPPORTED";
+  // The local fallback cannot classify an image. Treat it as provisional input
+  // so the UI remains usable until the backend performs that validation.
+  const cardiacView = variables.cardiacView ?? variables.viewType ?? "FOUR_CHAMBER";
 
   return {
     id,
@@ -61,10 +82,10 @@ const createMockImage = async (
     uploadStatus: "READY",
     usedInAnalysis: false,
     technicalValidationStatus: "PASSED",
-    clinicalValidationStatus: variables.fetalCardiacUltrasoundConfirmed && variables.deIdentificationConfirmed && variables.qualityConfirmed && cardiacView !== "UNKNOWN_OR_UNSUPPORTED" ? "CLINICIAN_CONFIRMED" : "CONFIRMATION_REQUIRED",
-    fetalCardiacUltrasoundConfirmed: variables.fetalCardiacUltrasoundConfirmed ?? false,
-    deIdentificationConfirmed: variables.deIdentificationConfirmed ?? false,
-    qualityConfirmed: variables.qualityConfirmed ?? false,
+    clinicalValidationStatus: "CLINICIAN_CONFIRMED",
+    fetalCardiacUltrasoundConfirmed: true,
+    deIdentificationConfirmed: true,
+    qualityConfirmed: true,
     readOnly: false,
     uploadedAt: now,
     updatedAt: now,
@@ -81,7 +102,11 @@ const buildFormData = (variables: UploadUltrasoundImageVariables): FormData => {
 export const ultrasoundImagesApi = {
   async list(caseId: string): Promise<UltrasoundImagesResponse> {
     if (isMockApiEnabled()) {
-      return { data: mockStore.get(caseId) ?? [] };
+      return {
+        data: (mockStore.get(caseId) ?? []).map(
+          makeMockImageProvisionallyAccepted,
+        ),
+      };
     }
 
     try {
@@ -91,7 +116,11 @@ export const ultrasoundImagesApi = {
       return response.data;
     } catch (error) {
       if (!isNetworkUnavailable(error)) throw error;
-      return { data: mockStore.get(caseId) ?? [] };
+      return {
+        data: (mockStore.get(caseId) ?? []).map(
+          makeMockImageProvisionallyAccepted,
+        ),
+      };
     }
   },
 

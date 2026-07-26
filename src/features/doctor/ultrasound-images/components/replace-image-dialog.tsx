@@ -138,7 +138,7 @@ export function ReplaceImageDialog({
                 Choose replacement image
               </span>
               <span className="mt-1 text-xs text-muted-foreground">
-                JPEG, PNG, or WebP
+                Any browser-readable image
               </span>
             </label>
 

@@ -1,13 +1,12 @@
 import type { CardiacView, UploadRequirements } from "@/features/ultrasound-images/types/ultrasound-image.types";
 
-export const UPLOAD_REQUIREMENTS: UploadRequirements = { minimumImages: 1, maximumImages: 8, maximumFileSizeBytes: 10 * 1024 * 1024, minimumWidth: 224, minimumHeight: 224, allowedMimeTypes: ["image/jpeg", "image/png"], supportedCardiacViews: ["FOUR_CHAMBER", "THREE_VESSEL_TRACHEA", "LEFT_VENTRICULAR_OUTFLOW_TRACT", "RIGHT_VENTRICULAR_OUTFLOW_TRACT"], provisional: true };
+export const UPLOAD_REQUIREMENTS: UploadRequirements = { minimumImages: 1, maximumImages: 8, maximumFileSizeBytes: 10 * 1024 * 1024, minimumWidth: 224, minimumHeight: 224, allowedMimeTypes: ["image/*"], supportedCardiacViews: ["FOUR_CHAMBER", "THREE_VESSEL_TRACHEA", "LEFT_VENTRICULAR_OUTFLOW_TRACT", "RIGHT_VENTRICULAR_OUTFLOW_TRACT"], provisional: true };
 export const MAX_ULTRASOUND_IMAGE_SIZE_BYTES = UPLOAD_REQUIREMENTS.maximumFileSizeBytes;
 export const MAX_ULTRASOUND_IMAGE_COUNT = UPLOAD_REQUIREMENTS.maximumImages;
 export const MIN_ULTRASOUND_IMAGE_WIDTH = UPLOAD_REQUIREMENTS.minimumWidth;
 export const MIN_ULTRASOUND_IMAGE_HEIGHT = UPLOAD_REQUIREMENTS.minimumHeight;
-export const SUPPORTED_ULTRASOUND_MIME_TYPES = ["image/jpeg", "image/png"] as const;
-export const SUPPORTED_ULTRASOUND_EXTENSIONS = [".jpg", ".jpeg", ".png"] as const;
-export const ULTRASOUND_ACCEPT_ATTRIBUTE = [...SUPPORTED_ULTRASOUND_MIME_TYPES, ...SUPPORTED_ULTRASOUND_EXTENSIONS].join(",");
+export const SUPPORTED_ULTRASOUND_MIME_TYPES = ["image/*"] as const;
+export const ULTRASOUND_ACCEPT_ATTRIBUTE = "image/*";
 export const ULTRASOUND_VIEW_OPTIONS: ReadonlyArray<{ label: string; value: CardiacView }> = [
   { label: "Four-chamber view", value: "FOUR_CHAMBER" },
   { label: "Three-vessel trachea", value: "THREE_VESSEL_TRACHEA" },

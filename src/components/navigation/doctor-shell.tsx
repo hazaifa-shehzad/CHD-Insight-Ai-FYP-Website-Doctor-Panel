@@ -63,8 +63,8 @@ export function DoctorShell({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   return (
-    <div className="h-dvh overflow-hidden bg-background text-foreground lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="hidden border-r border-border bg-card lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+    <div className="h-dvh overflow-hidden bg-background text-foreground lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <aside className="hidden min-h-0 border-r border-border bg-card lg:flex lg:h-full lg:flex-col">
         <Link
           href="/doctor/dashboard"
           className="flex h-20 items-center gap-3 border-b border-border px-6"
@@ -105,7 +105,7 @@ export function DoctorShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <div ref={contentScrollerRef} className="h-dvh min-w-0 overflow-x-hidden overflow-y-auto">
+      <div ref={contentScrollerRef} className="h-full min-h-0 min-w-0 overflow-x-hidden overflow-y-auto">
         <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
           <DoctorTopBar />
           <nav
