@@ -427,10 +427,40 @@ const seedCases: ClinicalCase[] = [
   },
 ];
 
-let mockCases = seedCases.map((clinicalCase) => ({
+const MOCK_CASES_STORAGE_KEY = "chd-insight-ai.mock-cases.v1";
+
+function cloneSeedCases(): ClinicalCase[] {
+  return seedCases.map((clinicalCase) => ({
   ...clinicalCase,
   timeline: clinicalCase.timeline.map((event) => ({ ...event })),
-}));
+  }));
+}
+
+function loadMockCases(): ClinicalCase[] {
+  if (typeof window === "undefined") return cloneSeedCases();
+
+  try {
+    const savedCases = window.localStorage.getItem(MOCK_CASES_STORAGE_KEY);
+    if (!savedCases) return cloneSeedCases();
+
+    const parsedCases: unknown = JSON.parse(savedCases);
+    return Array.isArray(parsedCases) ? parsedCases as ClinicalCase[] : cloneSeedCases();
+  } catch {
+    return cloneSeedCases();
+  }
+}
+
+function saveMockCases(): void {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(MOCK_CASES_STORAGE_KEY, JSON.stringify(mockCases));
+  } catch {
+    // Demo persistence is best-effort; the in-memory store remains usable.
+  }
+}
+
+let mockCases = loadMockCases();
 
 function wait(): Promise<void> {
   return new Promise((resolve) => {
@@ -563,6 +593,7 @@ async function createMockCase(input: CreateCaseInput): Promise<ClinicalCase> {
   };
 
   mockCases = [clinicalCase, ...mockCases];
+  saveMockCases();
   return clinicalCase;
 }
 
@@ -593,6 +624,7 @@ async function createMockRevision(caseId: string): Promise<ClinicalCase> {
     ],
   };
   mockCases = [revision, ...mockCases];
+  saveMockCases();
   return revision;
 }
 
@@ -613,6 +645,7 @@ async function updateMockCase(
   };
 
   mockCases = mockCases.map((item) => (item.id === caseId ? updated : item));
+  saveMockCases();
   return updated;
 }
 
@@ -650,6 +683,7 @@ async function archiveMockCase(
   };
 
   mockCases = mockCases.map((item) => (item.id === caseId ? archived : item));
+  saveMockCases();
   return archived;
 }
 
@@ -678,6 +712,7 @@ async function restoreMockCase(caseId: string): Promise<ClinicalCase> {
     ],
   };
   mockCases = mockCases.map((item) => (item.id === caseId ? restored : item));
+  saveMockCases();
   return restored;
 }
 
@@ -721,6 +756,7 @@ async function setMockWorkflowStatus(
     ],
   };
   mockCases = mockCases.map((item) => (item.id === caseId ? updated : item));
+  saveMockCases();
   return updated;
 }
 
@@ -732,6 +768,7 @@ async function deleteMockDraft(caseId: string): Promise<void> {
   }
 
   mockCases = mockCases.filter((item) => item.id !== caseId);
+  saveMockCases();
 }
 
 export const casesApi = {

@@ -16,7 +16,40 @@ const api = axios.create({
   timeout: 20_000,
 });
 
-const mockStore = new Map<string, ClinicalDataRecord>();
+const MOCK_CLINICAL_DATA_STORAGE_KEY = "chd-insight-ai.mock-clinical-data.v1";
+
+function loadMockStore(): Map<string, ClinicalDataRecord> {
+  if (typeof window === "undefined") return new Map();
+
+  try {
+    const savedRecords = window.localStorage.getItem(
+      MOCK_CLINICAL_DATA_STORAGE_KEY,
+    );
+    if (!savedRecords) return new Map();
+
+    const parsedRecords: unknown = JSON.parse(savedRecords);
+    return Array.isArray(parsedRecords)
+      ? new Map(parsedRecords as Array<[string, ClinicalDataRecord]>)
+      : new Map();
+  } catch {
+    return new Map();
+  }
+}
+
+function saveMockStore(store: Map<string, ClinicalDataRecord>): void {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(
+      MOCK_CLINICAL_DATA_STORAGE_KEY,
+      JSON.stringify([...store.entries()]),
+    );
+  } catch {
+    // Demo persistence is best-effort; the in-memory store remains usable.
+  }
+}
+
+const mockStore = loadMockStore();
 
 const isMockApiEnabled = (): boolean =>
   !process.env.NEXT_PUBLIC_API_BASE_URL ||
@@ -41,6 +74,7 @@ const createMockRecord = (
   };
 
   mockStore.set(caseId, record);
+  saveMockStore(mockStore);
   return record;
 };
 
