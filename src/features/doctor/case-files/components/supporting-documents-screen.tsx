@@ -71,7 +71,15 @@ async function validateDocument(file: File): Promise<string | null> {
     : "The selected file is corrupted or its contents do not match its type.";
 }
 
-export function SupportingDocumentsScreen({ caseId }: { caseId: string }) {
+export function SupportingDocumentsScreen({
+  caseId,
+  readOnly = false,
+  statusMessage,
+}: {
+  caseId: string;
+  readOnly?: boolean;
+  statusMessage?: string;
+}) {
   const query = useSupportingDocuments(caseId);
   const upload = useUploadSupportingDocument(caseId);
   const replace = useReplaceSupportingDocument(caseId);
@@ -161,6 +169,12 @@ export function SupportingDocumentsScreen({ caseId }: { caseId: string }) {
         </p>
       </header>
 
+      {readOnly && statusMessage ? (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          {statusMessage}
+        </div>
+      ) : null}
+      {!readOnly ? (
       <div className="grid gap-3 sm:grid-cols-[14rem_1fr]">
         <label className="grid gap-1.5 text-sm font-semibold">
           Document category
@@ -197,6 +211,7 @@ export function SupportingDocumentsScreen({ caseId }: { caseId: string }) {
           </div>
         </div>
       </div>
+      ) : null}
 
       {query.isPending ? (
         <div className="h-36 animate-pulse rounded-xl bg-muted" />
@@ -263,7 +278,7 @@ export function SupportingDocumentsScreen({ caseId }: { caseId: string }) {
                 >
                   <FiDownload aria-hidden="true" /> Download
                 </button>
-                {!record.readOnly ? (
+                {!readOnly && !record.readOnly ? (
                   <>
                     <button
                       type="button"

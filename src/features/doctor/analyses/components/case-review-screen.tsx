@@ -2,10 +2,11 @@ import { AnalysisReadinessCard } from "@/features/analyses/components/analysis-r
 import { ClinicalDataReview } from "@/features/analyses/components/clinical-data-review";
 import { ImageReview } from "@/features/analyses/components/image-review";
 import type { AnalysisReadiness } from "@/features/analyses/types/analysis.types";
+import type { AnalysisEligibilityConfirmation } from "@/features/analyses/components/analysis-confirmation-dialog";
 
 interface CaseReviewScreenProps {
   readiness: AnalysisReadiness;
-  onStartAnalysis: () => Promise<void>;
+  onStartAnalysis: (confirmation: AnalysisEligibilityConfirmation) => Promise<void>;
   isStarting?: boolean;
   startErrorMessage?: string;
   clinicalEditHref?: string;

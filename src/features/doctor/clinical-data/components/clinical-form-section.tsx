@@ -23,13 +23,13 @@ export function ClinicalFormSection({
     <motion.section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="scroll-mt-24 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6"
+      className="scroll-mt-24 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-7"
       initial={reduceMotion ? false : { opacity: 0, y: 12 }}
       whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.35, ease: "easeOut" }}
     >
-      <div className="mb-6 border-b border-border pb-4">
+      <div className="mb-6 border-b border-border pb-5">
         <h2
           id={`${id}-title`}
           className="text-lg font-semibold tracking-tight text-foreground"
@@ -38,6 +38,9 @@ export function ClinicalFormSection({
         </h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
           {description}
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Required fields are marked with <span className="text-destructive">*</span>
         </p>
       </div>
       {children}

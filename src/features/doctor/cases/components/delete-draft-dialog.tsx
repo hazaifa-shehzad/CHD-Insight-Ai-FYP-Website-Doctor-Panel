@@ -6,7 +6,7 @@ import { HiOutlineTrash, HiOutlineXMark } from "react-icons/hi2";
 
 interface DeleteDraftDialogProps {
   open: boolean;
-  caseNumber?: string;
+  caseReference?: string;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => Promise<void> | void;
   isSubmitting?: boolean;
@@ -14,7 +14,7 @@ interface DeleteDraftDialogProps {
 
 export function DeleteDraftDialog({
   open,
-  caseNumber,
+  caseReference,
   onOpenChange,
   onConfirm,
   isSubmitting = false,
@@ -47,7 +47,7 @@ export function DeleteDraftDialog({
               </span>
               <div className="min-w-0 flex-1">
                 <Dialog.Title className="text-lg font-semibold text-foreground">
-                  Delete {caseNumber ?? "draft"}?
+                  Delete {caseReference ?? "draft"}?
                 </Dialog.Title>
                 <Dialog.Description className="mt-1 text-sm leading-6 text-muted-foreground">
                   This draft has not entered the clinical workflow. Deleting it

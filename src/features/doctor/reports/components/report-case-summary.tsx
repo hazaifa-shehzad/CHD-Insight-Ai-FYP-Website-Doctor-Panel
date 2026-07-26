@@ -1,25 +1,18 @@
 import { HiOutlineIdentification } from "react-icons/hi2";
-
 import type { ReportCaseSummary as ReportCaseSummaryData } from "../types/report.types";
-import { formatReportDate } from "../utils/report.utils";
+import { formatReportDate, formatReportStudyDate } from "../utils/report.utils";
 
-interface ReportCaseSummaryProps {
-  data: ReportCaseSummaryData;
-}
-
-export function ReportCaseSummary({ data }: ReportCaseSummaryProps) {
+export function ReportCaseSummary({ data }: { data: ReportCaseSummaryData }) {
   const items = [
-    ["Case ID", data.caseId],
     ["Case reference", data.caseReference],
     ["Analysis ID", data.analysisId],
-    ["Analysis date", data.analysisDate],
-    ["Doctor", data.doctorInformation],
-    ["Study date", formatReportDate(data.studyDate)],
-    ["Ultrasound view", data.ultrasoundView],
+    ["Analysis version", `v${data.analysisVersion}`],
+    ["Analysis completed", formatReportDate(data.analysisCompletedAt)],
+    ["Study date", formatReportStudyDate(data.studyDate)],
+    ["Authorized doctor", data.authorizedDoctor],
     ["Referring clinician", data.referringClinician],
     ["Facility", data.facility],
   ];
-
   return (
     <section
       aria-labelledby="report-case-title"

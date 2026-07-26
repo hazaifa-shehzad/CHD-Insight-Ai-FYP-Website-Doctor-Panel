@@ -3,14 +3,17 @@
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { HiChevronLeft } from "react-icons/hi2";
 import { toast } from "sonner";
 
 import { NewCaseForm } from "@/features/cases/components/new-case-form";
+import { NewCaseStepNavigation } from "@/features/cases/components/case-step-navigation";
 import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
 import { useCreateCase } from "@/features/cases/hooks/use-create-case";
 import type { NewCaseFormValues } from "@/features/cases/schemas/case.schema";
+import { useDoctorProfile } from "@/features/doctor/profile/hooks/use-doctor-profile";
+import { getDoctorDisplayName } from "@/features/doctor/profile/utils/profile.utils";
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error
@@ -22,14 +25,20 @@ export function NewCaseScreen() {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const createMutation = useCreateCase();
+  const profileQuery = useDoctorProfile();
   const submissionLocked = useRef(false);
+  const [submissionIntent, setSubmissionIntent] = useState<
+    "draft" | "continue" | null
+  >(null);
 
   const handleSubmit = async (
     values: NewCaseFormValues,
-    intent: "draft" | "submitted",
+    intent: "draft" | "continue",
   ) => {
     if (submissionLocked.current || createMutation.isPending) return;
     submissionLocked.current = true;
+    setSubmissionIntent(intent);
+
     try {
       const createdCase = await createMutation.mutateAsync({
         ...values,
@@ -39,18 +48,19 @@ export function NewCaseScreen() {
         intent === "draft"
           ? "Draft case saved."
           : "Case created. Continue with clinical data.",
-        { description: createdCase.caseNumber },
+        { description: createdCase.caseReference },
       );
       router.push(
         intent === "draft"
-          ? CASE_ROUTES.details(createdCase.id)
-          : `/doctor/cases/${encodeURIComponent(createdCase.id)}/clinical-data`,
+          ? CASE_ROUTES.list
+          : CASE_ROUTES.workflow.clinicalData(createdCase.id),
       );
     } catch (error) {
       toast.error("Unable to create case", {
         description: getErrorMessage(error),
       });
       submissionLocked.current = false;
+      setSubmissionIntent(null);
     }
   };
 
@@ -73,16 +83,19 @@ export function NewCaseScreen() {
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Create a new case
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-            Enter the prenatal study and referral details. You can save an
-            incomplete case as a draft or submit it directly to the clinical
-            workflow.
-          </p>
+
         </header>
+        <NewCaseStepNavigation />
         <NewCaseForm
-          isSubmitting={createMutation.isPending}
+          facilityDefault={profileQuery.data?.profile.institution}
           onCancel={() => router.push(CASE_ROUTES.list)}
           onSubmit={handleSubmit}
+          referringClinicianDefault={
+            profileQuery.data
+              ? getDoctorDisplayName(profileQuery.data.profile)
+              : undefined
+          }
+          submissionIntent={submissionIntent}
         />
       </motion.div>
     </main>

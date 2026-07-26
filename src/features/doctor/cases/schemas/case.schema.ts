@@ -9,24 +9,6 @@ const optionalTrimmedText = (maximum: number) =>
   z.string().trim().max(maximum).optional();
 
 const baseCaseSchema = z.object({
-  patientIdentifier: z
-    .string()
-    .trim()
-    .min(2, "Anonymized case reference is required")
-    .max(40, "Anonymized case reference is too long")
-    .regex(
-      /^[A-Za-z0-9_-]+$/,
-      "Use letters, numbers, hyphens, or underscores only",
-    ),
-  maternalAge: z
-    .number()
-    .int("Maternal age must be a whole number")
-    .min(13, "Enter a valid maternal age")
-    .max(60, "Enter a valid maternal age"),
-  gestationalAgeWeeks: z
-    .number()
-    .min(10, "Gestational age must be at least 10 weeks")
-    .max(42, "Gestational age cannot exceed 42 weeks"),
   studyDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Select a valid study date")
@@ -49,15 +31,7 @@ const baseCaseSchema = z.object({
 
 export const newCaseSchema = baseCaseSchema;
 
-export const editCaseSchema = baseCaseSchema.extend({
-  status: z.enum([
-    "draft",
-    "submitted",
-    "under_review",
-    "analysis_complete",
-    "report_ready",
-  ]),
-});
+export const editCaseSchema = baseCaseSchema;
 
 export const archiveCaseSchema = z.object({
   reason: z

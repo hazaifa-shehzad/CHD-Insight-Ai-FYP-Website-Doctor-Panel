@@ -3,30 +3,30 @@
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import {
+  HiArrowRight,
   HiChevronLeft,
-  HiOutlineArchiveBox,
+  HiOutlineArrowPath,
+  HiOutlineDocumentDuplicate,
   HiOutlineExclamationTriangle,
-  HiOutlinePencilSquare,
-  HiOutlineTrash,
 } from "react-icons/hi2";
 import { toast } from "sonner";
 
-import { ArchiveCaseDialog } from "@/features/cases/components/archive-case-dialog";
 import { CaseDetailsSkeleton } from "@/features/cases/components/case-details-skeleton";
 import { CaseStatusTimeline } from "@/features/cases/components/case-status-timeline";
-import { CaseRecordNavigation } from "@/features/cases/components/case-record-navigation";
 import { CaseSummaryCard } from "@/features/cases/components/case-summary-card";
-import { DeleteDraftDialog } from "@/features/cases/components/delete-draft-dialog";
 import { EditCaseForm } from "@/features/cases/components/edit-case-form";
 import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
-import { useArchiveCase } from "@/features/cases/hooks/use-archive-case";
 import { useCase } from "@/features/cases/hooks/use-case";
-import { useDeleteDraftCase } from "@/features/cases/hooks/use-delete-draft-case";
+import { useRestoreCase } from "@/features/cases/hooks/use-restore-case";
 import { useUpdateCase } from "@/features/cases/hooks/use-update-case";
+import { useCreateCaseRevision } from "@/features/cases/hooks/use-create-case-revision";
 import type { EditCaseFormValues } from "@/features/cases/schemas/case.schema";
-import { isCaseEditable } from "@/features/cases/utils/case-status.utils";
+import {
+  getCaseStatusBadgeClasses,
+  getCaseStatusLabel,
+} from "@/features/cases/utils/case-status.utils";
+import { getCasePermissions } from "@/features/cases/utils/case-permissions";
 
 interface CaseDetailsScreenProps {
   caseId: string;
@@ -52,19 +52,15 @@ export function CaseDetailsScreen({
 }: CaseDetailsScreenProps) {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
-  const [isEditing, setIsEditing] = useState(initialMode === "edit");
-  const [archiveOpen, setArchiveOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const caseQuery = useCase(caseId);
   const updateMutation = useUpdateCase();
-  const archiveMutation = useArchiveCase();
-  const deleteMutation = useDeleteDraftCase();
+  const restoreMutation = useRestoreCase();
+  const revisionMutation = useCreateCaseRevision();
 
   const handleUpdate = async (values: EditCaseFormValues) => {
     try {
       await updateMutation.mutateAsync({ caseId, input: values });
       toast.success("Case details updated.");
-      setIsEditing(false);
       router.replace(CASE_ROUTES.details(caseId));
     } catch (error) {
       toast.error("Unable to update case", {
@@ -73,26 +69,26 @@ export function CaseDetailsScreen({
     }
   };
 
-  const handleArchive = async (reason: string) => {
+  const handleCreateRevision = async () => {
     try {
-      await archiveMutation.mutateAsync({ caseId, input: { reason } });
-      toast.success("Case archived successfully.");
-      setArchiveOpen(false);
+      const revision = await revisionMutation.mutateAsync(caseId);
+      toast.success("Revised analysis case created.", {
+        description: revision.caseReference,
+      });
+      router.push(CASE_ROUTES.workflow.clinicalData(revision.id));
     } catch (error) {
-      toast.error("Unable to archive case", {
+      toast.error("Unable to create revised analysis", {
         description: getErrorMessage(error),
       });
-      throw error;
     }
   };
 
-  const handleDelete = async () => {
+  const handleRestore = async () => {
     try {
-      await deleteMutation.mutateAsync(caseId);
-      toast.success("Draft case deleted.");
-      router.push(CASE_ROUTES.list);
+      await restoreMutation.mutateAsync(caseId);
+      toast.success("Case restored.");
     } catch (error) {
-      toast.error("Unable to delete draft", {
+      toast.error("Unable to restore case", {
         description: getErrorMessage(error),
       });
     }
@@ -141,8 +137,28 @@ export function CaseDetailsScreen({
   }
 
   const clinicalCase = caseQuery.data;
-  const canEdit = isCaseEditable(clinicalCase.status);
-  const showEditForm = isEditing && canEdit;
+  const permissions = getCasePermissions(clinicalCase);
+  const canEdit = permissions.canEditCaseInformation;
+  const showEditForm = initialMode === "edit" && canEdit;
+  const base = CASE_ROUTES.details(caseId);
+  const primaryAction =
+    clinicalCase.status === "draft"
+      ? {
+          label: "Continue case",
+          href: CASE_ROUTES.workflow.clinicalData(caseId),
+        }
+      : clinicalCase.status === "ready_for_analysis"
+        ? {
+            label: "Review and analyse",
+            href: CASE_ROUTES.workflow.review(caseId),
+          }
+        : clinicalCase.status === "processing"
+          ? { label: "View analysis status", href: `${base}/analysis` }
+          : clinicalCase.status === "completed"
+            ? { label: "View result", href: `${base}/result` }
+            : clinicalCase.status === "failed"
+              ? { label: "Review failure", href: `${base}/analysis` }
+              : null;
 
   return (
     <main className="w-full space-y-6">
@@ -160,60 +176,77 @@ export function CaseDetailsScreen({
             <HiChevronLeft aria-hidden="true" className="size-4" />
             Back to cases
           </Link>
-          <p className="mt-5 text-sm font-semibold text-primary">
-            Clinical case
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            {clinicalCase.caseNumber}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Last updated {formatDateTime(clinicalCase.updatedAt)}
-          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              {clinicalCase.caseReference}
+            </h1>
+            <span
+              className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
+                clinicalCase.status,
+              )}`}
+            >
+              {getCaseStatusLabel(clinicalCase.status)}
+            </span>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+            <span>Last updated {formatDateTime(clinicalCase.updatedAt)}</span>
+            <span>Referring clinician: {clinicalCase.referringClinician}</span>
+          </div>
         </div>
         {!showEditForm ? (
           <div className="flex flex-wrap gap-2">
-            {canEdit ? (
+            {primaryAction ? (
+              <Link
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                href={primaryAction.href}
+              >
+                {primaryAction.label}
+                <HiArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+            ) : null}
+            {clinicalCase.status === "archived" &&
+            permissions.canRestoreCase ? (
               <button
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                onClick={() => setIsEditing(true)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={restoreMutation.isPending}
+                onClick={() => void handleRestore()}
                 type="button"
               >
-                <HiOutlinePencilSquare aria-hidden="true" className="size-4" />
-                Edit
+                <HiOutlineArrowPath aria-hidden="true" className="size-4" />
+                {restoreMutation.isPending ? "Restoring…" : "Restore"}
               </button>
             ) : null}
-            {clinicalCase.status === "draft" ? (
+            {permissions.canCreateRevision ? (
               <button
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-destructive/40 bg-background px-4 text-sm font-semibold text-destructive transition hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
-                onClick={() => setDeleteOpen(true)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted disabled:opacity-60"
+                disabled={revisionMutation.isPending}
+                onClick={() => void handleCreateRevision()}
                 type="button"
               >
-                <HiOutlineTrash aria-hidden="true" className="size-4" />
-                Delete draft
-              </button>
-            ) : clinicalCase.status !== "archived" ? (
-              <button
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-amber-300 bg-background px-4 text-sm font-semibold text-amber-800 transition hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 dark:border-amber-900 dark:text-amber-300 dark:hover:bg-amber-950/40"
-                onClick={() => setArchiveOpen(true)}
-                type="button"
-              >
-                <HiOutlineArchiveBox aria-hidden="true" className="size-4" />
-                Archive
+                <HiOutlineDocumentDuplicate
+                  aria-hidden="true"
+                  className="size-4"
+                />
+                {revisionMutation.isPending
+                  ? "Creating revision…"
+                  : "Create revised analysis"}
               </button>
             ) : null}
           </div>
         ) : null}
       </motion.header>
-      <CaseRecordNavigation caseId={caseId} />
+      <div
+        className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
+        role="status"
+      >
+        {permissions.message}
+      </div>
 
       {showEditForm ? (
         <EditCaseForm
           clinicalCase={clinicalCase}
           isSubmitting={updateMutation.isPending}
-          onCancel={() => {
-            setIsEditing(false);
-            router.replace(CASE_ROUTES.details(caseId));
-          }}
+          onCancel={() => router.replace(CASE_ROUTES.details(caseId))}
           onSubmit={handleUpdate}
         />
       ) : (
@@ -223,7 +256,7 @@ export function CaseDetailsScreen({
           initial={prefersReducedMotion ? false : { opacity: 0 }}
           transition={{ duration: 0.3 }}
         >
-          <CaseSummaryCard clinicalCase={clinicalCase} />
+          <CaseSummaryCard clinicalCase={clinicalCase} showIdentity={false} />
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(340px,0.65fr)]">
             <section
               aria-labelledby="clinical-information-heading"
@@ -266,21 +299,6 @@ export function CaseDetailsScreen({
           </div>
         </motion.div>
       )}
-
-      <ArchiveCaseDialog
-        caseNumber={clinicalCase.caseNumber}
-        isSubmitting={archiveMutation.isPending}
-        onConfirm={handleArchive}
-        onOpenChange={setArchiveOpen}
-        open={archiveOpen}
-      />
-      <DeleteDraftDialog
-        caseNumber={clinicalCase.caseNumber}
-        isSubmitting={deleteMutation.isPending}
-        onConfirm={handleDelete}
-        onOpenChange={setDeleteOpen}
-        open={deleteOpen}
-      />
     </main>
   );
 }

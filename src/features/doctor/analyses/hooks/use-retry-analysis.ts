@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { analysesApi } from "@/features/analyses/api/analyses.api";
 import { ANALYSIS_QUERY_KEYS } from "@/features/analyses/constants/analysis.constants";
 import type { RetryAnalysisInput } from "@/features/analyses/types/analysis.types";
+import { CASE_QUERY_KEYS } from "@/features/cases/constants/case.constants";
 
 export function useRetryAnalysis() {
   const queryClient = useQueryClient();
@@ -20,6 +21,10 @@ export function useRetryAnalysis() {
         ANALYSIS_QUERY_KEYS.status(analysis.id),
         analysis,
       );
+      void queryClient.invalidateQueries({
+        queryKey: CASE_QUERY_KEYS.detail(analysis.caseId),
+      });
+      void queryClient.invalidateQueries({ queryKey: CASE_QUERY_KEYS.lists() });
       toast.success("Analysis restarted", {
         description: "The case has re-entered the processing workflow.",
       });

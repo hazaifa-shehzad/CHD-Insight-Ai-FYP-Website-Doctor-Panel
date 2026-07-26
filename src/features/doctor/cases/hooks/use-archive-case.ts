@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { casesApi } from "@/features/cases/api/cases.api";
 import { CASE_QUERY_KEYS } from "@/features/cases/constants/case.constants";
 import type { ArchiveCaseInput } from "@/features/cases/types/case.types";
+import { REPORTS_QUERY_KEY } from "@/features/reports/constants/report.constants";
 
 interface ArchiveCaseVariables {
   caseId: string;
@@ -23,6 +24,7 @@ export function useArchiveCase() {
         archivedCase,
       );
       void queryClient.invalidateQueries({ queryKey: CASE_QUERY_KEYS.lists() });
+      void queryClient.invalidateQueries({ queryKey: [REPORTS_QUERY_KEY] });
     },
   });
 }

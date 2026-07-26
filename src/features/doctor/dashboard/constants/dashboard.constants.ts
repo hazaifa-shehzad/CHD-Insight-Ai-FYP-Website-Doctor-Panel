@@ -65,9 +65,11 @@ export const CHART_COLORS = {
   nonChd: "hsl(var(--chart-2, 204 56% 36%))",
   pending: "hsl(var(--chart-4, 38 78% 52%))",
   completed: "hsl(var(--chart-1, 173 70% 32%))",
+  ready_for_analysis: "hsl(var(--chart-2, 204 56% 36%))",
   processing: "hsl(var(--chart-3, 198 65% 45%))",
   draft: "hsl(var(--chart-4, 38 78% 52%))",
   failed: "hsl(var(--destructive, 0 72% 51%))",
+  archived: "hsl(var(--muted-foreground, 215 16% 47%))",
   grid: "hsl(var(--border, 214 22% 88%))",
   text: "hsl(var(--muted-foreground, 215 16% 47%))",
 } as const;
@@ -80,9 +82,11 @@ export const PREDICTION_LABELS: Record<CasePrediction, string> = {
 
 export const CASE_STATUS_LABELS: Record<CaseStatus, string> = {
   completed: "Completed",
+  ready_for_analysis: "Ready for Analysis",
   processing: "Processing",
   draft: "Draft",
   failed: "Failed",
+  archived: "Archived",
 };
 
 export const MOCK_REQUEST_DELAY_MS = 450;

@@ -1,14 +1,11 @@
 import { HiOutlineSparkles } from "react-icons/hi2";
-
 import type { ReportExplainabilitySummaryData } from "../types/report.types";
-
-interface ReportExplainabilitySummaryProps {
-  data: ReportExplainabilitySummaryData;
-}
 
 export function ReportExplainabilitySummary({
   data,
-}: ReportExplainabilitySummaryProps) {
+}: {
+  data: ReportExplainabilitySummaryData;
+}) {
   return (
     <section
       aria-labelledby="report-explainability-title"
@@ -28,28 +25,10 @@ export function ReportExplainabilitySummary({
           </h2>
         </div>
       </div>
-
       <p className="mt-5 text-sm leading-7 text-muted-foreground">
-        {data.narrative}
+        {data.narrative ??
+          "No explainability summary was returned for this analysis."}
       </p>
-      <dl className="mt-5 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-lg border border-border bg-muted/35 p-4">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Primary image region
-          </dt>
-          <dd className="mt-2 text-sm font-medium text-foreground">
-            {data.primaryImageRegion}
-          </dd>
-        </div>
-        <div className="rounded-lg border border-border bg-muted/35 p-4">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Primary clinical feature
-          </dt>
-          <dd className="mt-2 text-sm font-medium text-foreground">
-            {data.primaryClinicalFeature}
-          </dd>
-        </div>
-      </dl>
     </section>
   );
 }

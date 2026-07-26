@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   LuArrowRight,
   LuImages,
@@ -16,7 +17,9 @@ import { UltrasoundDropzone } from "@/features/ultrasound-images/components/ultr
 import { UltrasoundImageViewer } from "@/features/ultrasound-images/components/ultrasound-image-viewer";
 import { UltrasoundImagesSkeleton } from "@/features/ultrasound-images/components/ultrasound-images-skeleton";
 import { UploadedImagesGrid } from "@/features/ultrasound-images/components/uploaded-images-grid";
-import { MAX_ULTRASOUND_IMAGE_COUNT } from "@/features/ultrasound-images/constants/upload.constants";
+import { UPLOAD_REQUIREMENTS } from "@/features/ultrasound-images/constants/upload.constants";
+import { ultrasoundImagesApi } from "@/features/ultrasound-images/api/ultrasound-images.api";
+import { ultrasoundImagesQueryKey } from "@/features/doctor/ultrasound-images/hooks/use-ultrasound-images";
 import { useRemoveUltrasoundImage } from "@/features/ultrasound-images/hooks/use-remove-ultrasound-image";
 import { useUltrasoundImages } from "@/features/ultrasound-images/hooks/use-ultrasound-images";
 import { useUploadUltrasoundImage } from "@/features/ultrasound-images/hooks/use-upload-ultrasound-image";
@@ -33,14 +36,19 @@ interface UltrasoundImagesScreenProps {
   caseId: string;
   caseReference?: string;
   onContinue?: () => void;
+  readOnly?: boolean;
+  statusMessage?: string;
 }
 
 export function UltrasoundImagesScreen({
   caseId,
   caseReference,
   onContinue,
+  readOnly = false,
+  statusMessage,
 }: UltrasoundImagesScreenProps) {
   const imagesQuery = useUltrasoundImages(caseId);
+  const queryClient = useQueryClient();
   const uploadMutation = useUploadUltrasoundImage(caseId);
   const removeMutation = useRemoveUltrasoundImage(caseId);
   const [pendingImages, setPendingImages] = useState<PendingUltrasoundImage[]>(
@@ -59,13 +67,13 @@ export function UltrasoundImagesScreen({
     useState<UltrasoundImageRecord | null>(null);
   const uploadControllers = useRef(new Map<string, AbortController>());
 
-  const uploadedImages = imagesQuery.data?.data ?? [];
+  const uploadedImages = useMemo(() => imagesQuery.data?.data ?? [], [imagesQuery.data?.data]);
   const occupiedPendingSlots = pendingImages.filter(
     (item) => item.errors.length === 0,
   ).length;
   const remainingSlots = Math.max(
     0,
-    MAX_ULTRASOUND_IMAGE_COUNT - uploadedImages.length - occupiedPendingSlots,
+    UPLOAD_REQUIREMENTS.maximumImages - uploadedImages.length - occupiedPendingSlots,
   );
   const isUploading = pendingImages.some(
     (item) => item.status === "validating" || item.status === "uploading",
@@ -74,8 +82,9 @@ export function UltrasoundImagesScreen({
   const readinessLabel = useMemo(() => {
     if (isUploading) return "Uploads in progress";
     if (uploadedImages.length === 0) return "At least one image is required";
-    return `${uploadedImages.length} validated image${uploadedImages.length === 1 ? "" : "s"} ready`;
-  }, [isUploading, uploadedImages.length]);
+    const confirmed = uploadedImages.filter((image) => ["CLINICIAN_CONFIRMED", "BACKEND_VALIDATED"].includes(image.clinicalValidationStatus)).length;
+    return `${confirmed} clinically confirmed image${confirmed === 1 ? "" : "s"} ready`;
+  }, [isUploading, uploadedImages]);
 
   const updatePendingImage = (
     clientId: string,
@@ -214,7 +223,7 @@ export function UltrasoundImagesScreen({
         ...rejectedFiles.map((file) => ({
           code: "image_limit_exceeded" as const,
           fileName: file.name,
-          message: `This case supports up to ${MAX_ULTRASOUND_IMAGE_COUNT} ultrasound images.`,
+          message: `This case supports up to ${UPLOAD_REQUIREMENTS.maximumImages} ultrasound images.`,
         })),
       ]);
     } else if (duplicates.length > 0) {
@@ -246,6 +255,14 @@ export function UltrasoundImagesScreen({
     removeMutation.mutate(removeImage.id, {
       onSuccess: () => setRemoveImage(null),
     });
+  };
+
+  const confirmImage = async (
+    image: UltrasoundImageRecord,
+    input: Parameters<typeof ultrasoundImagesApi.confirm>[2],
+  ) => {
+    await ultrasoundImagesApi.confirm(caseId, image.id, input);
+    await queryClient.invalidateQueries({ queryKey: ultrasoundImagesQueryKey(caseId) });
   };
 
   return (
@@ -299,17 +316,22 @@ export function UltrasoundImagesScreen({
         </div>
       </header>
 
+      {readOnly && statusMessage ? (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          {statusMessage}
+        </div>
+      ) : null}
       <SupportedFormatsInfo />
       <ImageValidationErrors
         errors={selectionErrors}
         onDismiss={() => setSelectionErrors([])}
       />
 
-      <UltrasoundDropzone
+      {!readOnly ? <UltrasoundDropzone
         remainingSlots={remainingSlots}
         disabled={imagesQuery.isLoading}
         onFilesSelected={handleFilesSelected}
-      />
+      /> : null}
 
       {pendingImages.length > 0 ? (
         <section aria-labelledby="pending-uploads-title" className="space-y-4">
@@ -358,7 +380,7 @@ export function UltrasoundImagesScreen({
             </p>
           </div>
           <span className="text-sm font-medium text-muted-foreground">
-            {uploadedImages.length} of {MAX_ULTRASOUND_IMAGE_COUNT} uploaded
+            {uploadedImages.length} of {UPLOAD_REQUIREMENTS.maximumImages} uploaded
           </span>
         </div>
 
@@ -390,15 +412,17 @@ export function UltrasoundImagesScreen({
             onView={setViewerImage}
             onReplace={setReplaceImage}
             onRemove={setRemoveImage}
+            onConfirm={(image, input) => void confirmImage(image, input)}
+            readOnly={readOnly}
           />
         ) : null}
       </section>
 
       {onContinue ? (
         <div className="sticky bottom-3 z-10 flex flex-col gap-3 rounded-xl border border-border bg-background/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs leading-5 text-muted-foreground">
-            Continue when at least one validated image is available and all
-            uploads have finished.
+            <p className="text-xs leading-5 text-muted-foreground">
+              Continue when at least one supported image is technically valid,
+              clinically confirmed, and all uploads have finished.
           </p>
           <button
             type="button"
@@ -428,14 +452,14 @@ export function UltrasoundImagesScreen({
         }}
         onConfirm={confirmRemove}
       />
-      <ReplaceImageDialog
+      {!readOnly ? <ReplaceImageDialog
         caseId={caseId}
         image={replaceImage}
         open={Boolean(replaceImage)}
         onOpenChange={(open) => {
           if (!open) setReplaceImage(null);
         }}
-      />
+      /> : null}
     </main>
   );
 }

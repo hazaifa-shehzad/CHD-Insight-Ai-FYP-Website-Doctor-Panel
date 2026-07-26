@@ -1,59 +1,25 @@
-import {
-  CLINICAL_SECTIONS,
-  REQUIRED_CLINICAL_FIELDS,
-} from "@/features/clinical-data/constants/clinical-sections.constants";
-import type {
-  ClinicalDataDraftValues,
-  ClinicalDataValues,
-} from "@/features/clinical-data/types/clinical-data.types";
+import { CLINICAL_SECTIONS, REQUIRED_CLINICAL_FIELDS } from "@/features/clinical-data/constants/clinical-sections.constants";
+import type { ClinicalDataDraftValues, ClinicalDataValues } from "@/features/clinical-data/types/clinical-data.types";
 import type { ClinicalSectionId } from "@/features/clinical-data/types/clinical-field.types";
 
-export const isClinicalValuePresent = (
-  value: ClinicalDataValues[keyof ClinicalDataValues] | undefined,
-): boolean => {
-  if (typeof value === "number") {
-    return Number.isFinite(value);
-  }
-
-  return typeof value === "string" && value.trim().length > 0;
+export const isClinicalValuePresent = (value: ClinicalDataValues[keyof ClinicalDataValues] | undefined): boolean => {
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === "number") return Number.isFinite(value);
+  return typeof value === "string" && value.trim().length > 0 && value !== "NOT_RECORDED";
 };
 
-export const calculateFormProgress = (
-  values: ClinicalDataDraftValues,
-): number => {
-  if (REQUIRED_CLINICAL_FIELDS.length === 0) {
-    return 100;
-  }
-
-  const completed = REQUIRED_CLINICAL_FIELDS.filter((field) =>
-    isClinicalValuePresent(values[field]),
-  ).length;
-
-  return Math.round((completed / REQUIRED_CLINICAL_FIELDS.length) * 100);
+export const calculateFormProgress = (values: ClinicalDataDraftValues): number => {
+  const complete = REQUIRED_CLINICAL_FIELDS.filter((field) => isClinicalValuePresent(values[field.key])).length;
+  return REQUIRED_CLINICAL_FIELDS.length === 0 ? 0 : Math.round((complete / REQUIRED_CLINICAL_FIELDS.length) * 100);
 };
 
-export const calculateSectionProgress = (
-  values: ClinicalDataDraftValues,
-): Record<ClinicalSectionId, number> =>
-  CLINICAL_SECTIONS.reduce<Record<ClinicalSectionId, number>>(
-    (result, section) => {
-      const requiredFields = section.fields.filter((field) => field.required);
-      const completed = requiredFields.filter((field) =>
-        isClinicalValuePresent(values[field.name]),
-      ).length;
+export const getMissingRequiredFieldLabels = (values: ClinicalDataDraftValues | undefined): string[] =>
+  REQUIRED_CLINICAL_FIELDS.filter((field) => !isClinicalValuePresent(values?.[field.key])).map((field) => field.label);
 
-      result[section.id] =
-        requiredFields.length === 0
-          ? 100
-          : Math.round((completed / requiredFields.length) * 100);
-
-      return result;
-    },
-    {
-      "maternal-information": 0,
-      "pregnancy-information": 0,
-      "fetal-information": 0,
-      "ultrasound-measurements": 0,
-      "medical-history": 100,
-    },
-  );
+export const calculateSectionProgress = (values: ClinicalDataDraftValues): Record<ClinicalSectionId, number> =>
+  CLINICAL_SECTIONS.reduce((result, section) => {
+    const required = section.fields.filter((field) => field.requiredForAnalysis);
+    const complete = required.filter((field) => isClinicalValuePresent(values[field.key])).length;
+    result[section.id] = required.length === 0 ? 0 : Math.round((complete / required.length) * 100);
+    return result;
+  }, {} as Record<ClinicalSectionId, number>);

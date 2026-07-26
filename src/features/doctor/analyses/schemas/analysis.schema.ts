@@ -30,6 +30,9 @@ export const analysisSchema = z.object({
   completedAt: z.string().datetime().optional(),
   errorCode: z.string().optional(),
   errorMessage: z.string().optional(),
+  version: z.number().int().positive().optional(),
+  inputSnapshot: z.any().optional(),
+  demonstrationResult: z.enum(["CHD", "NON_CHD"]).optional(),
 });
 
 export const readinessItemSchema = z.object({
@@ -64,6 +67,11 @@ export const ultrasoundReviewImageSchema = z.object({
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   previewUrl: z.string().url().optional(),
+  cardiacView: z.string().optional(),
+  technicalValidationStatus: z.string().optional(),
+  clinicalValidationStatus: z.string().optional(),
+  deIdentificationConfirmed: z.boolean().optional(),
+  qualityConfirmed: z.boolean().optional(),
 });
 
 export const imageReviewSummarySchema = z.object({
@@ -83,11 +91,17 @@ export const analysisReadinessSchema = z.object({
   warnings: z.array(z.string()),
   clinical: clinicalReviewSummarySchema,
   images: imageReviewSummarySchema,
+  eligibility: z.object({
+    singletonPregnancyConfirmed: z.boolean().nullable(),
+    prenatalFetalCardiacExamConfirmed: z.boolean().nullable(),
+  }),
 });
 
 export const startAnalysisInputSchema = z.object({
   caseId: z.string().min(1),
-  acknowledgement: z.literal(true),
+  acknowledgementAccepted: z.literal(true),
+  singletonPregnancyConfirmed: z.literal(true),
+  prenatalFetalCardiacExamConfirmed: z.literal(true),
 });
 
 export const retryAnalysisInputSchema = z.object({

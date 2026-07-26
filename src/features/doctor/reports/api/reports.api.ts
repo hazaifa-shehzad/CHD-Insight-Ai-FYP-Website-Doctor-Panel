@@ -1,5 +1,9 @@
 import axios from "axios";
-
+import { analysesApi } from "@/features/analyses/api/analyses.api";
+import { casesApi } from "@/features/cases/api/cases.api";
+import { getDoctorProfile } from "@/features/doctor/profile/api/profile.api";
+import { resultsApi } from "@/features/results/api/results.api";
+import { RESULT_DISCLAIMER } from "@/features/results/constants/result.constants";
 import { filterAndSortReports } from "../utils/report.utils";
 import type {
   DownloadedReport,
@@ -20,12 +24,14 @@ const mockMode =
   !process.env.NEXT_PUBLIC_API_BASE_URL ||
   process.env.NEXT_PUBLIC_USE_MOCK_API === "true";
 
+const generatedReports = new Map<string, Report>();
+
 const isNetworkUnavailable = (error: unknown) =>
   axios.isAxiosError(error) && !error.response;
 
 async function withFallback<T>(
   request: () => Promise<T>,
-  fallback: () => Promise<T> | T,
+  fallback: () => Promise<T>,
 ): Promise<T> {
   if (mockMode) return fallback();
   try {
@@ -36,117 +42,107 @@ async function withFallback<T>(
   }
 }
 
-function createReport(
-  reportId: string,
-  caseReference: string,
+const createReportId = (analysisId: string, version: number) =>
+  `RPT-${analysisId
+    .replace(/[^a-z0-9]/gi, "")
+    .slice(-8)
+    .toUpperCase()}-V${version}`;
+
+async function createReportFromAnalysis(
   analysisId: string,
-  result: "CHD" | "NON_CHD",
   reportVersion: number,
-  generatedAt: string,
-): Report {
-  const modelVersion = "fusion-v2.4.1";
+  generatedAt = new Date().toISOString(),
+): Promise<Report> {
+  const analysis = await analysesApi.getAnalysis(analysisId);
+  if (analysis.status !== "COMPLETED" || !analysis.completedAt) {
+    throw new Error("Reports can only be generated from a completed analysis.");
+  }
+
+  const snapshot = analysis.inputSnapshot;
+  if (
+    !snapshot ||
+    Object.keys(snapshot.clinicalValues).length === 0 ||
+    snapshot.ultrasoundImageIds.length === 0
+  ) {
+    throw new Error(
+      "The completed analysis does not have the required immutable clinical and ultrasound snapshot.",
+    );
+  }
+
+  const [clinicalCase, result, profileResponse] = await Promise.all([
+    casesApi.getCase(analysis.caseId),
+    resultsApi.getResult(analysis.id),
+    getDoctorProfile(),
+  ]);
+  if (result.prediction !== "CHD" && result.prediction !== "NON_CHD") {
+    throw new Error("The analysis does not have a finalized binary result.");
+  }
+
+  const authorizedDoctor = `${profileResponse.profile.firstName} ${profileResponse.profile.lastName}`;
+  const reportId = createReportId(analysis.id, reportVersion);
   return {
     id: reportId,
     reportId,
-    caseId: `case-${caseReference.toLowerCase()}`,
-    caseReference,
-    analysisId,
-    title: `CHD decision-support report · ${caseReference}`,
+    caseId: clinicalCase.id,
+    caseReference: clinicalCase.caseReference,
+    caseStatus: clinicalCase.status,
+    analysisId: analysis.id,
+    analysisVersion: analysis.version ?? 1,
     status: "GENERATED",
-    result,
-    confidence: result === "CHD" ? 0.87 : 0.91,
+    result: result.prediction,
+    modelVersion: result.model.version,
     reportVersion,
     generatedAt,
-    updatedAt: generatedAt,
-    generatedBy: "Dr. Clinical User",
-    modelVersion,
+    generatedBy: authorizedDoctor,
+    isDemonstration: result.isDemonstration === true,
     caseSummary: {
-      caseId: `case-${caseReference.toLowerCase()}`,
-      caseReference,
-      analysisId,
-      analysisDate: generatedAt,
-      studyDate: generatedAt.slice(0, 10),
-      ultrasoundView: "Validated prenatal echocardiography frames",
-      referringClinician: "Authorized referring clinician",
-      facility: "CHD Insight AI clinical workspace",
-      doctorInformation: "Generated for the authenticated clinical user",
+      caseId: clinicalCase.id,
+      caseReference: clinicalCase.caseReference,
+      analysisId: analysis.id,
+      analysisVersion: analysis.version ?? 1,
+      analysisCompletedAt: analysis.completedAt,
+      studyDate: clinicalCase.studyDate,
+      referringClinician: clinicalCase.referringClinician,
+      facility: clinicalCase.facility,
+      authorizedDoctor,
     },
     clinicalSummary: {
-      gestationalAge: "24 weeks",
-      maternalAge: "29 years",
-      fetalHeartRate: "142 bpm",
-      familyHistory: "No known family history recorded",
-      relevantNotes: ["Clinical inputs were validated before analysis."],
+      snapshotId: snapshot.id,
+      values: { ...snapshot.clinicalValues },
+      imageIds: [...snapshot.ultrasoundImageIds],
     },
     predictionSummary: {
-      label: result === "CHD" ? "CHD" : "Non-CHD",
-      confidence: result === "CHD" ? 0.87 : 0.91,
+      label: result.prediction === "CHD" ? "CHD" : "Non-CHD",
+      confidence: result.confidence,
       recommendedAction:
-        "Review the complete evidence and explanation with a qualified clinician.",
+        "Review this decision-support output together with the complete clinical assessment.",
     },
-    explainabilitySummary: {
-      primaryImageRegion:
-        "Model attention was reviewed on the submitted cardiac view.",
-      primaryClinicalFeature:
-        "Gestational and fetal measurements contributed to fusion.",
-      narrative:
-        "Explainability describes model behavior and is not a diagnostic finding.",
-    },
+    explainabilitySummary: { narrative: result.explanationSummary },
     modelInformation: {
-      modelName: "CHD Insight multimodal classifier",
-      modelVersion,
-      imageModel: "Prenatal ultrasound encoder",
-      clinicalModel: "Structured clinical encoder",
-      fusionMethod: "Calibrated multimodal fusion",
+      modelName: result.model.name,
+      modelVersion: result.model.version,
+      clinicalPreprocessingVersion: result.model.preprocessingVersion,
+      imagePreprocessingVersion: snapshot.imagePreprocessingVersion,
+      reportVersion,
       generatedAt,
     },
-    disclaimer:
-      "This report provides clinical decision support only. It does not replace professional diagnosis, clinical judgment, or appropriate follow-up.",
+    disclaimer: RESULT_DISCLAIMER,
   };
 }
 
-let mockReports: Report[] = [
-  createReport(
-    "RPT-260071",
-    "CHD-260071",
-    "ANL-94021",
-    "CHD",
-    2,
-    "2026-07-23T09:30:00.000Z",
-  ),
-  createReport(
-    "RPT-260055",
-    "CHD-260055",
-    "ANL-93982",
-    "NON_CHD",
-    1,
-    "2026-07-18T13:10:00.000Z",
-  ),
-  createReport(
-    "RPT-260041",
-    "CHD-260041",
-    "ANL-93844",
-    "CHD",
-    1,
-    "2026-07-12T08:45:00.000Z",
-  ),
-];
-
-function listMock(filters: ReportFilters): ReportsResponse {
-  const filtered = filterAndSortReports(mockReports, filters);
-  const total = filtered.length;
+async function listMock(filters: ReportFilters): Promise<ReportsResponse> {
+  const reports = [...generatedReports.values()];
+  const items = filterAndSortReports(reports, filters);
+  const total = items.length;
   const totalPages = Math.max(1, Math.ceil(total / filters.pageSize));
   const page = Math.min(filters.page, totalPages);
-  const start = (page - 1) * filters.pageSize;
   return {
-    items: filtered.slice(start, start + filters.pageSize),
+    items: items.slice((page - 1) * filters.pageSize, page * filters.pageSize),
     total,
     page,
     pageSize: filters.pageSize,
     totalPages,
-    modelVersions: [
-      ...new Set(mockReports.map((report) => report.modelVersion)),
-    ],
+    modelVersions: [...new Set(reports.map((report) => report.modelVersion))],
   };
 }
 
@@ -160,26 +156,26 @@ function createMockPdf(report: Report): Blob {
 export const reportsApi = {
   list(filters: ReportFilters): Promise<ReportsResponse> {
     return withFallback(
-      async () => {
-        const response = await reportsClient.get<ReportsResponse>("/reports", {
-          params: filters,
-        });
-        return response.data;
-      },
+      async () =>
+        (
+          await reportsClient.get<ReportsResponse>("/reports", {
+            params: filters,
+          })
+        ).data,
       () => listMock(filters),
     );
   },
 
   getById(reportId: string): Promise<Report> {
     return withFallback(
+      async () =>
+        (
+          await reportsClient.get<Report>(
+            `/reports/${encodeURIComponent(reportId)}`,
+          )
+        ).data,
       async () => {
-        const response = await reportsClient.get<Report>(
-          `/reports/${encodeURIComponent(reportId)}`,
-        );
-        return response.data;
-      },
-      () => {
-        const report = mockReports.find((item) => item.reportId === reportId);
+        const report = generatedReports.get(reportId);
         if (!report) throw new Error("The requested report was not found.");
         return report;
       },
@@ -188,31 +184,14 @@ export const reportsApi = {
 
   generate(input: GenerateReportInput): Promise<Report> {
     return withFallback(
+      async () => (await reportsClient.post<Report>("/reports", input)).data,
       async () => {
-        const response = await reportsClient.post<Report>("/reports", input);
-        return response.data;
-      },
-      () => {
-        if (!input.analysisId.trim()) {
-          throw new Error("A completed analysis is required.");
-        }
-        const existing = mockReports.find(
+        const existing = [...generatedReports.values()].find(
           (report) => report.analysisId === input.analysisId,
         );
         if (existing) return existing;
-        const suffix = input.analysisId
-          .replace(/\W/g, "")
-          .slice(-6)
-          .toUpperCase();
-        const report = createReport(
-          `RPT-${suffix}`,
-          `CHD-${suffix}`,
-          input.analysisId,
-          "CHD",
-          1,
-          new Date().toISOString(),
-        );
-        mockReports = [report, ...mockReports];
+        const report = await createReportFromAnalysis(input.analysisId, 1);
+        generatedReports.set(report.reportId, report);
         return report;
       },
     );
@@ -220,27 +199,21 @@ export const reportsApi = {
 
   regenerate(input: RegenerateReportInput): Promise<Report> {
     return withFallback(
+      async () =>
+        (
+          await reportsClient.post<Report>(
+            `/reports/${encodeURIComponent(input.reportId)}/regenerate`,
+            { reason: input.reason },
+          )
+        ).data,
       async () => {
-        const response = await reportsClient.post<Report>(
-          `/reports/${encodeURIComponent(input.reportId)}/regenerate`,
-          { reason: input.reason },
-        );
-        return response.data;
-      },
-      () => {
-        const source = mockReports.find(
-          (item) => item.reportId === input.reportId,
-        );
+        const source = generatedReports.get(input.reportId);
         if (!source) throw new Error("The original report was not found.");
-        const report = {
-          ...source,
-          id: `${source.reportId}-V${source.reportVersion + 1}`,
-          reportId: `${source.reportId}-V${source.reportVersion + 1}`,
-          reportVersion: source.reportVersion + 1,
-          generatedAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-        mockReports = [report, ...mockReports];
+        const report = await createReportFromAnalysis(
+          source.analysisId,
+          source.reportVersion + 1,
+        );
+        generatedReports.set(report.reportId, report);
         return report;
       },
     );
@@ -253,21 +226,11 @@ export const reportsApi = {
           `/reports/${encodeURIComponent(reportId)}/download`,
           { responseType: "blob" },
         );
-        const disposition = response.headers["content-disposition"];
-        const match =
-          typeof disposition === "string"
-            ? disposition.match(/filename="?([^";]+)"?/i)
-            : null;
-        return {
-          blob: response.data,
-          filename: match?.[1] ?? `${reportId}.pdf`,
-        };
+        return { blob: response.data, filename: `${reportId}.pdf` };
       },
-      () => {
-        const report = mockReports.find((item) => item.reportId === reportId);
-        if (!report || report.status !== "GENERATED") {
-          throw new Error("The report is not ready to download.");
-        }
+      async () => {
+        const report = generatedReports.get(reportId);
+        if (!report) throw new Error("The report is not ready to download.");
         return {
           blob: createMockPdf(report),
           filename: `CHD-Report-${report.caseReference}-V${report.reportVersion}.pdf`,

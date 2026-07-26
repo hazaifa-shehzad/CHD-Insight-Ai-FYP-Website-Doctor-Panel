@@ -22,7 +22,7 @@ function createMockExplainability(analysisId: string): ExplainabilityData {
   return {
     analysisId,
     caseId,
-    generatedAt: new Date().toISOString(),
+    generatedAt: "2026-01-01T00:00:00.000Z",
     modelVersion: "fusion-v2.4.1",
     predictionLabel: "CHD",
     predictionProbability: 0.87,
@@ -71,7 +71,7 @@ function createMockExplainability(analysisId: string): ExplainabilityData {
       },
       {
         id: "feature-maternal-age",
-        feature: "maternalAgeYears",
+        feature: "ageYears",
         label: "Maternal age",
         rawValue: 31,
         displayValue: "31 years",
@@ -81,8 +81,8 @@ function createMockExplainability(analysisId: string): ExplainabilityData {
       },
       {
         id: "feature-family-history",
-        feature: "familyHistory",
-        label: "Family history",
+        feature: "hereditaryHistory",
+        label: "Hereditary history",
         rawValue: "No",
         displayValue: "Not reported",
         importance: 0.3,

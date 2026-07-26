@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
   FiBell,
   FiClock,
@@ -13,6 +13,8 @@ import {
   FiPlus,
   FiUser,
 } from "react-icons/fi";
+
+import { DoctorTopBar } from "./doctor-top-bar";
 
 const navigation = [
   { href: "/doctor/dashboard", label: "Dashboard", icon: FiHome },
@@ -54,9 +56,14 @@ function NavigationLink({
 
 export function DoctorShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const contentScrollerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    contentScrollerRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [pathname]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
+    <div className="h-dvh overflow-hidden bg-background text-foreground lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
       <aside className="hidden border-r border-border bg-card lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         <Link
           href="/doctor/dashboard"
@@ -98,25 +105,12 @@ export function DoctorShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <div className="min-w-0">
-        <header className="sticky top-0 z-40 border-b border-border bg-card/95 px-4 py-3 backdrop-blur lg:hidden">
-          <div className="flex items-center justify-between gap-4">
-            <Link
-              href="/doctor/dashboard"
-              className="font-semibold tracking-tight"
-            >
-              CHD Insight AI
-            </Link>
-            <Link
-              href="/doctor/cases/new"
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground"
-            >
-              <FiPlus aria-hidden="true" /> New case
-            </Link>
-          </div>
+      <div ref={contentScrollerRef} className="h-dvh min-w-0 overflow-x-hidden overflow-y-auto">
+        <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+          <DoctorTopBar />
           <nav
             aria-label="Doctor workspace"
-            className="mt-3 flex w-[calc(100vw-2rem)] min-w-0 max-w-full gap-2 overflow-x-auto pb-1 [contain:paint]"
+            className="flex min-w-0 max-w-full gap-2 overflow-x-auto px-4 pb-3 [contain:paint] lg:hidden"
           >
             {navigation.map((item) => (
               <Link
@@ -136,9 +130,9 @@ export function DoctorShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
         </header>
-        <div className="mx-auto min-w-0 w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto min-w-0 w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
-        </div>
+        </main>
       </div>
     </div>
   );

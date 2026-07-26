@@ -1,13 +1,20 @@
 import { HiOutlineCpuChip } from "react-icons/hi2";
-
 import type { ReportModelInformationData } from "../types/report.types";
 import { formatReportDate } from "../utils/report.utils";
 
-interface ReportModelInformationProps {
+export function ReportModelInformation({
+  data,
+}: {
   data: ReportModelInformationData;
-}
-
-export function ReportModelInformation({ data }: ReportModelInformationProps) {
+}) {
+  const items = [
+    ["Model", data.modelName],
+    ["Model version", data.modelVersion],
+    ["Clinical preprocessing", data.clinicalPreprocessingVersion],
+    ["Image preprocessing", data.imagePreprocessingVersion ?? "Not available"],
+    ["Report version", `v${data.reportVersion}`],
+    ["Generated", formatReportDate(data.generatedAt)],
+  ];
   return (
     <section
       aria-labelledby="report-model-title"
@@ -30,54 +37,16 @@ export function ReportModelInformation({ data }: ReportModelInformationProps) {
         </div>
       </div>
       <dl className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
-        <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Model
-          </dt>
-          <dd className="mt-1 text-sm font-medium text-foreground">
-            {data.modelName}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Version
-          </dt>
-          <dd className="mt-1 text-sm font-medium text-foreground">
-            {data.modelVersion}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Image model
-          </dt>
-          <dd className="mt-1 text-sm font-medium text-foreground">
-            {data.imageModel}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Clinical model
-          </dt>
-          <dd className="mt-1 text-sm font-medium text-foreground">
-            {data.clinicalModel}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Fusion method
-          </dt>
-          <dd className="mt-1 text-sm font-medium text-foreground">
-            {data.fusionMethod}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Generated
-          </dt>
-          <dd className="mt-1 text-sm font-medium text-foreground">
-            {formatReportDate(data.generatedAt)}
-          </dd>
-        </div>
+        {items.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {label}
+            </dt>
+            <dd className="mt-1 text-sm font-medium text-foreground">
+              {value}
+            </dd>
+          </div>
+        ))}
       </dl>
     </section>
   );

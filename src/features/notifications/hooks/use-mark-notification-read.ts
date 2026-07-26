@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { markNotificationRead } from "@/features/notifications/api/notifications.api";
 import { notificationQueryKeys } from "@/features/notifications/hooks/use-notifications";
 import type { NotificationsResponse } from "@/features/notifications/types/notification.types";
+import { toast } from "sonner";
 
 export const useMarkNotificationRead = () => {
   const queryClient = useQueryClient();
@@ -17,5 +18,6 @@ export const useMarkNotificationRead = () => {
       });
       queryClient.setQueryData<number>(notificationQueryKeys.unreadCount(), (current) => Math.max(0, (current ?? 1) - 1));
     },
+    onError: () => toast.error("Notification could not be marked as read."),
   });
 };

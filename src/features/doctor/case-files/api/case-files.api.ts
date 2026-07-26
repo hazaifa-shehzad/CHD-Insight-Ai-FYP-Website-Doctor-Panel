@@ -1,4 +1,6 @@
 import axios from "axios";
+import { casesApi } from "@/features/cases/api/cases.api";
+import { assertCaseWriteAllowed } from "@/features/cases/utils/case-permissions";
 
 import type {
   CaseFileRecord,
@@ -53,9 +55,11 @@ export const caseFilesApi = {
     );
   },
 
-  uploadSupportingDocument(
+  async uploadSupportingDocument(
     input: UploadSupportingDocumentInput,
   ): Promise<CaseFileRecord> {
+    const clinicalCase = await casesApi.getCase(input.caseId);
+    assertCaseWriteAllowed(clinicalCase, "supporting_documents");
     return withFallback(
       async () => {
         const response = await api.post<{ data: CaseFileRecord }>(
@@ -95,10 +99,12 @@ export const caseFilesApi = {
     );
   },
 
-  replaceSupportingDocument(
+  async replaceSupportingDocument(
     fileId: string,
     input: UploadSupportingDocumentInput,
   ): Promise<CaseFileRecord> {
+    const clinicalCase = await casesApi.getCase(input.caseId);
+    assertCaseWriteAllowed(clinicalCase, "supporting_documents");
     return withFallback(
       async () => {
         const response = await api.put<{ data: CaseFileRecord }>(
@@ -136,7 +142,12 @@ export const caseFilesApi = {
     );
   },
 
-  removeSupportingDocument(caseId: string, fileId: string): Promise<void> {
+  async removeSupportingDocument(
+    caseId: string,
+    fileId: string,
+  ): Promise<void> {
+    const clinicalCase = await casesApi.getCase(caseId);
+    assertCaseWriteAllowed(clinicalCase, "supporting_documents");
     return withFallback(
       async () => {
         await api.delete(

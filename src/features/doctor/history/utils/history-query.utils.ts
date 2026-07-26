@@ -32,5 +32,11 @@ export const updateHistoryQuery = (current: HistoryQuery, patch: Partial<History
 });
 
 export const isCaseStatus = (value: string): value is CaseStatus =>
-  ["draft", "ready", "processing", "completed", "failed"].includes(value);
-
+  [
+    "draft",
+    "ready_for_analysis",
+    "processing",
+    "completed",
+    "failed",
+    "archived",
+  ].includes(value);

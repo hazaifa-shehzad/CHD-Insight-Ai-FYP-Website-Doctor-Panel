@@ -7,6 +7,11 @@ import { AnalysisSkeleton } from "@/features/analyses/components/analysis-skelet
 import { CaseReviewScreen } from "@/features/analyses/components/case-review-screen";
 import { useAnalysisReadiness } from "@/features/analyses/hooks/use-analysis-readiness";
 import { useStartAnalysis } from "@/features/analyses/hooks/use-start-analysis";
+import type { AnalysisEligibilityConfirmation } from "@/features/analyses/components/analysis-confirmation-dialog";
+import {
+  getCaseStatusBadgeClasses,
+  getCaseStatusLabel,
+} from "@/features/cases/utils/case-status.utils";
 
 interface AnalysisScreenProps {
   caseId: string;
@@ -62,10 +67,10 @@ export function AnalysisScreen({
 
   const readiness = readinessQuery.data;
 
-  async function handleStartAnalysis() {
+  async function handleStartAnalysis(confirmation: AnalysisEligibilityConfirmation) {
     const analysis = await startMutation.mutateAsync({
       caseId,
-      acknowledgement: true,
+      ...confirmation,
     });
     router.push(
       processingHref?.(analysis.id) ??
@@ -82,9 +87,16 @@ export function AnalysisScreen({
     >
       <header className="max-w-3xl">
         <p className="text-sm font-semibold text-primary">Case review</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Prepare {readiness.caseReference} for analysis
-        </h1>
+        <div className="mt-1 flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Prepare {readiness.caseReference} for analysis
+          </h1>
+          <span
+            className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses("ready_for_analysis")}`}
+          >
+            {getCaseStatusLabel("ready_for_analysis")}
+          </span>
+        </div>
         <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
           Verify the saved clinical information and prenatal ultrasound images before creating an immutable analysis input snapshot.
         </p>
@@ -100,7 +112,7 @@ export function AnalysisScreen({
           `/doctor/cases/${encodeURIComponent(caseId)}/clinical-data`
         }
         imagesEditHref={
-          imagesEditHref ?? `/doctor/cases/${encodeURIComponent(caseId)}/images`
+          imagesEditHref ?? `/doctor/cases/${encodeURIComponent(caseId)}/uploads`
         }
       />
     </motion.main>

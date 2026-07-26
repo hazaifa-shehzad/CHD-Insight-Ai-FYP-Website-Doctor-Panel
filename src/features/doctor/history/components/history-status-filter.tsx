@@ -7,10 +7,11 @@ interface HistoryStatusFilterProps { value: CaseStatus | "all"; onChange: (value
 const options: ReadonlyArray<{ value: CaseStatus | "all"; label: string }> = [
   { value: "all", label: "All statuses" },
   { value: "draft", label: "Draft" },
-  { value: "ready", label: "Ready" },
+  { value: "ready_for_analysis", label: "Ready for Analysis" },
   { value: "processing", label: "Processing" },
   { value: "completed", label: "Completed" },
   { value: "failed", label: "Failed" },
+  { value: "archived", label: "Archived" },
 ];
 
 export function HistoryStatusFilter({ value, onChange }: HistoryStatusFilterProps) {

@@ -6,6 +6,11 @@ import type {
 } from "../types/report.types";
 
 export const REPORTS_QUERY_KEY = "reports";
+export const REPORTS_QUERY_KEYS = {
+  all: ["reports"] as const,
+  list: (filters: ReportFilters) => ["reports", filters] as const,
+  detail: (reportId: string) => ["report", reportId] as const,
+};
 export const DEFAULT_REPORT_CASE_ID = "";
 
 export const DEFAULT_REPORT_FILTERS: ReportFilters = {

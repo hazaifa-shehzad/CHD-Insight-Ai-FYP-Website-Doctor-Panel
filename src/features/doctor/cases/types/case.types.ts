@@ -1,17 +1,16 @@
 export const CASE_STATUSES = [
   "draft",
-  "submitted",
-  "under_review",
-  "analysis_complete",
-  "report_ready",
+  "ready_for_analysis",
+  "processing",
+  "completed",
+  "failed",
   "archived",
 ] as const;
 
 export const CASE_PRIORITIES = ["routine", "urgent"] as const;
 
 export const CASE_SORT_FIELDS = [
-  "caseNumber",
-  "patientIdentifier",
+  "caseReference",
   "studyDate",
   "status",
   "priority",
@@ -34,10 +33,7 @@ export interface CaseTimelineEvent {
 
 export interface ClinicalCase {
   id: string;
-  caseNumber: string;
-  patientIdentifier: string;
-  maternalAge: number;
-  gestationalAgeWeeks: number;
+  caseReference: string;
   studyDate: string;
   referringClinician: string;
   facility: string;
@@ -48,6 +44,15 @@ export interface ClinicalCase {
   createdAt: string;
   updatedAt: string;
   archivedAt?: string;
+  archivedFromStatus?: Exclude<CaseStatus, "archived">;
+  canRestore?: boolean;
+  revisionOfCaseId?: string;
+  failureResolution?: {
+    code: string;
+    message: string;
+    allowInputCorrection: boolean;
+    allowRetry: boolean;
+  };
   timeline: CaseTimelineEvent[];
 }
 
@@ -70,26 +75,19 @@ export interface CaseListResponse {
 }
 
 export interface CreateCaseInput {
-  patientIdentifier: string;
-  maternalAge: number;
-  gestationalAgeWeeks: number;
   studyDate: string;
   referringClinician: string;
   facility: string;
   priority: CasePriority;
   clinicalNotes?: string;
-  initialStatus: Extract<CaseStatus, "draft" | "submitted">;
+  initialStatus: "draft";
 }
 
 export interface UpdateCaseInput {
-  patientIdentifier: string;
-  maternalAge: number;
-  gestationalAgeWeeks: number;
   studyDate: string;
   referringClinician: string;
   facility: string;
   priority: CasePriority;
-  status: Exclude<CaseStatus, "archived">;
   clinicalNotes?: string;
 }
 

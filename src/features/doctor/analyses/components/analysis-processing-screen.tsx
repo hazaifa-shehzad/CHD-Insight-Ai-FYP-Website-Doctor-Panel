@@ -4,6 +4,10 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { FiArrowLeft, FiCheckCircle, FiRefreshCw } from "react-icons/fi";
 import { AnalysisFailedState } from "@/features/analyses/components/analysis-failed-state";
+import {
+  getCaseStatusBadgeClasses,
+  getCaseStatusLabel,
+} from "@/features/cases/utils/case-status.utils";
 import { AnalysisSkeleton } from "@/features/analyses/components/analysis-skeleton";
 import { AnalysisStatusCard } from "@/features/analyses/components/analysis-status-card";
 import { useAnalysisStatus } from "@/features/analyses/hooks/use-analysis-status";
@@ -102,9 +106,16 @@ export function AnalysisProcessingScreen({
     >
       <header>
         <p className="text-sm font-semibold text-primary">AI analysis</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Processing case {analysis.caseReference}
-        </h1>
+        <div className="mt-1 flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Processing case {analysis.caseReference}
+          </h1>
+          <span
+            className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses("processing")}`}
+          >
+            {getCaseStatusLabel("processing")}
+          </span>
+        </div>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
           Keep this page open or return later. The analysis record is saved and duplicate submissions are prevented.
         </p>

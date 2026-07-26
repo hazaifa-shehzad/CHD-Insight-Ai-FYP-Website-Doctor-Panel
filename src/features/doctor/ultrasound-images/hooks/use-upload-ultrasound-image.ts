@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ultrasoundImagesApi } from "@/features/ultrasound-images/api/ultrasound-images.api";
 import { ultrasoundImagesQueryKey } from "@/features/ultrasound-images/hooks/use-ultrasound-images";
 import type { UploadUltrasoundImageVariables } from "@/features/ultrasound-images/types/ultrasound-image.types";
+import { ANALYSIS_QUERY_KEYS } from "@/features/analyses/constants/analysis.constants";
 
 export const useUploadUltrasoundImage = (caseId: string) => {
   const queryClient = useQueryClient();
@@ -16,10 +17,15 @@ export const useUploadUltrasoundImage = (caseId: string) => {
       await queryClient.invalidateQueries({
         queryKey: ultrasoundImagesQueryKey(caseId),
       });
+      await queryClient.invalidateQueries({
+        queryKey: ANALYSIS_QUERY_KEYS.readiness(caseId),
+      });
       toast.success(response.message);
     },
-    onError: () => {
-      toast.error("The ultrasound image could not be uploaded.");
+    onError: (error) => {
+      toast.error("The ultrasound image could not be uploaded.", {
+        description: error instanceof Error ? error.message : undefined,
+      });
     },
   });
 };

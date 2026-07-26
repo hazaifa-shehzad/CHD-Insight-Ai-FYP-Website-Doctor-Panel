@@ -4,7 +4,8 @@ export type DashboardTimeRange = (typeof DASHBOARD_TIME_RANGES)[number];
 
 export type CasePrediction = "chd" | "non-chd" | "pending";
 
-export type CaseStatus = "completed" | "draft" | "processing" | "failed";
+export type { CaseStatus } from "@/features/cases/types/case.types";
+import type { CaseStatus } from "@/features/cases/types/case.types";
 
 export type AiServiceHealth = "operational" | "degraded" | "offline";
 

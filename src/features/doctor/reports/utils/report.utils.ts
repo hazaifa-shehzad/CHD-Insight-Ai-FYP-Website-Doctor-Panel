@@ -10,7 +10,14 @@ export const formatReportDate = (isoDate: string): string =>
   new Intl.DateTimeFormat("en", {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone: "UTC",
   }).format(new Date(isoDate));
+
+export const formatReportStudyDate = (date: string): string =>
+  new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
 
 export const getReportStatusLabel = (status: ReportStatus): string => {
   const labels: Record<ReportStatus, string> = {
@@ -56,6 +63,7 @@ export const filterAndSortReports = (
     const matchesSearch =
       query.length === 0 ||
       report.reportId.toLowerCase().includes(query) ||
+      report.caseId.toLowerCase().includes(query) ||
       report.caseReference.toLowerCase().includes(query);
     const matchesStatus =
       filters.status === "all" || report.status === filters.status;
@@ -93,16 +101,16 @@ export const filterAndSortReports = (
       reportId: report.reportId,
       caseId: report.caseId,
       caseReference: report.caseReference,
+      caseStatus: report.caseStatus,
       analysisId: report.analysisId,
-      title: report.title,
       status: report.status,
       result: report.result,
-      confidence: report.confidence,
       generatedAt: report.generatedAt,
-      updatedAt: report.updatedAt,
       generatedBy: report.generatedBy,
       modelVersion: report.modelVersion,
       reportVersion: report.reportVersion,
+      analysisVersion: report.analysisVersion,
+      isDemonstration: report.isDemonstration,
     }));
 };
 
@@ -111,7 +119,8 @@ export const cloneReport = (report: Report): Report => ({
   caseSummary: { ...report.caseSummary },
   clinicalSummary: {
     ...report.clinicalSummary,
-    relevantNotes: [...report.clinicalSummary.relevantNotes],
+    values: { ...report.clinicalSummary.values },
+    imageIds: [...report.clinicalSummary.imageIds],
   },
   predictionSummary: { ...report.predictionSummary },
   explainabilitySummary: { ...report.explainabilitySummary },

@@ -52,7 +52,7 @@ export function CasesScreen() {
         caseId: archiveTarget.id,
         input: { reason },
       });
-      toast.success(`${archiveTarget.caseNumber} was archived.`);
+      toast.success(`${archiveTarget.caseReference} was archived.`);
       setArchiveTarget(null);
     } catch (error) {
       toast.error("Unable to archive case", {
@@ -69,7 +69,7 @@ export function CasesScreen() {
 
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      toast.success(`${deleteTarget.caseNumber} draft was deleted.`);
+      toast.success(`${deleteTarget.caseReference} draft was deleted.`);
       setDeleteTarget(null);
     } catch (error) {
       toast.error("Unable to delete draft", {
@@ -91,11 +91,11 @@ export function CasesScreen() {
             Clinical workspace
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Patient cases
+            Cases
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-            Review prenatal CHD cases, monitor clinical workflow, and manage
-            draft or archived records.
+            Review anonymized prenatal CHD cases, monitor clinical workflow,
+            and manage draft or archived records.
           </p>
         </div>
         <Link
@@ -196,7 +196,7 @@ export function CasesScreen() {
         open={Boolean(previewCaseId)}
       />
       <ArchiveCaseDialog
-        caseNumber={archiveTarget?.caseNumber}
+        caseReference={archiveTarget?.caseReference}
         isSubmitting={archiveMutation.isPending}
         onConfirm={handleArchive}
         onOpenChange={(open) => {
@@ -207,7 +207,7 @@ export function CasesScreen() {
         open={Boolean(archiveTarget)}
       />
       <DeleteDraftDialog
-        caseNumber={deleteTarget?.caseNumber}
+        caseReference={deleteTarget?.caseReference}
         isSubmitting={deleteMutation.isPending}
         onConfirm={handleDeleteDraft}
         onOpenChange={(open) => {

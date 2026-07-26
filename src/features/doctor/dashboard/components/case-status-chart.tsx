@@ -21,9 +21,11 @@ interface CaseStatusChartProps {
 
 const colorByKey: Record<string, string> = {
   completed: CHART_COLORS.completed,
+  ready_for_analysis: CHART_COLORS.ready_for_analysis,
   processing: CHART_COLORS.processing,
   draft: CHART_COLORS.draft,
   failed: CHART_COLORS.failed,
+  archived: CHART_COLORS.archived,
 };
 
 export function CaseStatusChart({ data }: CaseStatusChartProps) {
@@ -58,7 +60,7 @@ export function CaseStatusChart({ data }: CaseStatusChartProps) {
         <div
           className="mt-5 h-64 w-full"
           role="img"
-          aria-label="Bar chart showing completed, draft, processing, and failed cases"
+          aria-label="Bar chart showing case workflow statuses"
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart

@@ -49,9 +49,11 @@ const predictionClasses: Record<CasePrediction, string> = {
 
 const statusClasses: Record<CaseStatus, string> = {
   completed: "bg-emerald-500",
+  ready_for_analysis: "bg-blue-500",
   processing: "bg-sky-500",
   draft: "bg-amber-500",
   failed: "bg-destructive",
+  archived: "bg-slate-500",
 };
 
 function PredictionBadge({ prediction }: { prediction: CasePrediction }) {

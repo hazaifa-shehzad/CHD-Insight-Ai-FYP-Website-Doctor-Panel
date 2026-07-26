@@ -11,6 +11,8 @@ import type {
   UpdateCaseInput,
 } from "@/features/cases/types/case.types";
 import { getCaseStatusLabel } from "@/features/cases/utils/case-status.utils";
+import { CASE_REFERENCE_PATTERN } from "@/features/cases/utils/case-reference.utils";
+import { assertCaseWriteAllowed } from "@/features/cases/utils/case-permissions";
 
 const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
@@ -22,6 +24,23 @@ const apiClient = axios.create({
 
 const shouldUseMockApi = !process.env.NEXT_PUBLIC_API_BASE_URL;
 const MOCK_DELAY_MS = 280;
+
+type CreateCaseApiResponse = ClinicalCase | { data: ClinicalCase };
+
+function readCreatedCase(response: CreateCaseApiResponse): ClinicalCase {
+  const createdCase = "data" in response ? response.data : response;
+
+  if (
+    !createdCase ||
+    typeof createdCase.id !== "string" ||
+    createdCase.id.trim().length === 0 ||
+    !CASE_REFERENCE_PATTERN.test(createdCase.caseReference)
+  ) {
+    throw new Error("The case was created without a valid unique reference.");
+  }
+
+  return createdCase;
+}
 
 function createTimelineEvent(
   id: string,
@@ -43,15 +62,12 @@ function createTimelineEvent(
 const seedCases: ClinicalCase[] = [
   {
     id: "case-001",
-    caseNumber: "CHD-2026-1048",
-    patientIdentifier: "MRN-78241",
-    maternalAge: 29,
-    gestationalAgeWeeks: 24,
+    caseReference: "CHD-2026-1048",
     studyDate: "2026-07-18",
     referringClinician: "Dr. Sana Malik",
     facility: "Islamabad Maternal Care Centre",
     priority: "urgent",
-    status: "under_review",
+    status: "processing",
     clinicalNotes:
       "Four-chamber view requires specialist review. Outflow tract imaging has been uploaded.",
     imageCount: 14,
@@ -60,14 +76,14 @@ const seedCases: ClinicalCase[] = [
     timeline: [
       createTimelineEvent(
         "event-001-a",
-        "submitted",
+        "ready_for_analysis",
         "2026-07-18T08:30:00.000Z",
         "Dr. Sana Malik",
         "Case submitted with ultrasound study and clinical details.",
       ),
       createTimelineEvent(
         "event-001-b",
-        "under_review",
+        "processing",
         "2026-07-20T09:15:00.000Z",
         "Clinical Review Team",
         "Case assigned for specialist review.",
@@ -76,15 +92,12 @@ const seedCases: ClinicalCase[] = [
   },
   {
     id: "case-002",
-    caseNumber: "CHD-2026-1047",
-    patientIdentifier: "MRN-23915",
-    maternalAge: 32,
-    gestationalAgeWeeks: 22,
+    caseReference: "CHD-2026-1047",
     studyDate: "2026-07-17",
     referringClinician: "Dr. Hina Shah",
     facility: "Capital Women Hospital",
     priority: "routine",
-    status: "report_ready",
+    status: "completed",
     clinicalNotes: "Follow-up fetal echocardiography completed.",
     imageCount: 18,
     createdAt: "2026-07-17T07:45:00.000Z",
@@ -92,28 +105,28 @@ const seedCases: ClinicalCase[] = [
     timeline: [
       createTimelineEvent(
         "event-002-a",
-        "submitted",
+        "ready_for_analysis",
         "2026-07-17T07:45:00.000Z",
         "Dr. Hina Shah",
         "Case submitted for clinical review.",
       ),
       createTimelineEvent(
         "event-002-b",
-        "under_review",
+        "processing",
         "2026-07-18T10:20:00.000Z",
         "Clinical Review Team",
         "Imaging and clinical information reviewed.",
       ),
       createTimelineEvent(
         "event-002-c",
-        "analysis_complete",
+        "completed",
         "2026-07-19T11:05:00.000Z",
         "CHD Insight AI",
         "Multimodal analysis completed successfully.",
       ),
       createTimelineEvent(
         "event-002-d",
-        "report_ready",
+        "completed",
         "2026-07-19T13:40:00.000Z",
         "Dr. Farhan Ali",
         "Clinical report reviewed and marked ready.",
@@ -122,10 +135,7 @@ const seedCases: ClinicalCase[] = [
   },
   {
     id: "case-003",
-    caseNumber: "CHD-2026-1046",
-    patientIdentifier: "MRN-58102",
-    maternalAge: 27,
-    gestationalAgeWeeks: 21,
+    caseReference: "CHD-2026-1046",
     studyDate: "2026-07-16",
     referringClinician: "Dr. Rabia Noor",
     facility: "Rawalpindi Fetal Medicine Unit",
@@ -148,15 +158,12 @@ const seedCases: ClinicalCase[] = [
   },
   {
     id: "case-004",
-    caseNumber: "CHD-2026-1045",
-    patientIdentifier: "MRN-90214",
-    maternalAge: 35,
-    gestationalAgeWeeks: 25,
+    caseReference: "CHD-2026-1045",
     studyDate: "2026-07-15",
     referringClinician: "Dr. Amna Qureshi",
     facility: "Federal Diagnostic Centre",
     priority: "urgent",
-    status: "analysis_complete",
+    status: "completed",
     clinicalNotes:
       "Urgent review requested due to abnormal outflow tract view.",
     imageCount: 21,
@@ -165,21 +172,21 @@ const seedCases: ClinicalCase[] = [
     timeline: [
       createTimelineEvent(
         "event-004-a",
-        "submitted",
+        "ready_for_analysis",
         "2026-07-15T09:00:00.000Z",
         "Dr. Amna Qureshi",
         "Urgent case submitted with complete imaging.",
       ),
       createTimelineEvent(
         "event-004-b",
-        "under_review",
+        "processing",
         "2026-07-15T10:15:00.000Z",
         "Clinical Review Team",
         "Urgent specialist review initiated.",
       ),
       createTimelineEvent(
         "event-004-c",
-        "analysis_complete",
+        "completed",
         "2026-07-18T15:25:00.000Z",
         "CHD Insight AI",
         "AI-assisted analysis completed and is awaiting final report review.",
@@ -188,15 +195,12 @@ const seedCases: ClinicalCase[] = [
   },
   {
     id: "case-005",
-    caseNumber: "CHD-2026-1044",
-    patientIdentifier: "MRN-44720",
-    maternalAge: 31,
-    gestationalAgeWeeks: 23,
+    caseReference: "CHD-2026-1044",
     studyDate: "2026-07-14",
     referringClinician: "Dr. Iqra Hassan",
     facility: "Blue Area Medical Complex",
     priority: "routine",
-    status: "submitted",
+    status: "ready_for_analysis",
     clinicalNotes: "Initial fetal cardiac screening submitted.",
     imageCount: 12,
     createdAt: "2026-07-14T11:35:00.000Z",
@@ -204,7 +208,7 @@ const seedCases: ClinicalCase[] = [
     timeline: [
       createTimelineEvent(
         "event-005-a",
-        "submitted",
+        "ready_for_analysis",
         "2026-07-14T11:35:00.000Z",
         "Dr. Iqra Hassan",
         "Case submitted and queued for review.",
@@ -213,10 +217,7 @@ const seedCases: ClinicalCase[] = [
   },
   {
     id: "case-006",
-    caseNumber: "CHD-2026-1043",
-    patientIdentifier: "MRN-11028",
-    maternalAge: 26,
-    gestationalAgeWeeks: 20,
+    caseReference: "CHD-2026-1043",
     studyDate: "2026-07-12",
     referringClinician: "Dr. Maham Tariq",
     facility: "Islamabad Maternal Care Centre",
@@ -227,10 +228,12 @@ const seedCases: ClinicalCase[] = [
     createdAt: "2026-07-12T10:05:00.000Z",
     updatedAt: "2026-07-13T08:45:00.000Z",
     archivedAt: "2026-07-13T08:45:00.000Z",
+    archivedFromStatus: "draft",
+    canRestore: true,
     timeline: [
       createTimelineEvent(
         "event-006-a",
-        "submitted",
+        "ready_for_analysis",
         "2026-07-12T10:05:00.000Z",
         "Dr. Maham Tariq",
         "Case submitted for screening.",
@@ -246,15 +249,12 @@ const seedCases: ClinicalCase[] = [
   },
   {
     id: "case-007",
-    caseNumber: "CHD-2026-1042",
-    patientIdentifier: "MRN-67481",
-    maternalAge: 30,
-    gestationalAgeWeeks: 26,
+    caseReference: "CHD-2026-1042",
     studyDate: "2026-07-11",
     referringClinician: "Dr. Sidra Ahmed",
     facility: "Capital Women Hospital",
     priority: "routine",
-    status: "under_review",
+    status: "processing",
     clinicalNotes: "Repeat imaging requested for left ventricular assessment.",
     imageCount: 16,
     createdAt: "2026-07-11T14:10:00.000Z",
@@ -262,14 +262,14 @@ const seedCases: ClinicalCase[] = [
     timeline: [
       createTimelineEvent(
         "event-007-a",
-        "submitted",
+        "ready_for_analysis",
         "2026-07-11T14:10:00.000Z",
         "Dr. Sidra Ahmed",
         "Case submitted with fetal echocardiography images.",
       ),
       createTimelineEvent(
         "event-007-b",
-        "under_review",
+        "processing",
         "2026-07-17T09:30:00.000Z",
         "Clinical Review Team",
         "Additional imaging requested during specialist review.",
@@ -278,10 +278,7 @@ const seedCases: ClinicalCase[] = [
   },
   {
     id: "case-008",
-    caseNumber: "CHD-2026-1041",
-    patientIdentifier: "MRN-31569",
-    maternalAge: 28,
-    gestationalAgeWeeks: 19,
+    caseReference: "CHD-2026-1041",
     studyDate: "2026-07-10",
     referringClinician: "Dr. Fatima Saeed",
     facility: "Rawalpindi Fetal Medicine Unit",
@@ -302,15 +299,12 @@ const seedCases: ClinicalCase[] = [
   },
   {
     id: "case-009",
-    caseNumber: "CHD-2026-1040",
-    patientIdentifier: "MRN-84803",
-    maternalAge: 33,
-    gestationalAgeWeeks: 24,
+    caseReference: "CHD-2026-1040",
     studyDate: "2026-07-08",
     referringClinician: "Dr. Neha Khan",
     facility: "Federal Diagnostic Centre",
     priority: "urgent",
-    status: "report_ready",
+    status: "completed",
     clinicalNotes: "Final clinical review completed.",
     imageCount: 20,
     createdAt: "2026-07-08T08:20:00.000Z",
@@ -318,28 +312,28 @@ const seedCases: ClinicalCase[] = [
     timeline: [
       createTimelineEvent(
         "event-009-a",
-        "submitted",
+        "ready_for_analysis",
         "2026-07-08T08:20:00.000Z",
         "Dr. Neha Khan",
         "Urgent case submitted.",
       ),
       createTimelineEvent(
         "event-009-b",
-        "under_review",
+        "processing",
         "2026-07-08T09:10:00.000Z",
         "Clinical Review Team",
         "Specialist review initiated.",
       ),
       createTimelineEvent(
         "event-009-c",
-        "analysis_complete",
+        "completed",
         "2026-07-11T12:30:00.000Z",
         "CHD Insight AI",
         "Analysis completed.",
       ),
       createTimelineEvent(
         "event-009-d",
-        "report_ready",
+        "completed",
         "2026-07-12T16:00:00.000Z",
         "Dr. Farhan Ali",
         "Final report approved.",
@@ -348,22 +342,19 @@ const seedCases: ClinicalCase[] = [
   },
   {
     id: "case-010",
-    caseNumber: "CHD-2026-1039",
-    patientIdentifier: "MRN-72911",
-    maternalAge: 25,
-    gestationalAgeWeeks: 22,
+    caseReference: "CHD-2026-1039",
     studyDate: "2026-07-07",
     referringClinician: "Dr. Komal Raza",
     facility: "Blue Area Medical Complex",
     priority: "routine",
-    status: "submitted",
+    status: "ready_for_analysis",
     imageCount: 10,
     createdAt: "2026-07-07T13:15:00.000Z",
     updatedAt: "2026-07-07T13:15:00.000Z",
     timeline: [
       createTimelineEvent(
         "event-010-a",
-        "submitted",
+        "ready_for_analysis",
         "2026-07-07T13:15:00.000Z",
         "Dr. Komal Raza",
         "Case submitted and queued for review.",
@@ -372,48 +363,49 @@ const seedCases: ClinicalCase[] = [
   },
   {
     id: "case-011",
-    caseNumber: "CHD-2026-1038",
-    patientIdentifier: "MRN-56634",
-    maternalAge: 34,
-    gestationalAgeWeeks: 27,
+    caseReference: "CHD-2026-1038",
     studyDate: "2026-07-05",
     referringClinician: "Dr. Sara Imran",
     facility: "Islamabad Maternal Care Centre",
     priority: "routine",
-    status: "analysis_complete",
+    status: "failed",
+    failureResolution: {
+      code: "INPUT_VALIDATION_FAILED",
+      message:
+        "Input validation failed. Correct the saved inputs, then retry the analysis.",
+      allowInputCorrection: true,
+      allowRetry: true,
+    },
     imageCount: 15,
     createdAt: "2026-07-05T09:45:00.000Z",
     updatedAt: "2026-07-09T14:20:00.000Z",
     timeline: [
       createTimelineEvent(
         "event-011-a",
-        "submitted",
+        "ready_for_analysis",
         "2026-07-05T09:45:00.000Z",
         "Dr. Sara Imran",
         "Case submitted for assessment.",
       ),
       createTimelineEvent(
         "event-011-b",
-        "under_review",
+        "processing",
         "2026-07-06T11:10:00.000Z",
         "Clinical Review Team",
         "Case review started.",
       ),
       createTimelineEvent(
         "event-011-c",
-        "analysis_complete",
+        "failed",
         "2026-07-09T14:20:00.000Z",
         "CHD Insight AI",
-        "Analysis completed and awaiting report approval.",
+        "Analysis failed validation and requires review.",
       ),
     ],
   },
   {
     id: "case-012",
-    caseNumber: "CHD-2026-1037",
-    patientIdentifier: "MRN-40317",
-    maternalAge: 29,
-    gestationalAgeWeeks: 20,
+    caseReference: "CHD-2026-1037",
     studyDate: "2026-07-03",
     referringClinician: "Dr. Bushra Khalid",
     facility: "Capital Women Hospital",
@@ -452,12 +444,12 @@ function createId(prefix: string): string {
   return `${prefix}-${randomId}`;
 }
 
-function getNextCaseNumber(): string {
+function getNextCaseReference(): string {
   const year = new Date().getFullYear();
   const sequence = Math.max(
     1000,
     ...mockCases.map((clinicalCase) => {
-      const value = Number(clinicalCase.caseNumber.split("-").at(-1));
+      const value = Number(clinicalCase.caseReference.split("-").at(-1));
       return Number.isFinite(value) ? value : 1000;
     }),
   );
@@ -501,8 +493,7 @@ async function getMockCases(query: CaseListQuery): Promise<CaseListResponse> {
     const matchesSearch =
       normalizedSearch.length === 0 ||
       [
-        clinicalCase.caseNumber,
-        clinicalCase.patientIdentifier,
+        clinicalCase.caseReference,
         clinicalCase.referringClinician,
         clinicalCase.facility,
       ].some((value) => value.toLowerCase().includes(normalizedSearch));
@@ -542,12 +533,15 @@ async function createMockCase(input: CreateCaseInput): Promise<ClinicalCase> {
   const now = new Date().toISOString();
   const id = createId("case");
   const status = input.initialStatus;
+  const caseReference = getNextCaseReference();
+
+  if (mockCases.some((item) => item.caseReference === caseReference)) {
+    throw new Error("The generated case reference is already in use.");
+  }
+
   const clinicalCase: ClinicalCase = {
     id,
-    caseNumber: getNextCaseNumber(),
-    patientIdentifier: input.patientIdentifier,
-    maternalAge: input.maternalAge,
-    gestationalAgeWeeks: input.gestationalAgeWeeks,
+    caseReference,
     studyDate: input.studyDate,
     referringClinician: input.referringClinician,
     facility: input.facility,
@@ -563,9 +557,7 @@ async function createMockCase(input: CreateCaseInput): Promise<ClinicalCase> {
         status,
         now,
         "Current clinician",
-        status === "draft"
-          ? "Draft case created."
-          : "Case submitted and queued for clinical review.",
+        "Draft case created.",
       ),
     ],
   };
@@ -574,34 +566,50 @@ async function createMockCase(input: CreateCaseInput): Promise<ClinicalCase> {
   return clinicalCase;
 }
 
+async function createMockRevision(caseId: string): Promise<ClinicalCase> {
+  await wait();
+  const source = findMockCase(caseId);
+  assertCaseWriteAllowed(source, "create_revision");
+  const now = new Date().toISOString();
+  const revision: ClinicalCase = {
+    ...source,
+    id: createId("case"),
+    caseReference: getNextCaseReference(),
+    status: "draft",
+    imageCount: 0,
+    createdAt: now,
+    updatedAt: now,
+    archivedAt: undefined,
+    failureResolution: undefined,
+    revisionOfCaseId: source.id,
+    timeline: [
+      createTimelineEvent(
+        createId("event"),
+        "draft",
+        now,
+        "Current clinician",
+        `Revision created from finalized case ${source.caseReference}.`,
+      ),
+    ],
+  };
+  mockCases = [revision, ...mockCases];
+  return revision;
+}
+
 async function updateMockCase(
   caseId: string,
   input: UpdateCaseInput,
 ): Promise<ClinicalCase> {
   await wait();
   const current = findMockCase(caseId);
-  if (current.status === "archived") {
-    throw new Error("Archived cases cannot be edited.");
-  }
+  assertCaseWriteAllowed(current, "case_information");
 
   const now = new Date().toISOString();
-  const statusChanged = current.status !== input.status;
   const updated: ClinicalCase = {
     ...current,
     ...input,
     updatedAt: now,
-    timeline: statusChanged
-      ? [
-          ...current.timeline,
-          createTimelineEvent(
-            createId("event"),
-            input.status,
-            now,
-            "Current clinician",
-            `Case status changed to ${getCaseStatusLabel(input.status).toLowerCase()}.`,
-          ),
-        ]
-      : current.timeline,
+    timeline: current.timeline,
   };
 
   mockCases = mockCases.map((item) => (item.id === caseId ? updated : item));
@@ -614,6 +622,9 @@ async function archiveMockCase(
 ): Promise<ClinicalCase> {
   await wait();
   const current = findMockCase(caseId);
+  if (current.status === "processing") {
+    throw new Error("A processing case cannot be archived.");
+  }
   if (current.status === "archived") {
     return current;
   }
@@ -623,6 +634,8 @@ async function archiveMockCase(
     ...current,
     status: "archived",
     archivedAt: now,
+    archivedFromStatus: current.status,
+    canRestore: true,
     updatedAt: now,
     timeline: [
       ...current.timeline,
@@ -638,6 +651,77 @@ async function archiveMockCase(
 
   mockCases = mockCases.map((item) => (item.id === caseId ? archived : item));
   return archived;
+}
+
+async function restoreMockCase(caseId: string): Promise<ClinicalCase> {
+  await wait();
+  const current = findMockCase(caseId);
+  assertCaseWriteAllowed(current, "restore_case");
+  const now = new Date().toISOString();
+  const restoredStatus = current.archivedFromStatus ?? "draft";
+  const restored: ClinicalCase = {
+    ...current,
+    status: restoredStatus,
+    archivedAt: undefined,
+    archivedFromStatus: undefined,
+    canRestore: undefined,
+    updatedAt: now,
+    timeline: [
+      ...current.timeline,
+      createTimelineEvent(
+        createId("event"),
+        restoredStatus,
+        now,
+        "Current clinician",
+        "Case restored from the archive.",
+      ),
+    ],
+  };
+  mockCases = mockCases.map((item) => (item.id === caseId ? restored : item));
+  return restored;
+}
+
+async function setMockWorkflowStatus(
+  caseId: string,
+  status: Extract<
+    CaseStatus,
+    "ready_for_analysis" | "processing" | "completed" | "failed"
+  >,
+): Promise<ClinicalCase> {
+  const current = findMockCase(caseId);
+  if (current.status === status) return current;
+  if (current.status === "archived" || current.status === "completed") {
+    throw new Error("The finalized case status cannot be changed.");
+  }
+
+  const now = new Date().toISOString();
+  const updated: ClinicalCase = {
+    ...current,
+    status,
+    updatedAt: now,
+    failureResolution:
+      status === "failed"
+        ? {
+            code: "ANALYSIS_FAILED",
+            message:
+              "The analysis failed. Review the saved inputs before a controlled retry.",
+            allowInputCorrection: true,
+            allowRetry: true,
+          }
+        : undefined,
+    timeline: [
+      ...current.timeline,
+      createTimelineEvent(
+        createId("event"),
+        status,
+        now,
+        "CHD Insight AI",
+        `Case status changed to ${getCaseStatusLabel(status).toLowerCase()}.`,
+      ),
+    ],
+  };
+  mockCases = mockCases.map((item) => (item.id === caseId ? updated : item));
+  return updated;
 }
 
 async function deleteMockDraft(caseId: string): Promise<void> {
@@ -676,7 +760,40 @@ export const casesApi = {
       return createMockCase(input);
     }
 
-    const response = await apiClient.post<ClinicalCase>("/cases", input);
+    const response = await apiClient.post<CreateCaseApiResponse>(
+      "/cases",
+      input,
+    );
+    return readCreatedCase(response.data);
+  },
+
+  async createRevision(caseId: string): Promise<ClinicalCase> {
+    if (shouldUseMockApi) {
+      return createMockRevision(caseId);
+    }
+
+    const current = await this.getCase(caseId);
+    assertCaseWriteAllowed(current, "create_revision");
+    const response = await apiClient.post<CreateCaseApiResponse>(
+      `/cases/${encodeURIComponent(caseId)}/revisions`,
+    );
+    return readCreatedCase(response.data);
+  },
+
+  async setWorkflowStatus(
+    caseId: string,
+    status: Extract<
+      CaseStatus,
+      "ready_for_analysis" | "processing" | "completed" | "failed"
+    >,
+  ): Promise<ClinicalCase> {
+    if (shouldUseMockApi) {
+      return setMockWorkflowStatus(caseId, status);
+    }
+    const response = await apiClient.patch<ClinicalCase>(
+      `/cases/${encodeURIComponent(caseId)}/status`,
+      { status },
+    );
     return response.data;
   },
 
@@ -688,6 +805,8 @@ export const casesApi = {
       return updateMockCase(caseId, input);
     }
 
+    const current = await this.getCase(caseId);
+    assertCaseWriteAllowed(current, "case_information");
     const response = await apiClient.put<ClinicalCase>(
       `/cases/${caseId}`,
       input,
@@ -703,9 +822,26 @@ export const casesApi = {
       return archiveMockCase(caseId, input);
     }
 
+    const current = await this.getCase(caseId);
+    if (current.status === "processing") {
+      throw new Error("A processing case cannot be archived.");
+    }
     const response = await apiClient.post<ClinicalCase>(
       `/cases/${caseId}/archive`,
       input,
+    );
+    return response.data;
+  },
+
+  async restoreCase(caseId: string): Promise<ClinicalCase> {
+    if (shouldUseMockApi) {
+      return restoreMockCase(caseId);
+    }
+
+    const current = await this.getCase(caseId);
+    assertCaseWriteAllowed(current, "restore_case");
+    const response = await apiClient.post<ClinicalCase>(
+      `/cases/${encodeURIComponent(caseId)}/restore`,
     );
     return response.data;
   },
@@ -715,6 +851,10 @@ export const casesApi = {
       return deleteMockDraft(caseId);
     }
 
+    const current = await this.getCase(caseId);
+    if (current.status !== "draft") {
+      throw new Error("Only draft cases can be deleted.");
+    }
     await apiClient.delete(`/cases/${caseId}`);
   },
 };

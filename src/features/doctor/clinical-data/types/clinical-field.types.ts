@@ -2,46 +2,39 @@ import type { ClinicalDataValues } from "@/features/clinical-data/types/clinical
 
 export type ClinicalSectionId =
   | "maternal-information"
-  | "pregnancy-information"
-  | "fetal-information"
-  | "ultrasound-measurements"
-  | "medical-history";
+  | "pregnancy-history"
+  | "hemogram-results"
+  | "lifestyle-screening"
+  | "risks-screening"
+  | "medical-histories";
 
-export interface ClinicalFieldOption {
-  label: string;
-  value: string;
-}
+export type ClinicalInputType = "number" | "select" | "multiselect" | "textarea";
 
-interface ClinicalFieldBase {
-  name: keyof ClinicalDataValues;
+export interface ClinicalFieldOption { label: string; value: string; }
+
+export interface ClinicalFieldDefinition {
+  key: keyof ClinicalDataValues;
+  rawDatasetKey: string;
   label: string;
   description?: string;
-  placeholder?: string;
-  required?: boolean;
-  disabled?: boolean;
-}
-
-export interface ClinicalNumberField extends ClinicalFieldBase {
-  type: "number";
-  min?: number;
-  max?: number;
-  step?: number;
+  section: ClinicalSectionId;
+  inputType: ClinicalInputType;
   unit?: string;
-}
-
-export interface ClinicalSelectField extends ClinicalFieldBase {
-  type: "select";
-  options: readonly ClinicalFieldOption[];
-}
-
-export interface ClinicalTextareaField extends ClinicalFieldBase {
-  type: "textarea";
+  requiredForAnalysis?: boolean;
+  allowedOptions?: readonly ClinicalFieldOption[];
+  minimum?: number;
+  maximum?: number;
+  step?: number;
+  integerOnly?: boolean;
+  missingValueBehaviour: "optional" | "not_recorded";
+  modelMappingKey?: string;
+  reportVisibility: "summary" | "hidden";
+  provisional: boolean;
+  displayOrder: number;
+  placeholder?: string;
   rows?: number;
   maxLength?: number;
 }
-
-export type ClinicalFieldDefinition =
-  ClinicalNumberField | ClinicalSelectField | ClinicalTextareaField;
 
 export interface ClinicalSectionDefinition {
   id: ClinicalSectionId;

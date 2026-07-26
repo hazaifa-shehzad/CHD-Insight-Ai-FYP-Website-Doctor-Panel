@@ -139,10 +139,10 @@ function createRecentCases(now: Date): RecentCase[] {
   const statuses: CaseStatus[] = [
     "completed",
     "draft",
+    "ready_for_analysis",
     "processing",
-    "completed",
-    "completed",
     "failed",
+    "archived",
   ];
 
   return Array.from({ length: 18 }, (_, index) => {
@@ -152,8 +152,8 @@ function createRecentCases(now: Date): RecentCase[] {
     submittedAt.setHours(submittedAt.getHours() - (index * 5 + 1));
 
     return {
-      id: `case-${String(1042 - index).padStart(4, "0")}`,
-      caseReference: `CHD-${String(26041 - index).padStart(5, "0")}`,
+      id: `case-${String(index + 1).padStart(3, "0")}`,
+      caseReference: `CHD-2026-${String(1048 - index).padStart(4, "0")}`,
       gestationalAgeWeeks: 20 + (index % 15),
       submittedAt: submittedAt.toISOString(),
       prediction,
@@ -172,8 +172,10 @@ function createStatusDistribution(
   const statusOrder: CaseStatus[] = [
     "completed",
     "draft",
+    "ready_for_analysis",
     "processing",
     "failed",
+    "archived",
   ];
 
   return statusOrder.map((status) => ({

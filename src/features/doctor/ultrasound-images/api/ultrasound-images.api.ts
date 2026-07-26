@@ -9,6 +9,8 @@ import type {
 } from "@/features/ultrasound-images/types/ultrasound-image.types";
 import { createImagePreview } from "@/features/ultrasound-images/utils/create-image-preview";
 import { revokeImagePreview } from "@/features/ultrasound-images/utils/revoke-image-preview";
+import { casesApi } from "@/features/cases/api/cases.api";
+import { assertCaseWriteAllowed } from "@/features/cases/utils/case-permissions";
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
@@ -37,21 +39,32 @@ const createMockImage = async (
   variables.onProgress?.(100);
   const now = new Date().toISOString();
   const id = existingId ?? `image-${crypto.randomUUID()}`;
+  const cardiacView = variables.cardiacView ?? variables.viewType ?? "UNKNOWN_OR_UNSUPPORTED";
 
   return {
     id,
+    imageId: id,
     fileId: id,
     caseId,
-    displayName: variables.file.name,
+    displayName: `Ultrasound-${caseId}-${id.slice(-4)}.jpg`,
+    safeDisplayName: `Ultrasound-${caseId}-${id.slice(-4)}.jpg`,
+    originalFilename: variables.file.name,
     mimeType: variables.file.type,
     sizeBytes: variables.file.size,
+    fileSize: variables.file.size,
     width: preview.width,
     height: preview.height,
-    viewType: variables.viewType ?? "unclassified",
+    cardiacView,
+    viewType: cardiacView,
     url: preview.url,
     uploadedBy: "Current clinician",
     uploadStatus: "READY",
     usedInAnalysis: false,
+    technicalValidationStatus: "PASSED",
+    clinicalValidationStatus: variables.fetalCardiacUltrasoundConfirmed && variables.deIdentificationConfirmed && variables.qualityConfirmed && cardiacView !== "UNKNOWN_OR_UNSUPPORTED" ? "CLINICIAN_CONFIRMED" : "CONFIRMATION_REQUIRED",
+    fetalCardiacUltrasoundConfirmed: variables.fetalCardiacUltrasoundConfirmed ?? false,
+    deIdentificationConfirmed: variables.deIdentificationConfirmed ?? false,
+    qualityConfirmed: variables.qualityConfirmed ?? false,
     readOnly: false,
     uploadedAt: now,
     updatedAt: now,
@@ -61,7 +74,7 @@ const createMockImage = async (
 const buildFormData = (variables: UploadUltrasoundImageVariables): FormData => {
   const formData = new FormData();
   formData.append("file", variables.file);
-  formData.append("viewType", variables.viewType ?? "unclassified");
+  formData.append("cardiacView", variables.cardiacView ?? variables.viewType ?? "UNKNOWN_OR_UNSUPPORTED");
   return formData;
 };
 
@@ -86,6 +99,9 @@ export const ultrasoundImagesApi = {
     caseId: string,
     variables: UploadUltrasoundImageVariables,
   ): Promise<UltrasoundImageResponse> {
+    const clinicalCase = await casesApi.getCase(caseId);
+    assertCaseWriteAllowed(clinicalCase, "ultrasound_images");
+
     if (isMockApiEnabled()) {
       const image = await createMockImage(caseId, variables);
       mockStore.set(caseId, [...(mockStore.get(caseId) ?? []), image]);
@@ -119,6 +135,9 @@ export const ultrasoundImagesApi = {
     caseId: string,
     variables: ReplaceUltrasoundImageVariables,
   ): Promise<UltrasoundImageResponse> {
+    const clinicalCase = await casesApi.getCase(caseId);
+    assertCaseWriteAllowed(clinicalCase, "ultrasound_images");
+
     if (isMockApiEnabled()) {
       const currentImages = mockStore.get(caseId) ?? [];
       const existing = currentImages.find(
@@ -178,6 +197,9 @@ export const ultrasoundImagesApi = {
     caseId: string,
     imageId: string,
   ): Promise<RemoveUltrasoundImageResponse> {
+    const clinicalCase = await casesApi.getCase(caseId);
+    assertCaseWriteAllowed(clinicalCase, "ultrasound_images");
+
     if (isMockApiEnabled()) {
       const currentImages = mockStore.get(caseId) ?? [];
       const image = currentImages.find((candidate) => candidate.id === imageId);
@@ -205,5 +227,30 @@ export const ultrasoundImagesApi = {
       );
       return { message: "Ultrasound image removed." };
     }
+  },
+
+  async confirm(
+    caseId: string,
+    imageId: string,
+    input: { cardiacView: UltrasoundImageRecord["cardiacView"]; fetalCardiacUltrasoundConfirmed: boolean; deIdentificationConfirmed: boolean; qualityConfirmed: boolean },
+  ): Promise<UltrasoundImageResponse> {
+    const clinicalCase = await casesApi.getCase(caseId);
+    assertCaseWriteAllowed(clinicalCase, "ultrasound_images");
+    if (!isMockApiEnabled()) {
+      try {
+        const response = await api.patch<UltrasoundImageResponse>(
+          `/cases/${caseId}/images/${imageId}/confirmation`, input,
+        );
+        return response.data;
+      } catch (error) {
+        if (!isNetworkUnavailable(error)) throw error;
+      }
+    }
+    const current = mockStore.get(caseId) ?? [];
+    const existing = current.find((image) => image.id === imageId);
+    if (!existing) throw new Error("The ultrasound image no longer exists.");
+    const updated = { ...existing, ...input, clinicalValidationStatus: input.cardiacView !== "UNKNOWN_OR_UNSUPPORTED" && input.fetalCardiacUltrasoundConfirmed && input.deIdentificationConfirmed && input.qualityConfirmed ? "CLINICIAN_CONFIRMED" as const : "CONFIRMATION_REQUIRED" as const, updatedAt: new Date().toISOString() };
+    mockStore.set(caseId, current.map((image) => image.id === imageId ? updated : image));
+    return { data: updated, message: "Clinical image confirmation saved." };
   },
 };

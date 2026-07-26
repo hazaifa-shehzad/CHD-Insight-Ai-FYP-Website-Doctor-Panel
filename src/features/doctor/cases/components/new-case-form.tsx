@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
 import { useForm, type UseFormRegisterReturn } from "react-hook-form";
 import {
   HiOutlineArrowLeft,
@@ -14,9 +15,6 @@ import {
 } from "@/features/cases/schemas/case.schema";
 
 export interface CaseFieldRegistrations {
-  patientIdentifier: UseFormRegisterReturn;
-  maternalAge: UseFormRegisterReturn;
-  gestationalAgeWeeks: UseFormRegisterReturn;
   studyDate: UseFormRegisterReturn;
   referringClinician: UseFormRegisterReturn;
   facility: UseFormRegisterReturn;
@@ -25,9 +23,6 @@ export interface CaseFieldRegistrations {
 }
 
 export interface CaseFieldErrors {
-  patientIdentifier?: string;
-  maternalAge?: string;
-  gestationalAgeWeeks?: string;
   studyDate?: string;
   referringClinician?: string;
   facility?: string;
@@ -85,74 +80,6 @@ export function CaseFormFields({
   return (
     <div className="grid gap-5">
       <div className="grid gap-5">
-        <FieldShell
-          error={errors.patientIdentifier}
-          htmlFor="patientIdentifier"
-          label="Anonymized case reference"
-          required
-        >
-          <input
-            {...registrations.patientIdentifier}
-            aria-describedby={
-              errors.patientIdentifier ? "patientIdentifier-error" : undefined
-            }
-            aria-invalid={Boolean(errors.patientIdentifier)}
-            className={inputClassName}
-            disabled={disabled}
-            id="patientIdentifier"
-            autoComplete="off"
-            placeholder="e.g. CHD-2026-001"
-          />
-        </FieldShell>
-      </div>
-
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <FieldShell
-          error={errors.maternalAge}
-          htmlFor="maternalAge"
-          label="Maternal age"
-          required
-        >
-          <input
-            {...registrations.maternalAge}
-            aria-describedby={
-              errors.maternalAge ? "maternalAge-error" : undefined
-            }
-            aria-invalid={Boolean(errors.maternalAge)}
-            className={inputClassName}
-            disabled={disabled}
-            id="maternalAge"
-            inputMode="numeric"
-            max={60}
-            min={13}
-            placeholder="Years"
-            type="number"
-          />
-        </FieldShell>
-        <FieldShell
-          error={errors.gestationalAgeWeeks}
-          htmlFor="gestationalAgeWeeks"
-          label="Gestational age"
-          required
-        >
-          <input
-            {...registrations.gestationalAgeWeeks}
-            aria-describedby={
-              errors.gestationalAgeWeeks
-                ? "gestationalAgeWeeks-error"
-                : undefined
-            }
-            aria-invalid={Boolean(errors.gestationalAgeWeeks)}
-            className={inputClassName}
-            disabled={disabled}
-            id="gestationalAgeWeeks"
-            max={42}
-            min={10}
-            placeholder="Weeks"
-            step="0.1"
-            type="number"
-          />
-        </FieldShell>
         <FieldShell
           error={errors.studyDate}
           htmlFor="studyDate"
@@ -233,7 +160,7 @@ export function CaseFormFields({
       <FieldShell
         error={errors.clinicalNotes}
         htmlFor="clinicalNotes"
-        label="Clinical notes"
+        label="Referral or workflow notes"
       >
         <textarea
           {...registrations.clinicalNotes}
@@ -244,9 +171,10 @@ export function CaseFormFields({
           className="min-h-32 w-full resize-y rounded-lg border border-border bg-background px-3 py-2.5 text-sm leading-6 text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
           disabled={disabled}
           id="clinicalNotes"
-          placeholder="Add relevant clinical observations, history, or review instructions"
+          placeholder="Optional instructions or administrative context for the case."
         />
       </FieldShell>
+      <p className="-mt-3 text-xs text-muted-foreground">Optional instructions or administrative context for the case.</p>
     </div>
   );
 }
@@ -254,27 +182,32 @@ export function CaseFormFields({
 interface NewCaseFormProps {
   onSubmit: (
     values: NewCaseFormValues,
-    intent: "draft" | "submitted",
+    intent: "draft" | "continue",
   ) => Promise<void> | void;
   onCancel: () => void;
-  isSubmitting?: boolean;
+  submissionIntent?: "draft" | "continue" | null;
+  referringClinicianDefault?: string;
+  facilityDefault?: string;
 }
 
 export function NewCaseForm({
   onSubmit,
   onCancel,
-  isSubmitting = false,
+  submissionIntent = null,
+  referringClinicianDefault = "",
+  facilityDefault = "",
 }: NewCaseFormProps) {
+  const isSubmitting = submissionIntent !== null;
   const {
     register,
     handleSubmit,
+    getFieldState,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<NewCaseFormValues>({
     resolver: zodResolver(newCaseSchema),
     defaultValues: {
-      patientIdentifier: "",
-      maternalAge: 28,
-      gestationalAgeWeeks: 22,
       studyDate: new Date().toISOString().slice(0, 10),
       referringClinician: "",
       facility: "",
@@ -283,12 +216,31 @@ export function NewCaseForm({
     },
   });
 
+  useEffect(() => {
+    if (
+      referringClinicianDefault &&
+      !getFieldState("referringClinician").isDirty &&
+      !getValues("referringClinician")
+    ) {
+      setValue("referringClinician", referringClinicianDefault);
+    }
+
+    if (
+      facilityDefault &&
+      !getFieldState("facility").isDirty &&
+      !getValues("facility")
+    ) {
+      setValue("facility", facilityDefault);
+    }
+  }, [
+    facilityDefault,
+    getFieldState,
+    getValues,
+    referringClinicianDefault,
+    setValue,
+  ]);
+
   const registrations: CaseFieldRegistrations = {
-    patientIdentifier: register("patientIdentifier"),
-    maternalAge: register("maternalAge", { valueAsNumber: true }),
-    gestationalAgeWeeks: register("gestationalAgeWeeks", {
-      valueAsNumber: true,
-    }),
     studyDate: register("studyDate"),
     referringClinician: register("referringClinician"),
     facility: register("facility"),
@@ -297,9 +249,6 @@ export function NewCaseForm({
   };
 
   const fieldErrors: CaseFieldErrors = {
-    patientIdentifier: errors.patientIdentifier?.message,
-    maternalAge: errors.maternalAge?.message,
-    gestationalAgeWeeks: errors.gestationalAgeWeeks?.message,
     studyDate: errors.studyDate?.message,
     referringClinician: errors.referringClinician?.message,
     facility: errors.facility?.message,
@@ -311,8 +260,13 @@ export function NewCaseForm({
     <form
       className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6"
       noValidate
-      onSubmit={handleSubmit((values) => onSubmit(values, "submitted"))}
+      onSubmit={handleSubmit((values) => onSubmit(values, "continue"))}
     >
+      <p className="mb-5 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-muted-foreground">
+        A unique CHD case reference will be generated automatically when this
+        case is created.
+      </p>
+
       <CaseFormFields
         disabled={isSubmitting}
         errors={fieldErrors}
@@ -337,7 +291,7 @@ export function NewCaseForm({
             type="button"
           >
             <HiOutlineDocumentDuplicate aria-hidden="true" className="size-4" />
-            Save draft
+            {submissionIntent === "draft" ? "Saving draft…" : "Save draft"}
           </button>
           <button
             className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60"
@@ -345,7 +299,9 @@ export function NewCaseForm({
             type="submit"
           >
             <HiOutlineCheckCircle aria-hidden="true" className="size-5" />
-            {isSubmitting ? "Creating case…" : "Create and continue"}
+            {submissionIntent === "continue"
+              ? "Creating case…"
+              : "Create and continue"}
           </button>
         </div>
       </div>

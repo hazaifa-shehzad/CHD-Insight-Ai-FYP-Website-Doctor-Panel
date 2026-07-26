@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { caseFilesApi } from "../api/case-files.api";
 import type { UploadSupportingDocumentInput } from "../types/case-file.types";
+import { ANALYSIS_QUERY_KEYS } from "@/features/analyses/constants/analysis.constants";
 
 const key = (caseId: string) =>
   ["cases", caseId, "supporting-documents"] as const;
@@ -19,7 +20,12 @@ export function useUploadSupportingDocument(caseId: string) {
   return useMutation({
     mutationFn: (input: Omit<UploadSupportingDocumentInput, "caseId">) =>
       caseFilesApi.uploadSupportingDocument({ ...input, caseId }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: key(caseId) }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: key(caseId) });
+      await queryClient.invalidateQueries({
+        queryKey: ANALYSIS_QUERY_KEYS.readiness(caseId),
+      });
+    },
   });
 }
 
@@ -28,7 +34,12 @@ export function useRemoveSupportingDocument(caseId: string) {
   return useMutation({
     mutationFn: (fileId: string) =>
       caseFilesApi.removeSupportingDocument(caseId, fileId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: key(caseId) }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: key(caseId) });
+      await queryClient.invalidateQueries({
+        queryKey: ANALYSIS_QUERY_KEYS.readiness(caseId),
+      });
+    },
   });
 }
 
@@ -42,6 +53,11 @@ export function useReplaceSupportingDocument(caseId: string) {
       fileId: string;
       input: Omit<UploadSupportingDocumentInput, "caseId">;
     }) => caseFilesApi.replaceSupportingDocument(fileId, { ...input, caseId }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: key(caseId) }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: key(caseId) });
+      await queryClient.invalidateQueries({
+        queryKey: ANALYSIS_QUERY_KEYS.readiness(caseId),
+      });
+    },
   });
 }

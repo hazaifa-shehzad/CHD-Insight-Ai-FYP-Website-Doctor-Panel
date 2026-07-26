@@ -6,6 +6,9 @@ import type {
   SaveClinicalDataResponse,
 } from "@/features/clinical-data/types/clinical-data.types";
 import { calculateFormProgress } from "@/features/clinical-data/utils/calculate-form-progress";
+import { casesApi } from "@/features/cases/api/cases.api";
+import { assertCaseWriteAllowed } from "@/features/cases/utils/case-permissions";
+import { normalizeClinicalData, toCardiumRawClinicalPayload } from "@/features/doctor/clinical-data/utils/clinical-form.utils";
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
@@ -62,8 +65,14 @@ export const clinicalDataApi = {
     caseId: string,
     payload: SaveClinicalDataPayload,
   ): Promise<SaveClinicalDataResponse> {
+    const clinicalCase = await casesApi.getCase(caseId);
+    assertCaseWriteAllowed(clinicalCase, "clinical_data");
+
+    const normalizedValues = normalizeClinicalData(payload.values);
+    const rawPayload = toCardiumRawClinicalPayload(caseId, normalizedValues, new Date().toISOString());
+
     if (isMockApiEnabled()) {
-      const record = createMockRecord(caseId, payload);
+      const record = createMockRecord(caseId, { ...payload, values: normalizedValues });
       return {
         data: record,
         message:
@@ -76,7 +85,7 @@ export const clinicalDataApi = {
     try {
       const response = await api.put<SaveClinicalDataResponse>(
         `/cases/${caseId}/clinical-data`,
-        payload,
+        { ...payload, values: normalizedValues, rawPayload },
       );
       return response.data;
     } catch (error) {

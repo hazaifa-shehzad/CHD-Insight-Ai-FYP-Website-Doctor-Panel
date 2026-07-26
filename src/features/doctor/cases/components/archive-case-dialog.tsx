@@ -13,7 +13,7 @@ import {
 
 interface ArchiveCaseDialogProps {
   open: boolean;
-  caseNumber?: string;
+  caseReference?: string;
   onOpenChange: (open: boolean) => void;
   onConfirm: (reason: string) => Promise<void> | void;
   isSubmitting?: boolean;
@@ -21,7 +21,7 @@ interface ArchiveCaseDialogProps {
 
 export function ArchiveCaseDialog({
   open,
-  caseNumber,
+  caseReference,
   onOpenChange,
   onConfirm,
   isSubmitting = false,
@@ -71,7 +71,7 @@ export function ArchiveCaseDialog({
               </span>
               <div className="min-w-0 flex-1">
                 <Dialog.Title className="text-lg font-semibold text-foreground">
-                  Archive {caseNumber ?? "case"}?
+                  Archive {caseReference ?? "case"}?
                 </Dialog.Title>
                 <Dialog.Description
                   className="mt-1 text-sm leading-6 text-muted-foreground"

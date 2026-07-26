@@ -14,8 +14,10 @@ import { ReportsTable } from "./reports-table";
 
 export function ReportsScreen({
   defaultSearch = "",
+  caseId,
 }: {
   defaultSearch?: string;
+  caseId?: string;
 }) {
   const prefersReducedMotion = useReducedMotion();
   const [filters, setFilters] = useState<ReportFiltersValue>({
@@ -55,7 +57,7 @@ export function ReportsScreen({
             Clinical reporting
           </div>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Reports
+            {caseId ? "Generated reports" : "Reports"}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Review, filter, regenerate, and download decision-support reports
@@ -65,10 +67,16 @@ export function ReportsScreen({
       </motion.header>
 
       <motion.div {...animation} transition={{ duration: 0.35, delay: 0.05 }}>
-        <ReportFilters
-          value={filters}
-          onChange={(next) => setFilters({ ...next, page: 1 })}
-        />
+        {caseId ? (
+          <p className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+            Showing reports generated specifically for this case.
+          </p>
+        ) : (
+          <ReportFilters
+            value={filters}
+            onChange={(next) => setFilters({ ...next, page: 1 })}
+          />
+        )}
       </motion.div>
 
       {query.isPending ? <ReportsSkeleton /> : null}

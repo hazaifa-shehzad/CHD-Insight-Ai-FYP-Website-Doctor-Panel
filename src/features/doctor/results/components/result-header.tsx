@@ -2,6 +2,10 @@ import Link from "next/link";
 import { FiArrowLeft, FiCheckCircle, FiHash } from "react-icons/fi";
 import type { AnalysisResult } from "@/features/results/types/result.types";
 import { formatResultDate } from "@/features/results/utils/result.utils";
+import {
+  getCaseStatusBadgeClasses,
+  getCaseStatusLabel,
+} from "@/features/cases/utils/case-status.utils";
 
 interface ResultHeaderProps {
   result: AnalysisResult;
@@ -23,6 +27,11 @@ export function ResultHeader({ result, caseHref }: ResultHeaderProps) {
           <span className="inline-flex items-center gap-1.5">
             <FiHash className="size-4" aria-hidden="true" />
             {result.caseReference}
+          </span>
+          <span
+            className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses("completed")}`}
+          >
+            {getCaseStatusLabel("completed")}
           </span>
           <span>Completed {formatResultDate(result.analysis.completedAt)}</span>
         </div>

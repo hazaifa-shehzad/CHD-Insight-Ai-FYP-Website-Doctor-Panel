@@ -16,21 +16,21 @@ export function MissingFieldsAlert({
 
   return (
     <div
-      className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-amber-950 dark:text-amber-100"
-      role="status"
+      className="rounded-lg border border-amber-500/40 bg-amber-50 p-4 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100"
+      role="alert"
     >
       <div className="flex items-start gap-3">
         <LuCircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
         <div>
           <p className="text-sm font-semibold">
-            Required information is still missing
+            Check the required fields
           </p>
           <p className="mt-1 text-sm leading-6 opacity-90">
             Complete {visibleFields.join(", ")}
             {remainingCount > 0
               ? ` and ${remainingCount} more field${remainingCount === 1 ? "" : "s"}`
               : ""}{" "}
-            before marking the clinical record complete.
+            before continuing to uploads.
           </p>
         </div>
       </div>

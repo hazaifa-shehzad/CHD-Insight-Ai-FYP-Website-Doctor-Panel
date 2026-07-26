@@ -1,4 +1,5 @@
 import { AnalysisScreen } from "@/features/doctor/analyses/components/analysis-screen";
+import { CASE_ROUTES } from "@/features/doctor/cases/constants/case.constants";
 
 export default async function ReviewPage({
   params,
@@ -6,12 +7,11 @@ export default async function ReviewPage({
   params: Promise<{ caseId: string }>;
 }) {
   const { caseId } = await params;
-  const base = `/doctor/cases/${encodeURIComponent(caseId)}`;
   return (
     <AnalysisScreen
       caseId={caseId}
-      clinicalEditHref={`${base}/clinical-data`}
-      imagesEditHref={`${base}/uploads`}
+      clinicalEditHref={CASE_ROUTES.workflow.clinicalData(caseId)}
+      imagesEditHref={CASE_ROUTES.workflow.uploads(caseId)}
     />
   );
 }

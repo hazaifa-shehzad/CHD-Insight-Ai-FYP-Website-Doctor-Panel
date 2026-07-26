@@ -1,3 +1,6 @@
+import type { ClinicalDataDraftValues } from "@/features/clinical-data/types/clinical-data.types";
+import type { CaseStatus } from "@/features/cases/types/case.types";
+
 export type ReportStatus = "PROCESSING" | "GENERATED" | "FAILED";
 export type ReportDateRange = "all" | "7d" | "30d" | "90d";
 export type ReportSort = "newest" | "oldest" | "case-asc";
@@ -20,36 +23,34 @@ export interface ReportListItem {
   reportId: string;
   caseId: string;
   caseReference: string;
+  caseStatus: CaseStatus;
   analysisId: string;
-  title: string;
+  analysisVersion: number;
   status: ReportStatus;
   result: "CHD" | "NON_CHD";
-  confidence?: number;
-  generatedAt: string;
-  updatedAt: string;
-  generatedBy: string;
   modelVersion: string;
   reportVersion: number;
+  generatedAt: string;
+  generatedBy: string;
+  isDemonstration: boolean;
 }
 
 export interface ReportCaseSummary {
   caseId: string;
   caseReference: string;
   analysisId: string;
-  analysisDate: string;
+  analysisVersion: number;
+  analysisCompletedAt: string;
   studyDate: string;
-  ultrasoundView: string;
   referringClinician: string;
   facility: string;
-  doctorInformation: string;
+  authorizedDoctor: string;
 }
 
 export interface ReportClinicalSummaryData {
-  gestationalAge: string;
-  maternalAge: string;
-  fetalHeartRate: string;
-  familyHistory: string;
-  relevantNotes: string[];
+  snapshotId: string;
+  values: ClinicalDataDraftValues;
+  imageIds: string[];
 }
 
 export interface ReportPredictionSummaryData {
@@ -59,17 +60,15 @@ export interface ReportPredictionSummaryData {
 }
 
 export interface ReportExplainabilitySummaryData {
-  primaryImageRegion: string;
-  primaryClinicalFeature: string;
-  narrative: string;
+  narrative?: string;
 }
 
 export interface ReportModelInformationData {
   modelName: string;
   modelVersion: string;
-  imageModel: string;
-  clinicalModel: string;
-  fusionMethod: string;
+  clinicalPreprocessingVersion: string;
+  imagePreprocessingVersion?: string;
+  reportVersion: number;
   generatedAt: string;
 }
 
@@ -94,12 +93,10 @@ export interface ReportsResponse {
 export interface GenerateReportInput {
   analysisId: string;
 }
-
 export interface RegenerateReportInput {
   reportId: string;
   reason: string;
 }
-
 export interface DownloadedReport {
   blob: Blob;
   filename: string;

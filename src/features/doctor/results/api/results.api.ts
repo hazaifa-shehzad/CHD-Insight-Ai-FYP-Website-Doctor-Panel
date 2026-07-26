@@ -1,6 +1,8 @@
 import axios from "axios";
 import { z } from "zod";
 import type { AnalysisResult } from "@/features/results/types/result.types";
+import { analysesApi } from "@/features/analyses/api/analyses.api";
+import { casesApi } from "@/features/cases/api/cases.api";
 
 const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
@@ -59,32 +61,43 @@ export const resultsApi = {
     } catch (error) {
       if (!axios.isAxiosError(error) || error.response) throw error;
       const now = new Date().toISOString();
+      const analysis = await analysesApi.getAnalysis(analysisId);
+      if (analysis.status !== "COMPLETED") {
+        throw new Error(
+          "A finalized result is only available for a completed analysis.",
+        );
+      }
+      const caseId = analysis.caseId;
+      const caseReference = (await casesApi.getCase(caseId)).caseReference;
       return {
         id: `result-${analysisId}`,
         analysisId,
-        caseId: analysisId.startsWith("analysis-")
-          ? analysisId.slice("analysis-".length)
-          : analysisId,
-        caseReference: `CHD-${analysisId.replace(/\W/g, "").slice(-6).toUpperCase().padStart(6, "0")}`,
-        prediction: "CHD",
-        confidence: 0.87,
+        caseId,
+        caseReference,
+        prediction: analysis.demonstrationResult ?? "CHD",
         model: {
           name: "CHD Insight multimodal classifier",
-          version: "fusion-v2.4.1",
-          preprocessingVersion: "clinical-preprocess-v1.3",
+          version: "demonstration-model",
+          preprocessingVersion:
+            analysis.inputSnapshot?.clinicalPreprocessingVersion ??
+            "demonstration-clinical-preprocessing",
           supportedClasses: ["CHD", "NON_CHD"],
           evaluationNote: "Binary decision-support output only.",
         },
         analysis: {
-          requestedAt: now,
-          completedAt: now,
-          durationMs: 13_000,
-          requestedBy: "Current clinician",
-          inputSnapshotId: `snapshot-${analysisId}`,
+          requestedAt: analysis.startedAt ?? analysis.createdAt,
+          completedAt: analysis.completedAt ?? now,
+          durationMs:
+            new Date(analysis.completedAt ?? now).getTime() -
+            new Date(analysis.startedAt ?? analysis.createdAt).getTime(),
+          requestedBy: "Authenticated doctor",
+          inputSnapshotId:
+            analysis.inputSnapshot?.id ?? `snapshot-${analysisId}`,
         },
         explanationSummary:
           "Review image attention and clinical feature contributions in the explainability view.",
         reportAvailable: false,
+        isDemonstration: true,
       };
     }
   },

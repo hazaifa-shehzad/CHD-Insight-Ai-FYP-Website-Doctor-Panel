@@ -2,9 +2,7 @@
 
 import CountUp from "react-countup";
 import {
-  HiOutlineCalendarDays,
   HiOutlineDocumentText,
-  HiOutlineHeart,
   HiOutlinePhoto,
 } from "react-icons/hi2";
 
@@ -19,6 +17,7 @@ import {
 interface CaseSummaryCardProps {
   clinicalCase: ClinicalCase;
   compact?: boolean;
+  showIdentity?: boolean;
 }
 
 function formatDate(value: string): string {
@@ -32,21 +31,10 @@ function formatDate(value: string): string {
 export function CaseSummaryCard({
   clinicalCase,
   compact = false,
+  showIdentity = true,
 }: CaseSummaryCardProps) {
   const progress = getCaseProgress(clinicalCase.status);
   const metrics = [
-    {
-      label: "Gestational age",
-      value: clinicalCase.gestationalAgeWeeks,
-      suffix: " weeks",
-      icon: HiOutlineHeart,
-    },
-    {
-      label: "Maternal age",
-      value: clinicalCase.maternalAge,
-      suffix: " years",
-      icon: HiOutlineCalendarDays,
-    },
     {
       label: "Study images",
       value: clinicalCase.imageCount,
@@ -68,28 +56,26 @@ export function CaseSummaryCard({
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-primary">
-            {clinicalCase.caseNumber}
-          </p>
           <h2
-            className="mt-1 truncate text-xl font-semibold tracking-tight text-foreground"
+            className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight text-foreground"
             id={`case-summary-${clinicalCase.id}`}
           >
-            {clinicalCase.patientIdentifier}
+            {showIdentity ? clinicalCase.caseReference : "Case overview"}
+            {showIdentity ? (
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
+                  clinicalCase.status,
+                )}`}
+              >
+                {getCaseStatusLabel(clinicalCase.status)}
+              </span>
+            ) : null}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {clinicalCase.patientIdentifier} · Study{" "}
-            {formatDate(clinicalCase.studyDate)}
+            Study {formatDate(clinicalCase.studyDate)}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <span
-            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
-              clinicalCase.status,
-            )}`}
-          >
-            {getCaseStatusLabel(clinicalCase.status)}
-          </span>
           <span
             className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${getCasePriorityBadgeClasses(
               clinicalCase.priority,
@@ -101,7 +87,7 @@ export function CaseSummaryCard({
       </div>
 
       <div
-        className={`mt-6 grid gap-3 ${compact ? "grid-cols-2" : "sm:grid-cols-2 xl:grid-cols-4"}`}
+        className="mt-6 grid grid-cols-2 gap-3"
       >
         {metrics.map((metric) => {
           const Icon = metric.icon;

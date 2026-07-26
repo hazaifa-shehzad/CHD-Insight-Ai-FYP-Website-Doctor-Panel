@@ -12,6 +12,7 @@ import { UploadProgress } from "@/features/ultrasound-images/components/upload-p
 import { ULTRASOUND_ACCEPT_ATTRIBUTE } from "@/features/ultrasound-images/constants/upload.constants";
 import { useImagePreview } from "@/features/ultrasound-images/hooks/use-image-preview";
 import { ultrasoundImagesQueryKey } from "@/features/ultrasound-images/hooks/use-ultrasound-images";
+import { ANALYSIS_QUERY_KEYS } from "@/features/analyses/constants/analysis.constants";
 import type {
   UltrasoundImageRecord,
   UltrasoundImageValidationError,
@@ -53,6 +54,9 @@ export function ReplaceImageDialog({
     onSuccess: async (response) => {
       await queryClient.invalidateQueries({
         queryKey: ultrasoundImagesQueryKey(caseId),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ANALYSIS_QUERY_KEYS.readiness(caseId),
       });
       toast.success(response.message);
       setFile(null);

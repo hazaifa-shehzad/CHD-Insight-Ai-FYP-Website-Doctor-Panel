@@ -6,26 +6,26 @@ const USE_MOCK_API = process.env.NEXT_PUBLIC_USE_MOCK_API !== "false";
 const wait = (duration: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, duration));
 
 let mockNotifications: Notification[] = [
-  { id: "notification-001", type: "analysis_completed", title: "Analysis completed", message: "AI analysis for case CHD-260741 is ready for clinical review.", createdAt: new Date(Date.now() - 8 * 60 * 1000).toISOString(), readAt: null, caseId: "case-0041", reportId: null, metadata: { caseReference: "CHD-260741" } },
-  { id: "notification-002", type: "feedback_requested", title: "Clinical feedback requested", message: "Please review the completed result for case CHD-260738.", createdAt: new Date(Date.now() - 42 * 60 * 1000).toISOString(), readAt: null, caseId: "case-0038", reportId: null, metadata: { caseReference: "CHD-260738" } },
-  { id: "notification-003", type: "report_ready", title: "Clinical report ready", message: "The protected PDF report for CHD-260733 has been generated.", createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), readAt: null, caseId: "case-0033", reportId: "report-0033", metadata: { caseReference: "CHD-260733" } },
+  { id: "notification-001", type: "analysis_completed", title: "Analysis completed", message: "AI analysis for case CHD-2026-1048 is ready for clinical review.", createdAt: new Date(Date.now() - 8 * 60 * 1000).toISOString(), readAt: null, caseId: "case-001", reportId: null, metadata: { caseReference: "CHD-2026-1048" } },
+  { id: "notification-002", type: "feedback_requested", title: "Clinical feedback requested", message: "Please review the completed result for case CHD-2026-1047.", createdAt: new Date(Date.now() - 42 * 60 * 1000).toISOString(), readAt: null, caseId: "case-002", reportId: null, metadata: { caseReference: "CHD-2026-1047" } },
+  { id: "notification-003", type: "report_ready", title: "Clinical report ready", message: "The protected PDF report for CHD-2026-1045 has been generated.", createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), readAt: null, caseId: "case-004", reportId: "report-0033", metadata: { caseReference: "CHD-2026-1045" } },
   { id: "notification-004", type: "security_alert", title: "New sign-in detected", message: "A new session was created from Chrome on Windows 11.", createdAt: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(), readAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(), caseId: null, reportId: null, metadata: { location: "Islamabad, Pakistan" } },
-  { id: "notification-005", type: "analysis_failed", title: "Analysis needs attention", message: "The analysis for CHD-260729 could not be completed. Review the case inputs before retrying.", createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(), readAt: null, caseId: "case-0029", reportId: null, metadata: { caseReference: "CHD-260729" } },
+  { id: "notification-005", type: "analysis_failed", title: "Analysis needs attention", message: "The analysis for CHD-2026-1042 could not be completed. Review the case inputs before retrying.", createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(), readAt: null, caseId: "case-007", reportId: null, metadata: { caseReference: "CHD-2026-1042" } },
   { id: "notification-006", type: "system", title: "Scheduled maintenance notice", message: "The AI service may be briefly unavailable during the planned maintenance window.", createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), readAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000 + 60 * 60 * 1000).toISOString(), caseId: null, reportId: null, metadata: {} },
   ...Array.from({ length: 16 }, (_, index): Notification => {
     const sequence = index + 7;
     const type = index % 4 === 0 ? "analysis_completed" : index % 4 === 1 ? "report_ready" : index % 4 === 2 ? "feedback_requested" : "system";
-    const caseNumber = 260700 + sequence;
+    const caseReference = `CHD-2026-${String(1049 + sequence).padStart(4, "0")}`;
     return {
       id: `notification-${String(sequence).padStart(3, "0")}`,
       type,
       title: type === "analysis_completed" ? "Analysis completed" : type === "report_ready" ? "Report ready" : type === "feedback_requested" ? "Clinical feedback requested" : "Workflow update",
-      message: type === "system" ? "A case workflow status was updated in the doctor portal." : `An update is available for anonymized case CHD-${caseNumber}.`,
+      message: type === "system" ? "A case workflow status was updated in the doctor portal." : `An update is available for anonymized case ${caseReference}.`,
       createdAt: new Date(Date.now() - (sequence + 1) * 24 * 60 * 60 * 1000).toISOString(),
       readAt: sequence % 3 === 0 ? null : new Date(Date.now() - sequence * 24 * 60 * 60 * 1000).toISOString(),
       caseId: type === "system" ? null : `case-${String(sequence).padStart(4, "0")}`,
       reportId: type === "report_ready" ? `report-${String(sequence).padStart(4, "0")}` : null,
-      metadata: type === "system" ? {} : { caseReference: `CHD-${caseNumber}` },
+      metadata: type === "system" ? {} : { caseReference },
     };
   }),
 ];

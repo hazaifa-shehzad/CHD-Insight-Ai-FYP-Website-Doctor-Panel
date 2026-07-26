@@ -48,7 +48,7 @@ export function ImageReview({ images, editHref }: ImageReviewProps) {
               {isComplete ? (
                 <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
                   <FiCheckCircle className="size-4" aria-hidden="true" />
-                  Validation passed
+                  Clinical confirmation complete
                 </span>
               ) : null}
             </div>
@@ -115,13 +115,19 @@ export function ImageReview({ images, editHref }: ImageReviewProps) {
                   ? ` · ${image.width} × ${image.height}px`
                   : ""}
               </p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Technical: {image.technicalValidationStatus === "PASSED" ? "Technical validation passed" : image.technicalValidationStatus === "FAILED" ? "Technical validation failed" : "Technical validation pending"}
+                {" · "}
+                Clinical: {image.clinicalValidationStatus === "CLINICIAN_CONFIRMED" ? "Clinician confirmed" : image.clinicalValidationStatus === "BACKEND_VALIDATED" ? "Backend validated" : image.clinicalValidationStatus === "REJECTED" ? "Rejected" : "Clinical confirmation required"}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">De-identification: {image.deIdentificationConfirmed ? "Confirmed" : "Not confirmed"} · Quality: {image.qualityConfirmed ? "Confirmed" : "Not confirmed"}</p>
             </div>
             </article>
           ))}
         </div>
       ) : (
         <p className="mt-6 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-          No validated ultrasound images are available.
+          No clinically confirmed ultrasound images are available.
         </p>
       )}
     </section>

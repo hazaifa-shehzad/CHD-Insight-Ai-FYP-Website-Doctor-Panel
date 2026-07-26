@@ -45,8 +45,7 @@ export function getCaseResultRange(
 
 export function isCaseSortField(value: string): value is CaseSortField {
   return [
-    "caseNumber",
-    "patientIdentifier",
+    "caseReference",
     "studyDate",
     "status",
     "priority",

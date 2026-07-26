@@ -4,6 +4,12 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { motion, useReducedMotion } from "motion/react";
 import { FiAlertTriangle, FiLoader, FiShield, FiX } from "react-icons/fi";
 
+export interface AnalysisEligibilityConfirmation {
+  acknowledgementAccepted: true;
+  singletonPregnancyConfirmed: true;
+  prenatalFetalCardiacExamConfirmed: true;
+}
+
 interface AnalysisConfirmationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;

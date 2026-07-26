@@ -203,14 +203,10 @@ export function CasesTable({
                   className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   href={CASE_ROUTES.details(clinicalCase.id)}
                 >
-                  {clinicalCase.caseNumber}
+                  {clinicalCase.caseReference}
                 </Link>
-                <h2 className="mt-1 truncate font-semibold text-foreground">
-                  {clinicalCase.patientIdentifier}
-                </h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {clinicalCase.patientIdentifier} ·{" "}
-                  {clinicalCase.gestationalAgeWeeks} weeks
+                  {clinicalCase.referringClinician} · {clinicalCase.facility}
                 </p>
               </div>
               <CaseRowActions {...actions} clinicalCase={clinicalCase} />

@@ -14,8 +14,17 @@ import type {
 } from "@/features/analyses/types/analysis.types";
 import { calculateAnalysisProgress } from "@/features/analyses/utils/calculate-analysis-progress";
 import { getAnalysisStatusMeta } from "@/features/analyses/utils/analysis-status.utils";
+import { casesApi } from "@/features/cases/api/cases.api";
+import { assertCaseWriteAllowed } from "@/features/cases/utils/case-permissions";
 import { clinicalDataApi } from "@/features/doctor/clinical-data/api/clinical-data.api";
 import { ultrasoundImagesApi } from "@/features/doctor/ultrasound-images/api/ultrasound-images.api";
+import { CLINICAL_FIELD_SCHEMA } from "@/features/doctor/clinical-data/constants/clinical-fields.constants";
+import { REQUIRED_CLINICAL_FIELDS } from "@/features/doctor/clinical-data/constants/clinical-sections.constants";
+import { getMissingRequiredFieldLabels } from "@/features/doctor/clinical-data/utils/calculate-form-progress";
+import { UPLOAD_REQUIREMENTS } from "@/features/doctor/ultrasound-images/constants/upload.constants";
+import { isImageEligibleForAnalysis } from "@/features/doctor/ultrasound-images/utils/is-image-eligible-for-analysis";
+import { formatClinicalValue } from "@/features/doctor/clinical-data/utils/clinical-display.utils";
+import { getPregnancyHistoryInconsistency } from "@/features/doctor/clinical-data/utils/pregnancy-history-validation";
 
 const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
@@ -63,127 +72,71 @@ function unwrapApiData(payload: unknown): unknown {
 
 async function createMockReadiness(caseId: string): Promise<AnalysisReadiness> {
   const now = new Date().toISOString();
-  const caseReference = `CHD-${caseId.slice(-6).toUpperCase().padStart(6, "0")}`;
-  const [clinicalResponse, imageResponse] = await Promise.all([
-    clinicalDataApi.get(caseId),
-    ultrasoundImagesApi.list(caseId),
+  const [clinicalCase, clinicalResponse, imageResponse] = await Promise.all([
+    casesApi.getCase(caseId), clinicalDataApi.get(caseId), ultrasoundImagesApi.list(caseId),
   ]);
   const clinical = clinicalResponse.data;
-  const images = imageResponse.data;
-  const clinicalComplete = clinical?.status === "complete";
-  const imagesComplete = images.length > 0;
-  const blockers = [
-    ...(clinicalComplete ? [] : ["Complete all required clinical data."]),
-    ...(imagesComplete
-      ? []
-      : ["Upload at least one validated ultrasound image."]),
-  ];
   const values = clinical?.values;
-
+  const missingClinical = getMissingRequiredFieldLabels(values);
+  const acceptedImages = imageResponse.data.filter(isImageEligibleForAnalysis);
+  const pregnancyIssue = getPregnancyHistoryInconsistency(values ?? {});
+  const clinicalComplete = clinical?.status === "complete" && missingClinical.length === 0 && !pregnancyIssue;
+  const imagesComplete = acceptedImages.length >= UPLOAD_REQUIREMENTS.minimumImages;
+  const blockers = [
+    ...(missingClinical.length ? missingClinical.map((label) => `Missing required clinical field: ${label}.`) : []),
+    ...(pregnancyIssue ? [pregnancyIssue] : []),
+    ...(imageResponse.data.length === 0 ? ["No supported ultrasound image has been uploaded."] : []),
+    ...imageResponse.data.flatMap((image) => [
+      ...(image.cardiacView === "UNKNOWN_OR_UNSUPPORTED" ? [`${image.safeDisplayName}: unsupported cardiac view.`] : []),
+      ...(image.technicalValidationStatus !== "PASSED" ? [`${image.safeDisplayName}: technical validation has not passed.`] : []),
+      ...(image.clinicalValidationStatus === "CONFIRMATION_REQUIRED" ? [`${image.safeDisplayName}: clinical confirmation is required.`] : []),
+      ...(!image.deIdentificationConfirmed ? [`${image.safeDisplayName}: de-identification is not confirmed.`] : []),
+      ...(!image.qualityConfirmed ? [`${image.safeDisplayName}: image quality is not confirmed.`] : []),
+    ]),
+    ...(imagesComplete ? [] : [`At least ${UPLOAD_REQUIREMENTS.minimumImages} supported, clinician-confirmed image is required.`]),
+  ];
+  if (blockers.length === 0 && clinicalCase.status === "draft") await casesApi.setWorkflowStatus(caseId, "ready_for_analysis");
   return {
-    caseId,
-    caseReference,
-    ready: blockers.length === 0,
-    checkedAt: now,
+    caseId, caseReference: clinicalCase.caseReference, ready: blockers.length === 0, checkedAt: now,
     blockers,
-    warnings: [
-      "AI output is clinical decision support and must be reviewed by a qualified clinician.",
-    ],
+    warnings: ["AI output is clinical decision support and must be reviewed by a qualified clinician."],
     items: [
-      {
-        id: "case-metadata",
-        label: "Case information",
-        description:
-          "An anonymized case reference and required metadata are saved.",
-        status: "COMPLETE",
-      },
-      {
-        id: "clinical-data",
-        label: "Clinical data",
-        description: clinicalComplete
-          ? "All model-required clinical fields are complete and valid."
-          : "Required clinical fields are incomplete.",
-        status: clinicalComplete ? "COMPLETE" : "INCOMPLETE",
-        actionHref: `/doctor/cases/${encodeURIComponent(caseId)}/clinical-data`,
-        actionLabel: "Review clinical data",
-      },
-      {
-        id: "ultrasound-images",
-        label: "Ultrasound images",
-        description: imagesComplete
-          ? "Supported prenatal ultrasound images passed validation."
-          : "At least one validated ultrasound image is required.",
-        status: imagesComplete ? "COMPLETE" : "INCOMPLETE",
-        actionHref: `/doctor/cases/${encodeURIComponent(caseId)}/uploads`,
-        actionLabel: "Review images",
-      },
-      {
-        id: "consent",
-        label: "Analysis acknowledgement",
-        description:
-          "The clinical user must confirm the decision-support limitation.",
-        status: "WARNING",
-      },
+      { id: "case-metadata", label: "Case information", description: "An anonymized case reference and required metadata are saved.", status: "COMPLETE" },
+      { id: "clinical-data", label: "Clinical data", description: clinicalComplete ? "All model-required clinical fields are complete and valid." : "Required clinical fields are incomplete.", status: clinicalComplete ? "COMPLETE" : "INCOMPLETE", actionHref: `/doctor/cases/${encodeURIComponent(caseId)}/clinical-data`, actionLabel: "Review clinical data" },
+      { id: "ultrasound-images", label: "Ultrasound images", description: imagesComplete ? "Images are technically valid and clinically confirmed." : "A supported, clinically confirmed image is required.", status: imagesComplete ? "COMPLETE" : "INCOMPLETE", actionHref: `/doctor/cases/${encodeURIComponent(caseId)}/uploads`, actionLabel: "Review images" },
+      { id: "consent", label: "Analysis acknowledgement", description: "Confirm eligibility and the decision-support limitation before starting.", status: "WARNING" },
     ],
     clinical: {
-      completedFields: clinicalComplete
-        ? 12
-        : Math.round((clinical?.completionPercentage ?? 0) * 0.12),
-      requiredFields: 12,
+      completedFields: REQUIRED_CLINICAL_FIELDS.length - missingClinical.length,
+      requiredFields: REQUIRED_CLINICAL_FIELDS.length,
       lastUpdatedAt: clinical?.updatedAt ?? now,
-      fields: values
-        ? [
-            {
-              id: "gestational-age",
-              label: "Gestational age",
-              value: String(values.gestationalAgeWeeks ?? "Missing"),
-              unit: "weeks",
-              category: "Pregnancy",
-            },
-            {
-              id: "maternal-age",
-              label: "Maternal age",
-              value: String(values.maternalAge ?? "Missing"),
-              unit: "years",
-              category: "Maternal",
-            },
-            {
-              id: "fetal-heart-rate",
-              label: "Fetal heart rate",
-              value: String(values.fetalHeartRateBpm ?? "Missing"),
-              unit: "bpm",
-              category: "Fetal",
-            },
-          ]
-        : [],
+      fields: values ? CLINICAL_FIELD_SCHEMA.map((field) => ({ id: field.key, label: field.label, value: formatClinicalValue(values[field.key], Boolean(field.requiredForAnalysis)), unit: field.unit, category: field.section })) : [],
     },
     images: {
-      acceptedImages: images.length,
-      requiredImages: 1,
-      lastUpdatedAt: images.at(-1)?.updatedAt ?? now,
-      images: images.map((image) => ({
-        id: image.id,
-        filename: image.displayName,
-        viewLabel: image.viewType.replaceAll("_", " "),
-        fileSizeBytes: image.sizeBytes,
-        width: image.width,
-        height: image.height,
-        previewUrl: image.url,
-      })),
+      acceptedImages: acceptedImages.length, requiredImages: UPLOAD_REQUIREMENTS.minimumImages,
+      lastUpdatedAt: imageResponse.data.at(-1)?.updatedAt ?? now,
+      images: imageResponse.data.map((image) => ({ id: image.id, filename: image.safeDisplayName, viewLabel: formatClinicalValue(image.cardiacView), fileSizeBytes: image.fileSize, width: image.width, height: image.height, previewUrl: image.url, cardiacView: image.cardiacView, technicalValidationStatus: image.technicalValidationStatus, clinicalValidationStatus: image.clinicalValidationStatus, deIdentificationConfirmed: image.deIdentificationConfirmed, qualityConfirmed: image.qualityConfirmed })),
     },
+    eligibility: { singletonPregnancyConfirmed: null, prenatalFetalCardiacExamConfirmed: null },
   };
 }
 
-function createMockAnalysis(caseId: string): Analysis {
+async function createMockAnalysis(caseId: string): Promise<Analysis> {
   const now = new Date().toISOString();
-  const id = `analysis-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const priorCount = [...mockAnalyses.values()].filter((analysis) => analysis.caseId === caseId).length;
+  const id = `analysis-${caseId}-v${priorCount + 1}`;
   const status: AnalysisStatus = "QUEUED";
   const meta = getAnalysisStatusMeta(status);
+  const [clinicalCase, clinicalResponse, imageResponse] = await Promise.all([
+    casesApi.getCase(caseId),
+    clinicalDataApi.get(caseId),
+    ultrasoundImagesApi.list(caseId),
+  ]);
 
   return {
     id,
     caseId,
-    caseReference: `CHD-${caseId.slice(-6).toUpperCase().padStart(6, "0")}`,
+    caseReference: clinicalCase.caseReference,
     status,
     progress: calculateAnalysisProgress(status),
     currentStep: meta.label,
@@ -192,6 +145,18 @@ function createMockAnalysis(caseId: string): Analysis {
     createdAt: now,
     updatedAt: now,
     startedAt: now,
+    version: 1,
+    inputSnapshot: {
+      id: `snapshot-${id}`,
+      capturedAt: now,
+      clinicalValues: { ...(clinicalResponse.data?.values ?? {}) },
+      ultrasoundImageIds: imageResponse.data
+        .filter(isImageEligibleForAnalysis)
+        .map((image) => image.id),
+      clinicalPreprocessingVersion: "demonstration-clinical-preprocessing",
+      imagePreprocessingVersion: "demonstration-image-preprocessing",
+    },
+    demonstrationResult: "CHD",
   };
 }
 
@@ -222,6 +187,46 @@ function advanceMockAnalysis(analysis: Analysis): Analysis {
   return updated;
 }
 
+async function getMockAnalysesForCase(caseId: string): Promise<Analysis[]> {
+  const existing = [...mockAnalyses.values()].filter(
+    (analysis) => analysis.caseId === caseId,
+  );
+  if (existing.length > 0) return existing.map(advanceMockAnalysis);
+
+  const clinicalCase = await casesApi.getCase(caseId);
+  const wasCompleted =
+    clinicalCase.status === "completed" ||
+    clinicalCase.archivedFromStatus === "completed";
+  if (!wasCompleted) return [];
+
+  const historical: Analysis = {
+    id: `analysis-${caseId}-latest`,
+    caseId,
+    caseReference: clinicalCase.caseReference,
+    status: "COMPLETED",
+    progress: 100,
+    currentStep: "Completed",
+    message:
+      "A completed demonstration analysis is available for this historical case.",
+    canRetry: false,
+    createdAt: clinicalCase.createdAt,
+    updatedAt: clinicalCase.updatedAt,
+    startedAt: clinicalCase.createdAt,
+    completedAt: clinicalCase.updatedAt,
+    version: 1,
+    inputSnapshot: {
+      id: `snapshot-analysis-${caseId}-latest`,
+      capturedAt: clinicalCase.createdAt,
+      clinicalValues: {},
+      ultrasoundImageIds: [],
+      clinicalPreprocessingVersion: "demonstration-clinical-preprocessing",
+    },
+    demonstrationResult: "CHD",
+  };
+  mockAnalyses.set(historical.id, historical);
+  return [historical];
+}
+
 async function withMockFallback<T>(
   request: () => Promise<T>,
   fallback: () => T | Promise<T>,
@@ -242,6 +247,21 @@ async function withMockFallback<T>(
 }
 
 export const analysesApi = {
+  async listByCase(caseId: string): Promise<Analysis[]> {
+    return withMockFallback(
+      async () => {
+        const response = await apiClient.get<unknown>(
+          `/cases/${encodeURIComponent(caseId)}/analyses`,
+        );
+        const data = unwrapApiData(response.data);
+        return Array.isArray(data)
+          ? data.map((item) => analysisSchema.parse(item))
+          : [];
+      },
+      () => getMockAnalysesForCase(caseId),
+    );
+  },
+
   async getAnalysis(analysisId: string): Promise<Analysis> {
     return withMockFallback(
       async () => {
@@ -250,12 +270,18 @@ export const analysesApi = {
         );
         return analysisSchema.parse(unwrapApiData(response.data));
       },
-      () => {
+      async () => {
         const analysis = mockAnalyses.get(analysisId);
         if (!analysis) {
           throw new Error("Analysis record was not found.");
         }
-        return advanceMockAnalysis(analysis);
+        const advanced = advanceMockAnalysis(analysis);
+        if (advanced.status === "COMPLETED") {
+          await casesApi.setWorkflowStatus(advanced.caseId, "completed");
+        } else if (advanced.status === "FAILED") {
+          await casesApi.setWorkflowStatus(advanced.caseId, "failed");
+        }
+        return advanced;
       },
     );
   },
@@ -274,6 +300,14 @@ export const analysesApi = {
 
   async startAnalysis(input: StartAnalysisInput): Promise<Analysis> {
     const validatedInput = startAnalysisInputSchema.parse(input);
+    const clinicalCase = await casesApi.getCase(validatedInput.caseId);
+    if (clinicalCase.status !== "ready_for_analysis") {
+      throw new Error(
+        "The case must be ready for analysis before processing can start.",
+      );
+    }
+    const readiness = await createMockReadiness(validatedInput.caseId);
+    if (!readiness.ready) throw new Error(readiness.blockers.join(" "));
 
     return withMockFallback(
       async () => {
@@ -283,15 +317,16 @@ export const analysesApi = {
         );
         return analysisSchema.parse(unwrapApiData(response.data));
       },
-      () => {
+      async () => {
         const active = [...mockAnalyses.values()].find(
           (analysis) =>
             analysis.caseId === validatedInput.caseId &&
             !["COMPLETED", "FAILED", "CANCELLED"].includes(analysis.status),
         );
-        if (active) return active;
-        const analysis = createMockAnalysis(validatedInput.caseId);
+        if (active) throw new Error("Another analysis is already active for this case.");
+        const analysis = await createMockAnalysis(validatedInput.caseId);
         mockAnalyses.set(analysis.id, analysis);
+        await casesApi.setWorkflowStatus(validatedInput.caseId, "processing");
         return analysis;
       },
     );
@@ -305,34 +340,25 @@ export const analysesApi = {
         );
         return analysisSchema.parse(unwrapApiData(response.data));
       },
-      () => {
+      async () => {
         const analysis = mockAnalyses.get(analysisId);
-        if (!analysis) {
-          const now = new Date().toISOString();
-          const completed: Analysis = {
-            id: analysisId,
-            caseId: "case-demo",
-            caseReference: "CHD-DEMO01",
-            status: "COMPLETED",
-            progress: 100,
-            currentStep: "Completed",
-            message: "The analysis result is ready for clinical review.",
-            canRetry: false,
-            createdAt: now,
-            updatedAt: now,
-            startedAt: now,
-            completedAt: now,
-          };
-          mockAnalyses.set(analysisId, completed);
-          return completed;
+        if (!analysis) throw new Error("Analysis record was not found.");
+        const advanced = advanceMockAnalysis(analysis);
+        if (advanced.status === "COMPLETED") {
+          await casesApi.setWorkflowStatus(advanced.caseId, "completed");
+        } else if (advanced.status === "FAILED") {
+          await casesApi.setWorkflowStatus(advanced.caseId, "failed");
         }
-        return advanceMockAnalysis(analysis);
+        return advanced;
       },
     );
   },
 
   async retryAnalysis(input: RetryAnalysisInput): Promise<Analysis> {
     const validatedInput = retryAnalysisInputSchema.parse(input);
+    const existingAnalysis = await this.getAnalysis(validatedInput.analysisId);
+    const clinicalCase = await casesApi.getCase(existingAnalysis.caseId);
+    assertCaseWriteAllowed(clinicalCase, "retry_analysis");
 
     return withMockFallback(
       async () => {
@@ -342,15 +368,19 @@ export const analysesApi = {
         );
         return analysisSchema.parse(unwrapApiData(response.data));
       },
-      () => {
+      async () => {
         const existing = mockAnalyses.get(validatedInput.analysisId);
-        const retried = createMockAnalysis(existing?.caseId ?? "case-demo");
+        if (!existing) {
+          throw new Error("Analysis record was not found.");
+        }
+        const retried = await createMockAnalysis(existing.caseId);
         const analysis: Analysis = {
           ...retried,
           id: validatedInput.analysisId,
           caseReference: existing?.caseReference ?? retried.caseReference,
         };
         mockAnalyses.set(analysis.id, analysis);
+        await casesApi.setWorkflowStatus(existing.caseId, "processing");
         return analysis;
       },
     );

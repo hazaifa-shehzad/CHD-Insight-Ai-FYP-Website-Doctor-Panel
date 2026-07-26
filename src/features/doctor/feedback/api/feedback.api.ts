@@ -1,5 +1,6 @@
 import axios from "axios";
 import type { FeedbackContext, FeedbackRecord, SubmitFeedbackInput } from "@/features/doctor/feedback/types/feedback.types";
+import { casesApi } from "@/features/cases/api/cases.api";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1";
 const USE_MOCK_API = process.env.NEXT_PUBLIC_USE_MOCK_API !== "false";
@@ -9,14 +10,17 @@ const mockFeedbackByCase = new Map<string, FeedbackRecord>();
 const wait = (duration: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, duration));
 
-const createMockContext = (caseId: string): FeedbackContext => ({
-  caseId,
-  caseReference: `CHD-${caseId.slice(-6).toUpperCase().padStart(6, "0")}`,
-  predictionLabel: "CHD",
-  analysisCompletedAt: new Date(Date.now() - 1000 * 60 * 42).toISOString(),
-  modelVersion: "Fusion-v1.0.0",
-  existingFeedback: mockFeedbackByCase.get(caseId) ?? null,
-});
+const createMockContext = async (caseId: string): Promise<FeedbackContext> => {
+  const clinicalCase = await casesApi.getCase(caseId);
+  return {
+    caseId,
+    caseReference: clinicalCase.caseReference,
+    predictionLabel: "CHD",
+    analysisCompletedAt: clinicalCase.updatedAt,
+    modelVersion: "Fusion-v1.0.0",
+    existingFeedback: mockFeedbackByCase.get(caseId) ?? null,
+  };
+};
 
 export const getFeedback = async (caseId: string): Promise<FeedbackContext> => {
   if (USE_MOCK_API) {
@@ -33,7 +37,7 @@ export const submitFeedback = async (input: SubmitFeedbackInput): Promise<Feedba
   if (USE_MOCK_API) {
     await wait(MOCK_DELAY_MS);
     const now = new Date().toISOString();
-    const context = createMockContext(input.caseId);
+    const context = await createMockContext(input.caseId);
     const previous = mockFeedbackByCase.get(input.caseId);
     const record: FeedbackRecord = {
       id: previous?.id ?? `feedback-${input.caseId}`,

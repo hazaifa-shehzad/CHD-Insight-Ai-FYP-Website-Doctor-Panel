@@ -15,8 +15,26 @@ export const CASE_QUERY_KEYS = {
 export const CASE_ROUTES = {
   list: "/doctor/cases",
   new: "/doctor/cases/new",
-  details: (caseId: string) => `/doctor/cases/${caseId}`,
-  edit: (caseId: string) => `/doctor/cases/${caseId}/edit`,
+  details: (caseId: string) =>
+    `/doctor/cases/${encodeURIComponent(caseId)}`,
+  edit: (caseId: string) =>
+    `/doctor/cases/${encodeURIComponent(caseId)}/edit`,
+  clinicalData: (caseId: string) =>
+    `/doctor/cases/${encodeURIComponent(caseId)}/clinical-data`,
+  workflow: {
+    information: (caseId: string) =>
+      `/doctor/cases/${encodeURIComponent(caseId)}/edit?workflow=1`,
+    clinicalData: (caseId: string) =>
+      `/doctor/cases/${encodeURIComponent(caseId)}/clinical-data?workflow=1`,
+    uploads: (caseId: string) =>
+      `/doctor/cases/${encodeURIComponent(caseId)}/uploads?workflow=1`,
+    review: (caseId: string) =>
+      `/doctor/cases/${encodeURIComponent(caseId)}/review?workflow=1`,
+    analysis: (caseId: string) =>
+      `/doctor/cases/${encodeURIComponent(caseId)}/analysis?workflow=1`,
+    result: (caseId: string) =>
+      `/doctor/cases/${encodeURIComponent(caseId)}/result?workflow=1`,
+  },
 } as const;
 
 export const CASE_STATUS_OPTIONS: ReadonlyArray<{
@@ -25,10 +43,10 @@ export const CASE_STATUS_OPTIONS: ReadonlyArray<{
 }> = [
   { value: "all", label: "All statuses" },
   { value: "draft", label: "Draft" },
-  { value: "submitted", label: "Submitted" },
-  { value: "under_review", label: "Under review" },
-  { value: "analysis_complete", label: "Analysis complete" },
-  { value: "report_ready", label: "Report ready" },
+  { value: "ready_for_analysis", label: "Ready for Analysis" },
+  { value: "processing", label: "Processing" },
+  { value: "completed", label: "Completed" },
+  { value: "failed", label: "Failed" },
   { value: "archived", label: "Archived" },
 ];
 

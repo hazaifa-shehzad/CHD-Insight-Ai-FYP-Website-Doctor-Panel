@@ -1,4 +1,8 @@
 import { HiArrowLeft } from "react-icons/hi2";
+import {
+  getCaseStatusBadgeClasses,
+  getCaseStatusLabel,
+} from "@/features/cases/utils/case-status.utils";
 
 import type { Report } from "../types/report.types";
 import {
@@ -39,12 +43,23 @@ export function ReportHeader({ report, onBack }: ReportHeaderProps) {
             </span>
           </div>
           <h1 className="mt-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            {report.title}
+            Decision-support report · {report.caseReference}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Case reference {report.caseReference} · {report.analysisId} ·{" "}
-            {report.modelVersion}
+            <span className="mr-2">Case reference {report.caseReference}</span>
+            <span
+              className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
+                report.caseStatus,
+              )}`}
+            >
+              {getCaseStatusLabel(report.caseStatus)}
+            </span>
           </p>
+          {report.isDemonstration ? (
+            <p className="mt-2 text-sm font-medium text-amber-700 dark:text-amber-300">
+              Demonstration report
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           {report.status === "GENERATED" ? (

@@ -29,6 +29,18 @@ export interface Analysis {
   completedAt?: string;
   errorCode?: string;
   errorMessage?: string;
+  version?: number;
+  inputSnapshot?: AnalysisInputSnapshot;
+  demonstrationResult?: "CHD" | "NON_CHD";
+}
+
+export interface AnalysisInputSnapshot {
+  id: string;
+  capturedAt: string;
+  clinicalValues: import("@/features/clinical-data/types/clinical-data.types").ClinicalDataDraftValues;
+  ultrasoundImageIds: string[];
+  clinicalPreprocessingVersion: string;
+  imagePreprocessingVersion?: string;
 }
 
 export interface AnalysisReadinessItem {
@@ -63,6 +75,11 @@ export interface UltrasoundReviewImage {
   width?: number;
   height?: number;
   previewUrl?: string;
+  cardiacView?: string;
+  technicalValidationStatus?: string;
+  clinicalValidationStatus?: string;
+  deIdentificationConfirmed?: boolean;
+  qualityConfirmed?: boolean;
 }
 
 export interface ImageReviewSummary {
@@ -82,11 +99,17 @@ export interface AnalysisReadiness {
   warnings: string[];
   clinical: ClinicalReviewSummary;
   images: ImageReviewSummary;
+  eligibility: {
+    singletonPregnancyConfirmed: boolean | null;
+    prenatalFetalCardiacExamConfirmed: boolean | null;
+  };
 }
 
 export interface StartAnalysisInput {
   caseId: string;
-  acknowledgement: boolean;
+  acknowledgementAccepted: true;
+  singletonPregnancyConfirmed: true;
+  prenatalFetalCardiacExamConfirmed: true;
 }
 
 export interface RetryAnalysisInput {

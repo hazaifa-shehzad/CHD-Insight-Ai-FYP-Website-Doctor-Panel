@@ -9,7 +9,6 @@ import {
   type CaseFieldErrors,
   type CaseFieldRegistrations,
 } from "@/features/cases/components/new-case-form";
-import { CASE_STATUS_OPTIONS } from "@/features/cases/constants/case.constants";
 import {
   editCaseSchema,
   type EditCaseFormValues,
@@ -36,25 +35,15 @@ export function EditCaseForm({
   } = useForm<EditCaseFormValues>({
     resolver: zodResolver(editCaseSchema),
     defaultValues: {
-      patientIdentifier: clinicalCase.patientIdentifier,
-      maternalAge: clinicalCase.maternalAge,
-      gestationalAgeWeeks: clinicalCase.gestationalAgeWeeks,
       studyDate: clinicalCase.studyDate,
       referringClinician: clinicalCase.referringClinician,
       facility: clinicalCase.facility,
       priority: clinicalCase.priority,
-      status:
-        clinicalCase.status === "archived" ? "submitted" : clinicalCase.status,
       clinicalNotes: clinicalCase.clinicalNotes ?? "",
     },
   });
 
   const registrations: CaseFieldRegistrations = {
-    patientIdentifier: register("patientIdentifier"),
-    maternalAge: register("maternalAge", { valueAsNumber: true }),
-    gestationalAgeWeeks: register("gestationalAgeWeeks", {
-      valueAsNumber: true,
-    }),
     studyDate: register("studyDate"),
     referringClinician: register("referringClinician"),
     facility: register("facility"),
@@ -63,9 +52,6 @@ export function EditCaseForm({
   };
 
   const fieldErrors: CaseFieldErrors = {
-    patientIdentifier: errors.patientIdentifier?.message,
-    maternalAge: errors.maternalAge?.message,
-    gestationalAgeWeeks: errors.gestationalAgeWeeks?.message,
     studyDate: errors.studyDate?.message,
     referringClinician: errors.referringClinician?.message,
     facility: errors.facility?.message,
@@ -84,46 +70,28 @@ export function EditCaseForm({
           Edit case details
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Update clinical information and workflow status for{" "}
-          {clinicalCase.caseNumber}.
+          Update administrative information and workflow status for{" "}
+          {clinicalCase.caseReference}. The case reference cannot be changed.
         </p>
       </div>
+
+      <label className="mb-5 grid gap-1.5" htmlFor="caseReference">
+        <span className="text-sm font-medium text-foreground">
+          Case reference
+        </span>
+        <input
+          className="h-11 w-full cursor-not-allowed rounded-lg border border-border bg-muted px-3 text-sm font-medium text-muted-foreground"
+          id="caseReference"
+          readOnly
+          value={clinicalCase.caseReference}
+        />
+      </label>
 
       <CaseFormFields
         disabled={isSubmitting}
         errors={fieldErrors}
         registrations={registrations}
       />
-
-      <label className="mt-5 grid gap-1.5" htmlFor="status">
-        <span className="text-sm font-medium text-foreground">
-          Workflow status
-        </span>
-        <select
-          {...register("status")}
-          aria-describedby={errors.status ? "status-error" : undefined}
-          aria-invalid={Boolean(errors.status)}
-          className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={isSubmitting}
-          id="status"
-        >
-          {CASE_STATUS_OPTIONS.filter(
-            (option) => option.value !== "all" && option.value !== "archived",
-          ).map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        {errors.status?.message ? (
-          <span
-            className="text-xs font-medium text-destructive"
-            id="status-error"
-          >
-            {errors.status.message}
-          </span>
-        ) : null}
-      </label>
 
       <div className="mt-7 flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-end">
         <button

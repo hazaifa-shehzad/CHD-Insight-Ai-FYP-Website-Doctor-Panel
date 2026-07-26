@@ -14,6 +14,7 @@ import {
   getCaseStatusBadgeClasses,
   getCaseStatusLabel,
 } from "@/features/cases/utils/case-status.utils";
+import { getCasePermissions } from "@/features/cases/utils/case-permissions";
 
 interface CaseTableActions {
   onPreview: (clinicalCase: ClinicalCase) => void;
@@ -38,7 +39,7 @@ export function CaseRowActions({
   return (
     <div className="flex items-center justify-end gap-1">
       <button
-        aria-label={`Preview ${clinicalCase.caseNumber}`}
+        aria-label={`Preview ${clinicalCase.caseReference}`}
         className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         onClick={() => onPreview(clinicalCase)}
         title="Preview case"
@@ -46,10 +47,9 @@ export function CaseRowActions({
       >
         <HiOutlineEye aria-hidden="true" className="size-4" />
       </button>
-      {clinicalCase.status !== "archived" &&
-      clinicalCase.status !== "report_ready" ? (
+      {getCasePermissions(clinicalCase).canEditCaseInformation ? (
         <Link
-          aria-label={`Edit ${clinicalCase.caseNumber}`}
+          aria-label={`Edit ${clinicalCase.caseReference}`}
           className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           href={CASE_ROUTES.edit(clinicalCase.id)}
           title="Edit case"
@@ -59,7 +59,7 @@ export function CaseRowActions({
       ) : null}
       {clinicalCase.status === "draft" ? (
         <button
-          aria-label={`Delete draft ${clinicalCase.caseNumber}`}
+          aria-label={`Delete draft ${clinicalCase.caseReference}`}
           className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
           onClick={() => onDeleteDraft(clinicalCase)}
           title="Delete draft"
@@ -67,9 +67,10 @@ export function CaseRowActions({
         >
           <HiOutlineTrash aria-hidden="true" className="size-4" />
         </button>
-      ) : clinicalCase.status !== "archived" ? (
+      ) : clinicalCase.status !== "archived" &&
+        clinicalCase.status !== "processing" ? (
         <button
-          aria-label={`Archive ${clinicalCase.caseNumber}`}
+          aria-label={`Archive ${clinicalCase.caseReference}`}
           className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-amber-100 hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 dark:hover:bg-amber-950/50 dark:hover:text-amber-300"
           onClick={() => onArchive(clinicalCase)}
           title="Archive case"
@@ -87,7 +88,7 @@ export function createCaseTableColumns(
 ): ColumnDef<ClinicalCase>[] {
   return [
     {
-      accessorKey: "caseNumber",
+      accessorKey: "caseReference",
       header: "Case",
       cell: ({ row }) => (
         <div className="min-w-36">
@@ -95,25 +96,21 @@ export function createCaseTableColumns(
             className="font-semibold text-primary underline-offset-4 transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             href={CASE_ROUTES.details(row.original.id)}
           >
-            {row.original.caseNumber}
+            {row.original.caseReference}
           </Link>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {row.original.patientIdentifier}
-          </p>
         </div>
       ),
     },
     {
-      accessorKey: "patientIdentifier",
-      header: "Clinical profile",
+      accessorKey: "referringClinician",
+      header: "Referring clinician",
       cell: ({ row }) => (
         <div className="min-w-40">
           <p className="font-medium text-foreground">
-            {row.original.patientIdentifier}
+            {row.original.referringClinician}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {row.original.gestationalAgeWeeks} weeks · age{" "}
-            {row.original.maternalAge}
+            {row.original.facility}
           </p>
         </div>
       ),
