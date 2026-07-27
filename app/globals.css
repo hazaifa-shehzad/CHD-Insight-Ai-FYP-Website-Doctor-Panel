@@ -10,8 +10,8 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.22 0.025 225);
 
-  --primary: oklch(0.42 0.085 190);
-  --primary-foreground: oklch(0.99 0.005 190);
+  --primary: rgb(2, 128, 156);
+  --primary-foreground: rgb(255, 255, 255);
 
   --secondary: oklch(0.955 0.013 205);
   --secondary-foreground: oklch(0.27 0.04 215);
@@ -27,7 +27,7 @@
 
   --border: oklch(0.89 0.012 215);
   --input: oklch(0.89 0.012 215);
-  --ring: oklch(0.5 0.085 190);
+  --ring: rgb(22, 151, 177);
 
   --radius: 0.75rem;
 }

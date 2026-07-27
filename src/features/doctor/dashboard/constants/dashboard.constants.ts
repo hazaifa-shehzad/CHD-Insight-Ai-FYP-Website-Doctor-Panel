@@ -60,11 +60,11 @@ export const DASHBOARD_RANGE_CONFIG: Record<
 };
 
 export const CHART_COLORS = {
-  total: "hsl(var(--chart-1, 173 70% 32%))",
+  total: "rgb(2, 128, 156)",
   chd: "hsl(var(--destructive, 0 72% 51%))",
   nonChd: "hsl(var(--chart-2, 204 56% 36%))",
   pending: "hsl(var(--chart-4, 38 78% 52%))",
-  completed: "hsl(var(--chart-1, 173 70% 32%))",
+  completed: "rgb(2, 128, 156)",
   ready_for_analysis: "hsl(var(--chart-2, 204 56% 36%))",
   processing: "hsl(var(--chart-3, 198 65% 45%))",
   draft: "hsl(var(--chart-4, 38 78% 52%))",
