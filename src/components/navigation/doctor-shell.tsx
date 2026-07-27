@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import {
   FiBell,
   FiClock,
@@ -57,15 +57,14 @@ function NavigationLink({
 
 export function DoctorShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const contentScrollerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    contentScrollerRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [pathname]);
 
   return (
-    <div className="h-dvh overflow-hidden bg-background text-foreground lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
-      <aside className="hidden min-h-0 border-r border-border bg-card lg:flex lg:h-full lg:flex-col">
+    <div className="min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
+      <aside className="hidden min-h-dvh border-r border-border bg-card lg:flex lg:flex-col">
         <Link
           href="/doctor/dashboard"
           aria-label="CHD Insight AI doctor workspace"
@@ -103,7 +102,7 @@ export function DoctorShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <div ref={contentScrollerRef} className="h-full min-h-0 min-w-0 overflow-x-hidden overflow-y-auto">
+      <div className="min-w-0">
         <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
           <DoctorTopBar />
           <nav

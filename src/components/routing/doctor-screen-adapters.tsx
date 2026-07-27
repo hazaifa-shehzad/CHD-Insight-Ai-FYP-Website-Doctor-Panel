@@ -16,7 +16,7 @@ export function RoutedClinicalDataScreen({ caseId }: { caseId: string }) {
     <ClinicalDataScreen
       caseId={caseId}
       onCompleted={() =>
-        router.push(
+        router.replace(
           isWorkflow
             ? CASE_ROUTES.workflow.uploads(caseId)
             : `${CASE_ROUTES.details(caseId)}/uploads`,

@@ -89,7 +89,6 @@ export function ClinicalDataScreen({
 
       {clinicalDataQuery.isSuccess ? (
         <ClinicalDataForm
-          key={clinicalDataQuery.data.data?.updatedAt ?? "new-clinical-record"}
           caseId={caseId}
           initialValues={clinicalDataQuery.data.data?.values}
           lastSavedAt={clinicalDataQuery.data.data?.updatedAt}
