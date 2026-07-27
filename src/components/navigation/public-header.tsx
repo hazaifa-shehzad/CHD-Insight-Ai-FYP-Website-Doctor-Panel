@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -39,9 +40,19 @@ export function PublicHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="mr-auto flex items-center gap-3" onClick={() => setOpen(false)}>
-          <span className="grid size-9 place-items-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">CHD</span>
-          <span className="font-semibold tracking-tight">Insight AI</span>
+        <Link
+          href="/"
+          aria-label="CHD Insight AI home"
+          className="mr-auto flex h-16 w-40 shrink-0 items-center overflow-hidden"
+          onClick={() => setOpen(false)}
+        >
+          <Image
+            src="/logo.png"
+            alt="CHD Insight AI"
+            width={160}
+            height={107}
+            className="h-auto w-40 max-w-none"
+          />
         </Link>
         <nav aria-label="Public navigation" className="hidden items-center gap-1 lg:flex">{links}</nav>
         <Link href="/login" className="hidden min-h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 sm:inline-flex">

@@ -44,7 +44,7 @@ const predictionClasses: Record<CasePrediction, string> = {
   chd: "border-destructive/25 bg-destructive/10 text-destructive",
   "non-chd": "border-primary/25 bg-primary/10 text-primary",
   pending:
-    "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200",
+    "border-amber-500/30 bg-amber-500/10 text-amber-800 ",
 };
 
 const statusClasses: Record<CaseStatus, string> = {

@@ -33,8 +33,8 @@ export function PredictionResultCard({ result }: PredictionResultCardProps) {
           <span
             className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${
               isChd
-                ? "bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                ? "bg-amber-500/10 text-amber-700 "
+                : "bg-emerald-500/10 text-emerald-700 "
             }`}
           >
             {isChd ? (

@@ -71,7 +71,7 @@ export function CaseRowActions({
         clinicalCase.status !== "processing" ? (
         <button
           aria-label={`Archive ${clinicalCase.caseReference}`}
-          className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-amber-100 hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 dark:hover:bg-amber-950/50 dark:hover:text-amber-300"
+          className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-amber-100 hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600  "
           onClick={() => onArchive(clinicalCase)}
           title="Archive case"
           type="button"

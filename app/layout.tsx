@@ -20,9 +20,8 @@ type RootLayoutProps = Readonly<{
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
+    <html lang="en" data-scroll-behavior="smooth">
       <body
-        suppressHydrationWarning
         className="min-h-screen bg-background font-sans text-foreground antialiased"
       >
         <Providers>{children}</Providers>

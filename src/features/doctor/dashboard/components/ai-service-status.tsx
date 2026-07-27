@@ -19,13 +19,13 @@ const statusConfig: Record<
   operational: {
     label: "Operational",
     dot: "bg-emerald-500",
-    text: "text-emerald-700 dark:text-emerald-300",
+    text: "text-emerald-700 ",
     surface: "bg-emerald-500/10",
   },
   degraded: {
     label: "Degraded performance",
     dot: "bg-amber-500",
-    text: "text-amber-800 dark:text-amber-200",
+    text: "text-amber-800 ",
     surface: "bg-amber-500/10",
   },
   offline: {

@@ -10,7 +10,7 @@ export function ResultDisclaimer({
 }: ResultDisclaimerProps) {
   return (
     <aside
-      className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-5 text-amber-900 dark:text-amber-100 sm:p-6"
+      className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-5 text-amber-900  sm:p-6"
       aria-labelledby="result-disclaimer-title"
     >
       <div className="flex items-start gap-3">

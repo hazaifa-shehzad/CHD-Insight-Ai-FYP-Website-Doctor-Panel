@@ -15,16 +15,16 @@ export function ExplainabilityLimitations({
       <div className="flex items-start gap-3">
         <HiOutlineExclamationTriangle
           aria-hidden="true"
-          className="mt-0.5 size-5 shrink-0 text-amber-700 dark:text-amber-300"
+          className="mt-0.5 size-5 shrink-0 text-amber-700 "
         />
         <div>
           <h2
             id="explainability-limitations-title"
-            className="font-semibold text-amber-950 dark:text-amber-100"
+            className="font-semibold text-amber-950 "
           >
             Interpretation limitations
           </h2>
-          <ul className="mt-3 space-y-2 text-sm leading-6 text-amber-900/85 dark:text-amber-100/85">
+          <ul className="mt-3 space-y-2 text-sm leading-6 text-amber-900/85 ">
             {limitations.map((limitation) => (
               <li key={limitation} className="flex gap-2">
                 <span aria-hidden="true">•</span>

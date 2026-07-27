@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -67,19 +68,16 @@ export function DoctorShell({ children }: { children: ReactNode }) {
       <aside className="hidden min-h-0 border-r border-border bg-card lg:flex lg:h-full lg:flex-col">
         <Link
           href="/doctor/dashboard"
-          className="flex h-20 items-center gap-3 border-b border-border px-6"
+          aria-label="CHD Insight AI doctor workspace"
+          className="flex h-20 items-center overflow-hidden border-b border-border px-6"
         >
-          <span className="grid size-10 place-items-center rounded-xl bg-primary text-xs font-bold text-primary-foreground">
-            CHD
-          </span>
-          <span>
-            <span className="block font-semibold tracking-tight">
-              Insight AI
-            </span>
-            <span className="block text-xs text-muted-foreground">
-              Doctor workspace
-            </span>
-          </span>
+          <Image
+            src="/logo.png"
+            alt="CHD Insight AI"
+            width={192}
+            height={128}
+            className="h-auto w-48 max-w-none"
+          />
         </Link>
         <nav
           aria-label="Doctor workspace"

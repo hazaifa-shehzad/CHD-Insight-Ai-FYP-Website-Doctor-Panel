@@ -66,7 +66,7 @@ export function ArchiveCaseDialog({
             transition={{ duration: 0.2 }}
           >
             <div className="flex items-start gap-4">
-              <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+              <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-800  ">
                 <HiOutlineArchiveBox aria-hidden="true" className="size-6" />
               </span>
               <div className="min-w-0 flex-1">
@@ -142,7 +142,7 @@ export function ArchiveCaseDialog({
                   </button>
                 </Dialog.Close>
                 <button
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-amber-700 px-4 text-sm font-semibold text-white transition hover:bg-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60 dark:bg-amber-600 dark:hover:bg-amber-500"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-amber-700 px-4 text-sm font-semibold text-white transition hover:bg-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60  "
                   disabled={isSubmitting}
                   type="submit"
                 >

@@ -43,7 +43,7 @@ export function ClinicalDataReview({
                 fields complete
               </span>
               {isComplete ? (
-                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1 text-emerald-700 ">
                   <FiCheckCircle className="size-4" aria-hidden="true" />
                   Ready
                 </span>

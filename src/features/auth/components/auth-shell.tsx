@@ -1,10 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
   HiOutlineChartBarSquare,
-  HiOutlineHeart,
   HiOutlineLockClosed,
   HiOutlineShieldCheck,
 } from "react-icons/hi2";
@@ -60,18 +60,14 @@ export function AuthShell({
             transition={{ duration: 0.45, ease: "easeOut" }}
             className="relative z-10"
           >
-            <div className="inline-flex items-center gap-3">
-              <span className="inline-flex size-11 items-center justify-center border border-primary/20 bg-primary/10 text-primary">
-                <HiOutlineHeart className="size-6" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-base font-semibold tracking-tight">
-                  CHD Insight AI
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Prenatal cardiac decision support
-                </p>
-              </div>
+            <div className="flex h-20 w-48 items-center overflow-hidden">
+              <Image
+                src="/logo.png"
+                alt="CHD Insight AI"
+                width={192}
+                height={128}
+                className="h-auto w-48 max-w-none"
+              />
             </div>
 
             <div className="mt-20 max-w-xl">
@@ -125,16 +121,14 @@ export function AuthShell({
             transition={{ duration: 0.4, ease: "easeOut" }}
             className="w-full max-w-md"
           >
-            <div className="mb-10 flex items-center gap-3 lg:hidden">
-              <span className="inline-flex size-10 items-center justify-center border border-primary/20 bg-primary/10 text-primary">
-                <HiOutlineHeart className="size-5" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="font-semibold tracking-tight">CHD Insight AI</p>
-                <p className="text-xs text-muted-foreground">
-                  Clinical intelligence platform
-                </p>
-              </div>
+            <div className="mb-10 flex h-16 w-40 items-center overflow-hidden lg:hidden">
+              <Image
+                src="/logo.png"
+                alt="CHD Insight AI"
+                width={160}
+                height={107}
+                className="h-auto w-40 max-w-none"
+              />
             </div>
 
             <header>

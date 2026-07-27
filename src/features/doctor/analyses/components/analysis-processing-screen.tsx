@@ -67,7 +67,7 @@ export function AnalysisProcessingScreen({
         transition={{ duration: shouldReduceMotion ? 0 : 0.3 }}
         aria-labelledby="analysis-complete-title"
       >
-        <span className="flex size-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+        <span className="flex size-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 ">
           <FiCheckCircle className="size-6" aria-hidden="true" />
         </span>
         <h1 id="analysis-complete-title" className="mt-5 text-2xl font-semibold text-foreground sm:text-3xl">

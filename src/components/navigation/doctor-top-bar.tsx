@@ -4,13 +4,9 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useTheme } from "next-themes";
-import { useSyncExternalStore } from "react";
 import {
   FiChevronDown,
   FiLogOut,
-  FiMoon,
-  FiSun,
   FiUser,
 } from "react-icons/fi";
 
@@ -23,10 +19,6 @@ interface PageContext {
   title: string;
   parent?: { label: string; href: string };
 }
-
-const subscribeToHydration = () => () => {};
-const getClientHydrationSnapshot = () => true;
-const getServerHydrationSnapshot = () => false;
 
 function getPageContext(pathname: string): PageContext {
   if (pathname === "/doctor/dashboard") return { title: "Dashboard" };
@@ -80,38 +72,6 @@ function getPageContext(pathname: string): PageContext {
     "/doctor/profile": "Profile",
   };
   return { title: routeTitles[pathname] ?? "Doctor Portal" };
-}
-
-function ThemeToggle() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const hydrated = useSyncExternalStore(
-    subscribeToHydration,
-    getClientHydrationSnapshot,
-    getServerHydrationSnapshot,
-  );
-  const dark = hydrated && resolvedTheme === "dark";
-
-  return (
-    <button
-      aria-label={dark ? "Use light theme" : "Use dark theme"}
-      className="inline-flex size-10 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      disabled={!hydrated}
-      onClick={() => setTheme(dark ? "light" : "dark")}
-      type="button"
-    >
-      <motion.span
-        animate={{ rotate: dark ? 0 : 180 }}
-        className="inline-flex"
-        transition={{ duration: 0.2 }}
-      >
-        {dark ? (
-          <FiSun aria-hidden="true" className="size-5" />
-        ) : (
-          <FiMoon aria-hidden="true" className="size-5" />
-        )}
-      </motion.span>
-    </button>
-  );
 }
 
 function DoctorProfileMenu() {
@@ -207,7 +167,6 @@ export function DoctorTopBar() {
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <ThemeToggle />
         <NotificationDropdown />
         <MobileNotificationDrawer />
         <DoctorProfileMenu />

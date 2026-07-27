@@ -16,7 +16,7 @@ export function MissingFieldsAlert({
 
   return (
     <div
-      className="rounded-lg border border-amber-500/40 bg-amber-50 p-4 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100"
+      className="rounded-lg border border-amber-500/40 bg-amber-50 p-4 text-amber-950  "
       role="alert"
     >
       <div className="flex items-start gap-3">

@@ -13,24 +13,24 @@ const STATUS_LABELS: Record<CaseStatus, string> = {
 };
 
 const STATUS_BADGE_CLASSES: Record<CaseStatus, string> = {
-  draft: "border-border bg-muted text-muted-foreground dark:bg-muted/60",
+  draft: "border-border bg-muted text-muted-foreground ",
   ready_for_analysis:
-    "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300",
+    "border-sky-200 bg-sky-50 text-sky-700   ",
   processing:
-    "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300",
+    "border-amber-200 bg-amber-50 text-amber-800   ",
   completed:
-    "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300",
+    "border-emerald-200 bg-emerald-50 text-emerald-800   ",
   failed:
     "border-destructive/20 bg-destructive/10 text-destructive",
   archived:
-    "border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300",
+    "border-slate-200 bg-slate-100 text-slate-700   ",
 };
 
 const PRIORITY_BADGE_CLASSES: Record<CasePriority, string> = {
   routine:
-    "border-border bg-background text-muted-foreground dark:bg-background",
+    "border-border bg-background text-muted-foreground ",
   urgent:
-    "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300",
+    "border-rose-200 bg-rose-50 text-rose-700   ",
 };
 
 export function getCaseStatusLabel(status: CaseStatus): string {

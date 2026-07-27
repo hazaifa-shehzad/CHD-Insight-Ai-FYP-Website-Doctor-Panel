@@ -72,7 +72,7 @@ export function AnalysisConfirmationDialog({
               Case <strong className="font-semibold text-foreground">{caseReference}</strong> will be submitted using its current clinical and ultrasound input snapshot.
             </Dialog.Description>
 
-            <div className="mt-5 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm text-amber-800 dark:text-amber-200">
+            <div className="mt-5 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm text-amber-800 ">
               <div className="flex items-start gap-3">
                 <FiAlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <p className="leading-5">

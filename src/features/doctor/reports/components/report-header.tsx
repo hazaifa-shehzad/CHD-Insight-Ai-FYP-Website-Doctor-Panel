@@ -56,7 +56,7 @@ export function ReportHeader({ report, onBack }: ReportHeaderProps) {
             </span>
           </p>
           {report.isDemonstration ? (
-            <p className="mt-2 text-sm font-medium text-amber-700 dark:text-amber-300">
+            <p className="mt-2 text-sm font-medium text-amber-700 ">
               Demonstration report
             </p>
           ) : null}

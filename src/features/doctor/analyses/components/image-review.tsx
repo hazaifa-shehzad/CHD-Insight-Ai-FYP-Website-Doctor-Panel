@@ -46,7 +46,7 @@ export function ImageReview({ images, editHref }: ImageReviewProps) {
                 {images.acceptedImages === 1 ? "" : "s"}
               </span>
               {isComplete ? (
-                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1 text-emerald-700 ">
                   <FiCheckCircle className="size-4" aria-hidden="true" />
                   Clinical confirmation complete
                 </span>

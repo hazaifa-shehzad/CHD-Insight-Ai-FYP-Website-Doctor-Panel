@@ -78,7 +78,7 @@ export function ExplanationSummary({ summary }: ExplanationSummaryProps) {
         </div>
       </div>
 
-      <div className="mt-5 rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 text-sm leading-6 text-amber-900 dark:text-amber-100">
+      <div className="mt-5 rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 text-sm leading-6 text-amber-900 ">
         {summary.confidenceContext}
       </div>
     </section>

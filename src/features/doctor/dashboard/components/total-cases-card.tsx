@@ -42,7 +42,7 @@ const toneClasses: Record<
     value: "text-foreground",
   },
   warning: {
-    icon: "text-amber-700 dark:text-amber-300",
+    icon: "text-amber-700 ",
     surface: "bg-amber-500/10",
     value: "text-foreground",
   },
@@ -100,9 +100,9 @@ export function MetricCard({
         <span
           className={
             direction === "increase"
-              ? "inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-300"
+              ? "inline-flex items-center gap-1 font-semibold text-emerald-700 "
               : direction === "decrease"
-                ? "inline-flex items-center gap-1 font-semibold text-sky-700 dark:text-sky-300"
+                ? "inline-flex items-center gap-1 font-semibold text-sky-700 "
                 : "inline-flex items-center gap-1 font-semibold text-muted-foreground"
           }
         >

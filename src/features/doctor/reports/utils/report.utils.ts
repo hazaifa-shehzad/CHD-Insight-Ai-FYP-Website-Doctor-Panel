@@ -32,9 +32,9 @@ export const getReportStatusLabel = (status: ReportStatus): string => {
 export const getReportStatusClassName = (status: ReportStatus): string => {
   const classes: Record<ReportStatus, string> = {
     GENERATED:
-      "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+      "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 ",
     PROCESSING:
-      "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+      "border-amber-500/20 bg-amber-500/10 text-amber-700 ",
     FAILED: "border-destructive/20 bg-destructive/10 text-destructive",
   };
 
