@@ -148,7 +148,7 @@ export function DoctorTopBar() {
   const page = getPageContext(pathname);
 
   return (
-    <div className="flex min-h-16 min-w-0 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+    <div className="flex min-h-20 min-w-0 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
       <div className="min-w-0">
         {page.parent ? (
           <nav
