@@ -63,8 +63,8 @@ export function DoctorShell({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   return (
-    <div className="min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="hidden min-h-dvh border-r border-border bg-card lg:flex lg:flex-col">
+    <div className="min-h-dvh bg-background text-foreground lg:grid lg:h-dvh lg:grid-cols-[260px_minmax(0,1fr)] lg:overflow-hidden">
+      <aside className="hidden min-h-dvh border-r border-border bg-card lg:flex lg:h-dvh lg:flex-col">
         <Link
           href="/doctor/dashboard"
           aria-label="CHD Insight AI doctor workspace"
@@ -102,7 +102,7 @@ export function DoctorShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <div className="min-w-0">
+      <div className="min-w-0 lg:h-dvh lg:overflow-y-auto">
         <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
           <DoctorTopBar />
           <nav
