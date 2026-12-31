@@ -93,7 +93,7 @@ export function CaseDetailsDrawer({
               ) : null}
               {caseQuery.data ? (
                 <div className="space-y-5">
-                  <CaseSummaryCard clinicalCase={caseQuery.data} compact />
+                  <CaseSummaryCard clinicalCase={caseQuery.data} />
                   <section className="rounded-xl border border-border bg-card p-5">
                     <h3 className="font-semibold text-foreground">
                       Clinical overview

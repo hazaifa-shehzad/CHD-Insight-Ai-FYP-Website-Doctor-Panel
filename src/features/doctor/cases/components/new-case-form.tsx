@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useForm, type UseFormRegisterReturn } from "react-hook-form";
 import {
   HiOutlineArrowLeft,
@@ -9,6 +9,7 @@ import {
   HiOutlineDocumentDuplicate,
 } from "react-icons/hi2";
 
+import { choiceStyles, controlStyles } from "@/components/ui/field-styles";
 import {
   newCaseSchema,
   type NewCaseFormValues,
@@ -33,8 +34,18 @@ export interface CaseFieldErrors {
 interface CaseFormFieldsProps {
   registrations: CaseFieldRegistrations;
   errors: CaseFieldErrors;
+  /** Shown beside the referral fields, for example where they came from. */
+  referralNote?: string;
   disabled?: boolean;
 }
+
+/** Today where the doctor is. toISOString would give the date in UTC. */
+function localToday(): string {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+const noSubscription = () => () => undefined;
 
 interface FieldShellProps {
   label: string;
@@ -51,35 +62,83 @@ function FieldShell({
   required = false,
   children,
 }: FieldShellProps) {
-  const errorId = error ? `${htmlFor}-error` : undefined;
-
   return (
-    <label className="grid gap-1.5" htmlFor={htmlFor}>
-      <span className="text-sm font-medium text-foreground">
+    <div className="grid content-start gap-2">
+      <label
+        className="text-[0.9375rem] font-semibold text-foreground"
+        htmlFor={htmlFor}
+      >
         {label}
-        {required ? <span className="ml-1 text-destructive">*</span> : null}
-      </span>
+        {required ? <RequiredMark /> : null}
+      </label>
       {children}
-      {error ? (
-        <span className="text-xs font-medium text-destructive" id={errorId}>
-          {error}
-        </span>
-      ) : null}
-    </label>
+      <FieldError id={htmlFor} message={error} />
+    </div>
   );
 }
 
-const inputClassName =
-  "h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60";
+function RequiredMark() {
+  return (
+    <span aria-hidden="true" className="ml-1 text-destructive">
+      *
+    </span>
+  );
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  return message ? (
+    <p className="text-sm font-medium text-destructive" id={`${id}-error`}>
+      {message}
+    </p>
+  ) : null;
+}
+
+/** A short explanation on the left, its fields on the right. */
+function FieldGroup({
+  title,
+  note,
+  children,
+}: {
+  title: string;
+  note: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="grid gap-5 border-t border-border py-7 first:border-t-0 first:pt-0 last:pb-0 xl:grid-cols-[15rem_minmax(0,1fr)] xl:gap-10">
+      <div>
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">
+          {title}
+        </h2>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">{note}</p>
+      </div>
+      <div className="grid gap-5 md:grid-cols-2">{children}</div>
+    </section>
+  );
+}
+
+const inputClassName = `h-12 ${controlStyles}`;
+
+const PRIORITIES = [
+  { value: "routine", label: "Routine" },
+  { value: "urgent", label: "Urgent" },
+] as const;
 
 export function CaseFormFields({
   registrations,
   errors,
+  referralNote = "Who sent this case, and from where.",
   disabled = false,
 }: CaseFormFieldsProps) {
+  // only the browser knows the doctor's own date
+  const today = useSyncExternalStore(
+    noSubscription,
+    localToday,
+    () => undefined,
+  );
+
   return (
-    <div className="grid gap-5">
-      <div className="grid gap-5">
+    <div>
+      <FieldGroup title="Study" note="When it was done, and how soon it needs review.">
         <FieldShell
           error={errors.studyDate}
           htmlFor="studyDate"
@@ -90,16 +149,44 @@ export function CaseFormFields({
             {...registrations.studyDate}
             aria-describedby={errors.studyDate ? "studyDate-error" : undefined}
             aria-invalid={Boolean(errors.studyDate)}
+            aria-required="true"
             className={inputClassName}
             disabled={disabled}
             id="studyDate"
-            max={new Date().toISOString().slice(0, 10)}
+            max={today}
             type="date"
           />
         </FieldShell>
-      </div>
+        <fieldset
+          aria-describedby={errors.priority ? "priority-error" : undefined}
+          className="grid min-w-0 content-start gap-2"
+          disabled={disabled}
+        >
+          <legend className="mb-2 text-[0.9375rem] font-semibold text-foreground">
+            Priority
+            <RequiredMark />
+          </legend>
+          <div className={choiceStyles.row}>
+            {PRIORITIES.map(({ value, label }) => (
+              <label
+                className={`${choiceStyles.item} ${choiceStyles.on} basis-0`}
+                key={value}
+              >
+                <input
+                  {...registrations.priority}
+                  className={choiceStyles.input}
+                  type="radio"
+                  value={value}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          <FieldError id="priority" message={errors.priority} />
+        </fieldset>
+      </FieldGroup>
 
-      <div className="grid gap-5">
+      <FieldGroup title="Referral" note={referralNote}>
         <FieldShell
           error={errors.referringClinician}
           htmlFor="referringClinician"
@@ -112,6 +199,7 @@ export function CaseFormFields({
               errors.referringClinician ? "referringClinician-error" : undefined
             }
             aria-invalid={Boolean(errors.referringClinician)}
+            aria-required="true"
             className={inputClassName}
             disabled={disabled}
             id="referringClinician"
@@ -128,53 +216,38 @@ export function CaseFormFields({
             {...registrations.facility}
             aria-describedby={errors.facility ? "facility-error" : undefined}
             aria-invalid={Boolean(errors.facility)}
+            aria-required="true"
             className={inputClassName}
             disabled={disabled}
             id="facility"
             placeholder="Hospital or diagnostic centre"
           />
         </FieldShell>
-      </div>
+      </FieldGroup>
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <FieldShell
-          error={errors.priority}
-          htmlFor="priority"
-          label="Priority"
-          required
-        >
-          <select
-            {...registrations.priority}
-            aria-describedby={errors.priority ? "priority-error" : undefined}
-            aria-invalid={Boolean(errors.priority)}
-            className={inputClassName}
-            disabled={disabled}
-            id="priority"
-          >
-            <option value="routine">Routine</option>
-            <option value="urgent">Urgent</option>
-          </select>
-        </FieldShell>
-      </div>
-
-      <FieldShell
-        error={errors.clinicalNotes}
-        htmlFor="clinicalNotes"
-        label="Referral or workflow notes"
+      <FieldGroup
+        title="Notes"
+        note="Optional instructions or administrative context for the case."
       >
-        <textarea
-          {...registrations.clinicalNotes}
-          aria-describedby={
-            errors.clinicalNotes ? "clinicalNotes-error" : undefined
-          }
-          aria-invalid={Boolean(errors.clinicalNotes)}
-          className="min-h-32 w-full resize-y rounded-lg border border-border bg-background px-3 py-2.5 text-sm leading-6 text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={disabled}
-          id="clinicalNotes"
-          placeholder="Optional instructions or administrative context for the case."
-        />
-      </FieldShell>
-      <p className="-mt-3 text-xs text-muted-foreground">Optional instructions or administrative context for the case.</p>
+        <div className="md:col-span-2">
+          <FieldShell
+            error={errors.clinicalNotes}
+            htmlFor="clinicalNotes"
+            label="Referral or workflow notes"
+          >
+            <textarea
+              {...registrations.clinicalNotes}
+              aria-describedby={
+                errors.clinicalNotes ? "clinicalNotes-error" : undefined
+              }
+              aria-invalid={Boolean(errors.clinicalNotes)}
+              className={`min-h-28 resize-y py-3 leading-6 ${controlStyles}`}
+              disabled={disabled}
+              id="clinicalNotes"
+            />
+          </FieldShell>
+        </div>
+      </FieldGroup>
     </div>
   );
 }
@@ -208,7 +281,7 @@ export function NewCaseForm({
   } = useForm<NewCaseFormValues>({
     resolver: zodResolver(newCaseSchema),
     defaultValues: {
-      studyDate: new Date().toISOString().slice(0, 10),
+      studyDate: localToday(),
       referringClinician: "",
       facility: "",
       priority: "routine",
@@ -262,20 +335,20 @@ export function NewCaseForm({
       noValidate
       onSubmit={handleSubmit((values) => onSubmit(values, "continue"))}
     >
-      <p className="mb-5 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-muted-foreground">
-        A unique CHD case reference will be generated automatically when this
-        case is created.
-      </p>
-
       <CaseFormFields
         disabled={isSubmitting}
         errors={fieldErrors}
+        referralNote={
+          referringClinicianDefault || facilityDefault
+            ? "Filled in from your profile. Change it if the case came from someone else."
+            : undefined
+        }
         registrations={registrations}
       />
 
       <div className="mt-7 flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
         <button
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-lg px-4 text-[0.9375rem] font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 sm:-ml-4"
           disabled={isSubmitting}
           onClick={onCancel}
           type="button"
@@ -285,7 +358,7 @@ export function NewCaseForm({
         </button>
         <div className="flex flex-col gap-3 sm:flex-row">
           <button
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-input bg-card px-5 text-[0.9375rem] font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
             disabled={isSubmitting}
             onClick={handleSubmit((values) => onSubmit(values, "draft"))}
             type="button"
@@ -294,7 +367,7 @@ export function NewCaseForm({
             {submissionIntent === "draft" ? "Saving draft…" : "Save draft"}
           </button>
           <button
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-6 text-[0.9375rem] font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60"
             disabled={isSubmitting}
             type="submit"
           >

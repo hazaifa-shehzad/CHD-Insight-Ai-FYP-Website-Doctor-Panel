@@ -45,7 +45,7 @@ export function ExplainabilityHeader({
         </div>
 
         <div className="min-w-[220px] rounded-xl border border-border bg-muted/35 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="text-sm font-semibold text-muted-foreground">
             Model output
           </p>
           <p className="mt-2 text-lg font-semibold text-foreground">

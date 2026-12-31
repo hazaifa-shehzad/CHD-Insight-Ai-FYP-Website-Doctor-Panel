@@ -2,22 +2,26 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { FiAlertCircle, FiRefreshCw } from "react-icons/fi";
-import { AnalysisInformation } from "@/features/results/components/analysis-information";
-import { ModelInformationCard } from "@/features/results/components/model-information-card";
-import { MultimodalOverview } from "@/features/results/components/multimodal-overview";
+import { CaseStepNavigation } from "@/features/cases/components/case-step-navigation";
 import { PredictionResultCard } from "@/features/results/components/prediction-result-card";
 import { ResultActions } from "@/features/results/components/result-actions";
-import { ResultDisclaimer } from "@/features/results/components/result-disclaimer";
 import { ResultHeader } from "@/features/results/components/result-header";
 import { ResultSkeleton } from "@/features/results/components/result-skeleton";
+import { ResultTechnicalDetails } from "@/features/results/components/result-technical-details";
 import { useAnalysisResult } from "@/features/results/hooks/use-analysis-result";
 
 interface ResultScreenProps {
   analysisId: string;
   caseHref?: string;
+  /** Show the case steps, for pages without the case navigation. */
+  showSteps?: boolean;
 }
 
-export function ResultScreen({ analysisId, caseHref }: ResultScreenProps) {
+export function ResultScreen({
+  analysisId,
+  caseHref,
+  showSteps = false,
+}: ResultScreenProps) {
   const shouldReduceMotion = useReducedMotion();
   const resultQuery = useAnalysisResult(analysisId);
 
@@ -63,52 +67,25 @@ export function ResultScreen({ analysisId, caseHref }: ResultScreenProps) {
     caseHref ?? `/doctor/cases/${encodeURIComponent(result.caseId)}`;
 
   return (
-    <motion.main
+    <>
+    {showSteps ? (
+      <CaseStepNavigation caseId={result.caseId} activeStep="result" />
+    ) : null}
+    <motion.div
       className="space-y-6"
       initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: shouldReduceMotion ? 0 : 0.28 }}
     >
-      <ResultHeader result={result} caseHref={resolvedCaseHref} />
+      <ResultHeader result={result} />
       <PredictionResultCard result={result} />
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)]">
-        <div className="space-y-6">
-          <MultimodalOverview model={result.model} />
-          {result.explanationSummary ? (
-            <section
-              className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6"
-              aria-labelledby="explanation-summary-title"
-            >
-              <h2
-                id="explanation-summary-title"
-                className="text-lg font-semibold text-foreground"
-              >
-                Interpretation context
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                {result.explanationSummary}
-              </p>
-            </section>
-          ) : null}
-          <ModelInformationCard model={result.model} />
-        </div>
-
-        <div className="space-y-6">
-          <AnalysisInformation
-            analysis={result.analysis}
-            analysisId={result.analysisId}
-          />
-        </div>
-      </div>
-
-      <ResultDisclaimer />
       <ResultActions
         analysisId={result.analysisId}
-        caseReference={result.caseReference}
         caseHref={resolvedCaseHref}
         reportAvailable={result.reportAvailable}
       />
-    </motion.main>
+      <ResultTechnicalDetails result={result} />
+    </motion.div>
+    </>
   );
 }

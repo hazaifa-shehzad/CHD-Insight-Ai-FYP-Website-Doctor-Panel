@@ -4,7 +4,7 @@ import type {
   DashboardTimeRange,
 } from "@/features/doctor/dashboard/types/dashboard.types";
 
-export const DASHBOARD_API_ENDPOINT = "/api/v1/doctor/dashboard";
+export const DASHBOARD_API_ENDPOINT = `${process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1"}/doctor/dashboard`;
 
 export const DASHBOARD_QUERY_KEY = "doctor-dashboard";
 
@@ -24,54 +24,13 @@ export const DASHBOARD_TIME_RANGE_OPTIONS: ReadonlyArray<{
   { value: "1y", label: "Last 12 months" },
 ];
 
-export const DASHBOARD_RANGE_CONFIG: Record<
-  DashboardTimeRange,
-  {
-    points: number;
-    intervalDays: number;
-    volumeMultiplier: number;
-    comparisonLabel: string;
-  }
-> = {
-  "7d": {
-    points: 7,
-    intervalDays: 1,
-    volumeMultiplier: 1,
-    comparisonLabel: "vs previous 7 days",
-  },
-  "30d": {
-    points: 10,
-    intervalDays: 3,
-    volumeMultiplier: 3.6,
-    comparisonLabel: "vs previous 30 days",
-  },
-  "90d": {
-    points: 12,
-    intervalDays: 7,
-    volumeMultiplier: 9.8,
-    comparisonLabel: "vs previous 90 days",
-  },
-  "1y": {
-    points: 12,
-    intervalDays: 30,
-    volumeMultiplier: 38,
-    comparisonLabel: "vs previous 12 months",
-  },
-};
-
 export const CHART_COLORS = {
-  total: "rgb(2, 128, 156)",
-  chd: "hsl(var(--destructive, 0 72% 51%))",
-  nonChd: "hsl(var(--chart-2, 204 56% 36%))",
-  pending: "hsl(var(--chart-4, 38 78% 52%))",
-  completed: "rgb(2, 128, 156)",
-  ready_for_analysis: "hsl(var(--chart-2, 204 56% 36%))",
-  processing: "hsl(var(--chart-3, 198 65% 45%))",
-  draft: "hsl(var(--chart-4, 38 78% 52%))",
-  failed: "hsl(var(--destructive, 0 72% 51%))",
-  archived: "hsl(var(--muted-foreground, 215 16% 47%))",
-  grid: "hsl(var(--border, 214 22% 88%))",
-  text: "hsl(var(--muted-foreground, 215 16% 47%))",
+  total: "var(--chart-other)",
+  chd: "var(--chart-chd)",
+  nonChd: "var(--chart-other)",
+  pending: "var(--chart-pending)",
+  grid: "var(--chart-grid)",
+  text: "var(--muted-foreground)",
 } as const;
 
 export const PREDICTION_LABELS: Record<CasePrediction, string> = {
@@ -88,5 +47,3 @@ export const CASE_STATUS_LABELS: Record<CaseStatus, string> = {
   failed: "Failed",
   archived: "Archived",
 };
-
-export const MOCK_REQUEST_DELAY_MS = 450;

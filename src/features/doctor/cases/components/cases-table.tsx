@@ -12,7 +12,6 @@ import {
   HiChevronLeft,
   HiChevronRight,
   HiChevronUp,
-  HiOutlineFolderOpen,
 } from "react-icons/hi2";
 
 import {
@@ -108,9 +107,6 @@ export function CasesTable({
   if (data.length === 0) {
     return (
       <section className="rounded-xl border border-dashed border-border bg-card px-5 py-14 text-center">
-        <span className="mx-auto inline-flex size-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-          <HiOutlineFolderOpen aria-hidden="true" className="size-6" />
-        </span>
         <h2 className="mt-4 text-lg font-semibold text-foreground">
           No cases found
         </h2>
@@ -140,7 +136,7 @@ export function CasesTable({
                   const active = sortBy === header.column.id;
                   return (
                     <th
-                      className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                      className="px-5 py-3.5 text-sm font-semibold text-muted-foreground"
                       key={header.id}
                       scope="col"
                     >
@@ -213,14 +209,14 @@ export function CasesTable({
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               <span
-                className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
+                className={`inline-flex rounded-md px-2 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
                   clinicalCase.status,
                 )}`}
               >
                 {getCaseStatusLabel(clinicalCase.status)}
               </span>
               <span
-                className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${getCasePriorityBadgeClasses(
+                className={`inline-flex rounded-md px-2 py-1 text-xs font-semibold capitalize ${getCasePriorityBadgeClasses(
                   clinicalCase.priority,
                 )}`}
               >

@@ -1,7 +1,7 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { FiAlertTriangle, FiX } from "react-icons/fi";
+import { FiX } from "react-icons/fi";
 import { useRevokeSession } from "@/features/doctor/profile/hooks/use-revoke-session";
 import type { ActiveSession } from "@/features/doctor/profile/types/profile.types";
 import { getSessionDescription } from "@/features/doctor/profile/utils/profile.utils";
@@ -21,7 +21,6 @@ export function RevokeSessionDialog({ session, open, onOpenChange }: RevokeSessi
         <Dialog.Overlay className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm data-[state=closed]:animate-out data-[state=open]:animate-in" />
         <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-card p-6 shadow-xl focus:outline-none">
           <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive"><FiAlertTriangle aria-hidden="true" /></div>
             <div className="min-w-0 flex-1">
               <Dialog.Title className="text-lg font-semibold text-card-foreground">Revoke this session?</Dialog.Title>
               <Dialog.Description className="mt-1 text-sm leading-6 text-muted-foreground">{session ? `${session.deviceName} · ${getSessionDescription(session)} will be signed out and must authenticate again.` : "The selected session will be signed out."}</Dialog.Description>

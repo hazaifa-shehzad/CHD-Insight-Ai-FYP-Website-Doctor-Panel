@@ -2,12 +2,12 @@ import { CLINICAL_FIELD_SCHEMA } from "@/features/clinical-data/constants/clinic
 import type { ClinicalSectionDefinition } from "@/features/clinical-data/types/clinical-field.types";
 
 const SECTION_META = [
-  ["maternal-information", "Maternal information", "Maternal characteristics used by the approved clinical input schema."],
-  ["pregnancy-history", "Pregnancy and gynecological history", "Pregnancy history and timing relevant to the examination."],
-  ["hemogram-results", "Hemogram results", "Available blood-count values from the source record."],
-  ["lifestyle-screening", "Lifestyle and screening", "Controlled lifestyle and screening values."],
-  ["risks-screening", "Risks and screening", "Controlled risk and screening values."],
-  ["medical-histories", "Medical histories", "Select controlled history categories; clinical notes are for review only."],
+  ["maternal-information", "Maternal information", "Basic details about the mother."],
+  ["pregnancy-history", "Pregnancy and gynecological history", "How far the pregnancy is, and any earlier pregnancies."],
+  ["hemogram-results", "Hemogram results", "Blood count values, if a test result is available."],
+  ["lifestyle-screening", "Lifestyle and screening", "Choose an answer where it is known."],
+  ["risks-screening", "Risks and screening", "Choose an answer where it is known."],
+  ["medical-histories", "Medical histories", "Choose all that apply."],
 ] as const;
 
 export const CLINICAL_SECTIONS: readonly ClinicalSectionDefinition[] = SECTION_META.map(([id, title, description]) => ({

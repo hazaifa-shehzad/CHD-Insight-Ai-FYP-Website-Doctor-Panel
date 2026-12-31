@@ -5,14 +5,12 @@ import type { FieldError, Resolver } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import {
   FiAlertCircle,
-  FiCheck,
   FiLoader,
-  FiMail,
-  FiSend,
-  FiUser,
 } from "react-icons/fi";
 import { toast } from "sonner";
 
+import { buttonStyles } from "@/components/ui/button-styles";
+import { contactApiEnabled } from "@/features/contact/api/contact.api";
 import { ContactSuccessState } from "@/features/contact/components/contact-success-state";
 import { CONTACT_FORM_DEFAULT_VALUES } from "@/features/contact/constants/contact.constants";
 import { useSubmitContact } from "@/features/contact/hooks/use-submit-contact";
@@ -24,7 +22,7 @@ import {
 } from "@/features/contact/types/contact.types";
 
 const fieldClassName =
-  "min-h-11 w-full border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-60";
+  "min-h-12 w-full rounded-lg border border-input bg-card px-3.5 py-2.5 text-base text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-ring/30 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-60";
 
 function buildFieldError(message: string, type: string): FieldError {
   return { message, type };
@@ -138,50 +136,44 @@ export function ContactForm() {
   }
 
   return (
-    <section className="border border-border bg-card p-5 shadow-sm sm:p-7" aria-labelledby="contact-form-title">
-      <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center bg-primary/10 text-primary">
-          <FiMail aria-hidden="true" />
-        </span>
-        <div>
-          <h2 id="contact-form-title" className="text-2xl font-semibold text-foreground">Send an enquiry</h2>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">Required fields are marked with an asterisk.</p>
-        </div>
-      </div>
+    <section aria-labelledby="contact-form-title">
+      <h2
+        id="contact-form-title"
+        className="text-3xl font-bold leading-tight tracking-[-0.03em] sm:text-4xl"
+      >
+        Send an enquiry
+      </h2>
+      <p className="mt-4 text-lg leading-8">
+        Required fields are marked with an asterisk.
+      </p>
 
       <form onSubmit={onSubmit} className="mt-7 space-y-5" noValidate>
         <div className="grid gap-5 sm:grid-cols-2">
           <FormField id="contact-name" label="Full name" required error={errors.name}>
-            <div className="relative">
-              <FiUser aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <input
-                id="contact-name"
-                type="text"
-                autoComplete="name"
-                className={`${fieldClassName} pl-10`}
-                aria-invalid={Boolean(errors.name)}
-                aria-describedby={errors.name ? "contact-name-error" : undefined}
-                disabled={mutation.isPending}
-                {...register("name")}
-              />
-            </div>
+            <input
+              id="contact-name"
+              type="text"
+              autoComplete="name"
+              className={fieldClassName}
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? "contact-name-error" : undefined}
+              disabled={mutation.isPending}
+              {...register("name")}
+            />
           </FormField>
 
           <FormField id="contact-email" label="Email address" required error={errors.email}>
-            <div className="relative">
-              <FiMail aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <input
-                id="contact-email"
-                type="email"
-                autoComplete="email"
-                inputMode="email"
-                className={`${fieldClassName} pl-10`}
-                aria-invalid={Boolean(errors.email)}
-                aria-describedby={errors.email ? "contact-email-error" : undefined}
-                disabled={mutation.isPending}
-                {...register("email")}
-              />
-            </div>
+            <input
+              id="contact-email"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              className={fieldClassName}
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? "contact-email-error" : undefined}
+              disabled={mutation.isPending}
+              {...register("email")}
+            />
           </FormField>
         </div>
 
@@ -255,14 +247,14 @@ export function ContactForm() {
             {...register("message")}
           />
           {!errors.message ? (
-            <p id="contact-message-help" className="mt-2 text-xs leading-5 text-muted-foreground">
+            <p id="contact-message-help" className="mt-2 text-sm leading-6 text-muted-foreground">
               Include relevant project context, but do not include confidential patient or medical record information.
             </p>
           ) : null}
         </FormField>
 
         <div>
-          <label className="flex cursor-pointer items-start gap-3 border border-border bg-muted/30 p-4">
+          <label className="flex cursor-pointer items-start gap-3 rounded-lg bg-muted p-4">
             <input
               type="checkbox"
               className="mt-1 size-4 accent-primary"
@@ -284,7 +276,7 @@ export function ContactForm() {
         </div>
 
         {mutation.isError ? (
-          <div className="flex items-start gap-2 border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive" role="alert">
+          <div className="flex items-start gap-2 rounded-lg bg-destructive/10 p-4 text-sm text-destructive" role="alert">
             <FiAlertCircle aria-hidden="true" className="mt-0.5 shrink-0" />
             <p>{mutation.error.message || "The enquiry could not be submitted. Please review the form and try again."}</p>
           </div>
@@ -292,26 +284,25 @@ export function ContactForm() {
 
         <button
           type="submit"
-          disabled={mutation.isPending}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          disabled={mutation.isPending || !contactApiEnabled}
+          className={`${buttonStyles.primary} w-full sm:w-auto`}
         >
           {mutation.isPending ? (
             <>
               <FiLoader aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
-              Submitting enquiry
+              Sending enquiry
             </>
           ) : (
-            <>
-              <FiSend aria-hidden="true" />
-              Submit enquiry
-            </>
+            "Send enquiry"
           )}
         </button>
 
-        <p className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
-          <FiCheck aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
-          The form uses a local typed submission workflow by default and can connect to the project API through the documented environment flag.
-        </p>
+        {contactApiEnabled ? null : (
+          <p className="text-sm leading-6 text-muted-foreground">
+            Messages cannot be sent from this page yet, because the contact
+            service is not connected.
+          </p>
+        )}
       </form>
     </section>
   );

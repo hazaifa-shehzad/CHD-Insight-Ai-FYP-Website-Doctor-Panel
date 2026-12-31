@@ -34,7 +34,7 @@ export function ReportHeader({ report, onBack }: ReportHeaderProps) {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getReportStatusClassName(report.status)}`}
+              className={`inline-flex rounded-md px-2 py-1 text-xs font-semibold ${getReportStatusClassName(report.status)}`}
             >
               {getReportStatusLabel(report.status)}
             </span>
@@ -48,18 +48,13 @@ export function ReportHeader({ report, onBack }: ReportHeaderProps) {
           <p className="mt-2 text-sm text-muted-foreground">
             <span className="mr-2">Case reference {report.caseReference}</span>
             <span
-              className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
+              className={`inline-flex rounded-md px-2 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
                 report.caseStatus,
               )}`}
             >
               {getCaseStatusLabel(report.caseStatus)}
             </span>
           </p>
-          {report.isDemonstration ? (
-            <p className="mt-2 text-sm font-medium text-amber-700 ">
-              Demonstration report
-            </p>
-          ) : null}
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           {report.status === "GENERATED" ? (

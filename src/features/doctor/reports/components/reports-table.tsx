@@ -71,9 +71,9 @@ export function ReportsTable({
       aria-label="Clinical reports"
       className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
     >
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[860px] border-collapse text-left text-sm">
-          <thead className="border-b border-border bg-muted/55 text-xs uppercase tracking-wide text-muted-foreground">
+          <thead className="border-b border-border bg-muted/55 text-sm text-muted-foreground">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (

@@ -129,7 +129,7 @@ export function createCaseTableColumns(
       header: "Priority",
       cell: ({ row }) => (
         <span
-          className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${getCasePriorityBadgeClasses(
+          className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-semibold capitalize ${getCasePriorityBadgeClasses(
             row.original.priority,
           )}`}
         >
@@ -142,7 +142,7 @@ export function createCaseTableColumns(
       header: "Status",
       cell: ({ row }) => (
         <span
-          className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
+          className={`inline-flex whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
             row.original.status,
           )}`}
         >

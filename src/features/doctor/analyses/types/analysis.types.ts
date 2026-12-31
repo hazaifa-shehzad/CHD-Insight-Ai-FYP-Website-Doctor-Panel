@@ -31,7 +31,6 @@ export interface Analysis {
   errorMessage?: string;
   version?: number;
   inputSnapshot?: AnalysisInputSnapshot;
-  demonstrationResult?: "CHD" | "NON_CHD";
 }
 
 export interface AnalysisInputSnapshot {

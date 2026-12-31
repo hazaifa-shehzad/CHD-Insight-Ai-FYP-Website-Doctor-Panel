@@ -4,14 +4,12 @@ import { ContactInformation } from "@/features/contact/components/contact-inform
 
 export function ContactScreen() {
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <main className="bg-background text-foreground">
       <ContactHero />
-      <section className="py-16 sm:py-20">
-        <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
-          <ContactInformation />
-          <ContactForm />
-        </div>
-      </section>
+      <div className="mx-auto grid w-full max-w-7xl gap-16 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:px-10 lg:py-[clamp(3rem,10svh,7rem)]">
+        <ContactInformation />
+        <ContactForm />
+      </div>
     </main>
   );
 }

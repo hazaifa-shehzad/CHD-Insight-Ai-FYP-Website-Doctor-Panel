@@ -22,8 +22,8 @@ export function FeedbackSuccessState({ feedback, onEdit }: FeedbackSuccessStateP
         <button type="button" onClick={onEdit} className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Edit feedback</button>
       </div>
       <dl className="mt-5 grid gap-3 border-t border-border/70 pt-5 sm:grid-cols-2">
-        <div><dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Review status</dt><dd className="mt-1 text-sm font-semibold text-foreground">{getFeedbackStatusLabel(feedback.status)}</dd></div>
-        <div><dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Last updated</dt><dd className="mt-1 text-sm font-semibold text-foreground">{formatFeedbackDate(feedback.updatedAt)}</dd></div>
+        <div><dt className="text-sm font-medium text-muted-foreground">Review status</dt><dd className="mt-1 text-sm font-semibold text-foreground">{getFeedbackStatusLabel(feedback.status)}</dd></div>
+        <div><dt className="text-sm font-medium text-muted-foreground">Last updated</dt><dd className="mt-1 text-sm font-semibold text-foreground">{formatFeedbackDate(feedback.updatedAt)}</dd></div>
       </dl>
     </motion.section>
   );

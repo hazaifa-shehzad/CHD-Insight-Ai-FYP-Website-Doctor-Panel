@@ -1,8 +1,6 @@
 import axios from "axios";
 import { z } from "zod";
 import type { AnalysisResult } from "@/features/results/types/result.types";
-import { analysesApi } from "@/features/analyses/api/analyses.api";
-import { casesApi } from "@/features/cases/api/cases.api";
 
 const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
@@ -38,6 +36,8 @@ const resultSchema = z.object({
   }),
   explanationSummary: z.string().optional(),
   reportAvailable: z.boolean(),
+  // A result marked as a demonstration must never be shown as a patient result.
+  isDemonstration: z.literal(false).optional(),
 });
 
 function unwrapApiData(payload: unknown): unknown {
@@ -49,56 +49,11 @@ function unwrapApiData(payload: unknown): unknown {
 }
 
 export const resultsApi = {
+  /** Fails unless the server returns a complete result. Nothing is filled in here. */
   async getResult(analysisId: string): Promise<AnalysisResult> {
-    try {
-      if (!process.env.NEXT_PUBLIC_API_BASE_URL) {
-        throw new axios.AxiosError("Mock result");
-      }
-      const response = await apiClient.get<unknown>(
-        `/analyses/${analysisId}/result`,
-      );
-      return resultSchema.parse(unwrapApiData(response.data));
-    } catch (error) {
-      if (!axios.isAxiosError(error) || error.response) throw error;
-      const now = new Date().toISOString();
-      const analysis = await analysesApi.getAnalysis(analysisId);
-      if (analysis.status !== "COMPLETED") {
-        throw new Error(
-          "A finalized result is only available for a completed analysis.",
-        );
-      }
-      const caseId = analysis.caseId;
-      const caseReference = (await casesApi.getCase(caseId)).caseReference;
-      return {
-        id: `result-${analysisId}`,
-        analysisId,
-        caseId,
-        caseReference,
-        prediction: analysis.demonstrationResult ?? "CHD",
-        model: {
-          name: "CHD Insight multimodal classifier",
-          version: "demonstration-model",
-          preprocessingVersion:
-            analysis.inputSnapshot?.clinicalPreprocessingVersion ??
-            "demonstration-clinical-preprocessing",
-          supportedClasses: ["CHD", "NON_CHD"],
-          evaluationNote: "Binary decision-support output only.",
-        },
-        analysis: {
-          requestedAt: analysis.startedAt ?? analysis.createdAt,
-          completedAt: analysis.completedAt ?? now,
-          durationMs:
-            new Date(analysis.completedAt ?? now).getTime() -
-            new Date(analysis.startedAt ?? analysis.createdAt).getTime(),
-          requestedBy: "Authenticated doctor",
-          inputSnapshotId:
-            analysis.inputSnapshot?.id ?? `snapshot-${analysisId}`,
-        },
-        explanationSummary:
-          "Review image attention and clinical feature contributions in the explainability view.",
-        reportAvailable: false,
-        isDemonstration: true,
-      };
-    }
+    const response = await apiClient.get<unknown>(
+      `/analyses/${encodeURIComponent(analysisId)}/result`,
+    );
+    return resultSchema.parse(unwrapApiData(response.data));
   },
 };

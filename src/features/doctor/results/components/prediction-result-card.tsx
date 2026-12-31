@@ -1,69 +1,60 @@
-"use client";
-
-import { motion, useReducedMotion } from "motion/react";
-import { FiHeart, FiShield } from "react-icons/fi";
+import { FiAlertCircle, FiCheckCircle } from "react-icons/fi";
 import {
   PREDICTION_DESCRIPTIONS,
   PREDICTION_LABELS,
 } from "@/features/results/constants/result.constants";
 import type { AnalysisResult } from "@/features/results/types/result.types";
+import { ResultDisclaimer } from "@/features/results/components/result-disclaimer";
 
 interface PredictionResultCardProps {
   result: AnalysisResult;
 }
 
+/** The answer, what it means, and its limits, together in one place. */
 export function PredictionResultCard({ result }: PredictionResultCardProps) {
-  const shouldReduceMotion = useReducedMotion();
   const isChd = result.prediction === "CHD";
+  const Icon = isChd ? FiAlertCircle : FiCheckCircle;
 
   return (
-    <motion.section
-      className={`relative overflow-hidden rounded-xl border p-6 shadow-sm sm:p-8 ${
-        isChd
-          ? "border-amber-500/25 bg-amber-500/5"
-          : "border-emerald-500/25 bg-emerald-500/5"
-      }`}
-      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: shouldReduceMotion ? 0 : 0.32 }}
+    <section
+      className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
       aria-labelledby="prediction-result-title"
     >
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+      <div className="p-6 sm:p-8">
         <div className="flex items-start gap-4">
           <span
-            className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${
+            className={`grid size-12 shrink-0 place-items-center rounded-full ${
               isChd
-                ? "bg-amber-500/10 text-amber-700 "
-                : "bg-emerald-500/10 text-emerald-700 "
+                ? "bg-red-50 text-destructive"
+                : "bg-emerald-50 text-emerald-800"
             }`}
           >
-            {isChd ? (
-              <FiHeart className="size-6" aria-hidden="true" />
-            ) : (
-              <FiShield className="size-6" aria-hidden="true" />
-            )}
+            <Icon className="size-6" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Model prediction
-            </p>
             <h2
               id="prediction-result-title"
-              className="mt-2 text-2xl font-semibold text-foreground sm:text-3xl"
+              className="text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-4xl"
             >
               {PREDICTION_LABELS[result.prediction]}
             </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+            <p className="mt-3 max-w-2xl text-[1.0625rem] leading-8 text-foreground">
               {PREDICTION_DESCRIPTIONS[result.prediction]}
             </p>
             {result.confidence !== undefined ? (
-              <p className="mt-3 text-sm font-semibold text-foreground">
+              <p className="mt-3 text-lg font-semibold text-foreground">
                 Confidence {(result.confidence * 100).toFixed(1)}%
+              </p>
+            ) : null}
+            {result.explanationSummary ? (
+              <p className="mt-3 max-w-2xl leading-7 text-muted-foreground">
+                {result.explanationSummary}
               </p>
             ) : null}
           </div>
         </div>
       </div>
-    </motion.section>
+      <ResultDisclaimer />
+    </section>
   );
 }

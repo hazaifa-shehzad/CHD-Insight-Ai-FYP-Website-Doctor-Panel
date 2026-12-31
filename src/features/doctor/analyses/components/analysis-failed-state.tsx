@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FiAlertCircle, FiRefreshCw } from "react-icons/fi";
+import { FiRefreshCw } from "react-icons/fi";
 import { RetryAnalysisDialog } from "@/features/analyses/components/retry-analysis-dialog";
 import { useRetryAnalysis } from "@/features/analyses/hooks/use-retry-analysis";
 import type { Analysis } from "@/features/analyses/types/analysis.types";
@@ -25,13 +25,7 @@ export function AnalysisFailedState({ analysis }: AnalysisFailedStateProps) {
     >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
-            <FiAlertCircle className="size-5" aria-hidden="true" />
-          </span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.15em] text-destructive">
-              Processing stopped
-            </p>
             <h2 id="analysis-failed-title" className="mt-1 text-xl font-semibold text-foreground">
               The analysis could not be completed
             </h2>

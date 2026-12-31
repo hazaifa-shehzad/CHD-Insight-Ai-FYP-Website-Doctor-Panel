@@ -18,7 +18,7 @@ export function SaveClinicalDraftButton({
       type="button"
       onClick={onSave}
       disabled={disabled || isSaving}
-      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground shadow-sm transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60"
+      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 text-[0.9375rem] font-semibold text-foreground shadow-sm transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60"
     >
       {isSaving ? (
         <LuLoaderCircle

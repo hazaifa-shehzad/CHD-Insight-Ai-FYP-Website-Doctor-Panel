@@ -11,7 +11,7 @@ export const PREDICTION_LABELS: Record<PredictionLabel, string> = {
 };
 
 export const PREDICTION_DESCRIPTIONS: Record<PredictionLabel, string> = {
-  CHD: "The model identified a pattern associated with congenital heart disease in the submitted multimodal inputs.",
+  CHD: "The model identified a pattern associated with congenital heart disease in the images and clinical data of this case.",
   NON_CHD:
     "The model did not identify a congenital heart disease pattern above its configured decision threshold.",
 };

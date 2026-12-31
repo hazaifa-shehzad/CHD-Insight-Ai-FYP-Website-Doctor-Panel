@@ -30,6 +30,9 @@ import type {
 import type { ClinicalSectionId } from "@/features/clinical-data/types/clinical-field.types";
 import { normalizeClinicalData } from "@/features/clinical-data/utils/clinical-form.utils";
 
+const sectionButtonClassName =
+  "inline-flex min-h-11 items-center gap-2 rounded-lg px-3 -mx-3 text-left text-[0.9375rem] font-semibold text-primary-strong transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";
+
 interface ClinicalDataFormProps {
   caseId: string;
   initialValues?: ClinicalDataDraftValues;
@@ -54,10 +57,10 @@ export function ClinicalDataForm({
   const form = useForm<ClinicalDataValues>({
     resolver: zodResolver(clinicalDataSchema),
     defaultValues: initialValues,
-    mode: "onBlur",
+    mode: "onTouched",
     reValidateMode: "onChange",
   });
-  const { progress, sectionProgress, missingFieldLabels } =
+  const { progress, sectionStatus, missingFieldLabels } =
     useClinicalFormProgress(form.control);
   const saveMutation = useSaveClinicalData(caseId, {
     onSuccess: (mode) => {
@@ -81,9 +84,12 @@ export function ClinicalDataForm({
   const navigateToSection = (sectionId: ClinicalSectionId) => {
     setActiveSection(sectionId);
     window.requestAnimationFrame(() => {
-      document
-        .getElementById("clinical-entry-panel")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      // only move the page when the top of the new section is out of sight
+      const panel = document.getElementById("clinical-entry-panel");
+      const top = panel?.getBoundingClientRect().top ?? 0;
+      if (top < 80 || top > window.innerHeight * 0.6) {
+        panel?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     });
   };
 
@@ -143,7 +149,7 @@ export function ClinicalDataForm({
       if (firstInvalidField) {
         focusField(firstInvalidField);
       }
-      toast.error("Complete the required clinical fields before continuing.");
+      toast.error("Correct the highlighted fields before continuing.");
     },
   );
 
@@ -184,62 +190,80 @@ export function ClinicalDataForm({
         </div>
       ) : null}
 
-      <ClinicalDataSummary
-        progress={progress}
-        missingCount={missingFieldLabels.length}
-        lastSavedAt={lastSavedAt}
-        isDirty={form.formState.isDirty}
-        readOnly={readOnly}
-      />
+      <div className="grid gap-5 xl:grid-cols-[17rem_minmax(0,1fr)]">
+        <aside
+          aria-label="Clinical form progress"
+          className="space-y-5 self-start rounded-xl border border-border bg-card p-5 shadow-sm xl:sticky xl:top-28"
+        >
+          <ClinicalDataSummary
+            progress={progress}
+            missingCount={missingFieldLabels.length}
+            hasValues={Object.values(sectionStatus).some(
+              ({ filled }) => filled > 0,
+            )}
+            lastSavedAt={lastSavedAt}
+            isDirty={form.formState.isDirty}
+            readOnly={readOnly}
+          />
+          <ClinicalFormNavigation
+            activeSection={activeSection}
+            sectionStatus={sectionStatus}
+            onSectionChange={navigateToSection}
+          />
+        </aside>
 
-      <ClinicalFormNavigation
-        activeSection={activeSection}
-        sectionProgress={sectionProgress}
-        onSectionChange={navigateToSection}
-      />
-
-      <div id="clinical-entry-panel" className="mx-auto max-w-5xl scroll-mt-24 space-y-4">
-        {showValidationSummary && !readOnly ? (
-          <MissingFieldsAlert missingFieldLabels={missingFieldLabels} />
-        ) : null}
-
-        <fieldset disabled={readOnly} className="min-w-0">
-          {activeSectionDefinition ? <ClinicalSchemaSection section={activeSectionDefinition} form={form} /> : null}
-        </fieldset>
-
-        <div className="flex items-center justify-between gap-3">
-          {previousSection ? (
-            <button
-              type="button"
-              onClick={() => navigateToSection(previousSection.id)}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-            >
-              <LuArrowLeft className="size-4" aria-hidden="true" />
-              Previous
-            </button>
-          ) : (
-            <span />
-          )}
-          {nextSection ? (
-            <button
-              type="button"
-              onClick={() => navigateToSection(nextSection.id)}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-            >
-              Next section
-              <LuArrowRight className="size-4" aria-hidden="true" />
-            </button>
+        <div
+          id="clinical-entry-panel"
+          className="flex min-w-0 scroll-mt-28 flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-7"
+        >
+          {showValidationSummary && !readOnly ? (
+            <MissingFieldsAlert missingFieldLabels={missingFieldLabels} />
           ) : null}
+
+          <fieldset disabled={readOnly} className="min-w-0">
+            {activeSectionDefinition ? (
+              <ClinicalSchemaSection
+                key={activeSectionDefinition.id}
+                section={activeSectionDefinition}
+                form={form}
+              />
+            ) : null}
+          </fieldset>
+
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+            {previousSection ? (
+              <button
+                type="button"
+                onClick={() => navigateToSection(previousSection.id)}
+                className={sectionButtonClassName}
+              >
+                <LuArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                {previousSection.title}
+              </button>
+            ) : (
+              <span />
+            )}
+            {nextSection ? (
+              <button
+                type="button"
+                onClick={() => navigateToSection(nextSection.id)}
+                className={`${sectionButtonClassName} ml-auto`}
+              >
+                Next: {nextSection.title}
+                <LuArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
 
       {!readOnly ? (
-        <div className="sticky bottom-3 z-10 flex flex-col gap-3 rounded-xl border border-border bg-background/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs leading-5 text-muted-foreground">
-            Save an incomplete draft at any time. Continue validates every
-            required model input.
+        <div className="sticky bottom-3 z-10 flex flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-lg sm:flex-row sm:items-center sm:justify-between">
+          <p className="hidden px-2 text-sm leading-6 text-muted-foreground sm:block">
+            You can save a draft at any time. All required fields are needed to
+            continue to uploads.
           </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="grid shrink-0 grid-cols-[auto_1fr] gap-2 sm:flex">
             <SaveClinicalDraftButton
               isSaving={
                 saveMutation.isPending &&
@@ -251,7 +275,7 @@ export function ClinicalDataForm({
             <button
               type="submit"
               disabled={saveMutation.isPending}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-[0.9375rem] font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saveMutation.isPending &&
               saveMutation.variables?.mode === "complete" ? (

@@ -1,158 +1,77 @@
-"use client";
-
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import {
-  HiOutlineChartBarSquare,
-  HiOutlineLockClosed,
-  HiOutlineShieldCheck,
-} from "react-icons/hi2";
+
+import { HeartCanvas } from "@/features/heart/components/heart-canvas";
+import { HeartCredits } from "@/features/heart/components/heart-credits";
 
 interface AuthShellProps {
-  eyebrow?: string;
   title: string;
   description: string;
   children: ReactNode;
   footer?: ReactNode;
 }
 
-const clinicalHighlights = [
-  {
-    icon: HiOutlineShieldCheck,
-    title: "Secure clinical access",
-    description:
-      "Protected authentication designed for sensitive healthcare workflows.",
-  },
-  {
-    icon: HiOutlineChartBarSquare,
-    title: "Decision-ready insights",
-    description:
-      "Access structured findings and clinical intelligence in one workspace.",
-  },
-  {
-    icon: HiOutlineLockClosed,
-    title: "Privacy by design",
-    description:
-      "Session controls and secure account recovery support responsible use.",
-  },
-] as const;
+function Logo({ light = false }: { light?: boolean }) {
+  return (
+    <Link href="/" aria-label="CHD Insight AI home" className="inline-block">
+      <Image
+        src={light ? "/brand/logo-light.webp" : "/brand/logo.webp"}
+        alt="CHD Insight AI"
+        width={720}
+        height={267}
+        priority
+        className="h-16 w-auto"
+      />
+    </Link>
+  );
+}
 
 export function AuthShell({
-  eyebrow = "Clinical Intelligence Platform",
   title,
   description,
   children,
   footer,
 }: AuthShellProps) {
-  const reduceMotion = useReducedMotion();
-  const initialState = reduceMotion ? false : { opacity: 0, y: 16 };
-
   return (
-    <main className="min-h-svh bg-background text-foreground">
-      <div className="grid min-h-svh lg:grid-cols-[minmax(0,1.05fr)_minmax(420px,0.95fr)]">
-        <section className="relative hidden overflow-hidden border-r border-border bg-muted/30 p-10 lg:flex lg:flex-col lg:justify-between xl:p-14">
-          <div className="absolute inset-x-0 top-0 h-px bg-primary/40" />
+    <main className="grid min-h-svh bg-background text-foreground lg:grid-cols-[minmax(0,7fr)_minmax(26rem,5fr)]">
+      <section
+        aria-label="About the platform"
+        className="room beat-paper relative hidden flex-col p-10 lg:flex short:px-8 short:py-5"
+      >
+        <Logo light />
+        <HeartCanvas
+          heart="normal"
+          mode="flow"
+          labels={false}
+          controls={false}
+          className="my-6 short:my-3 min-h-0 flex-1"
+        />
+        <p className="max-w-xl text-2xl font-semibold leading-snug tracking-[-0.02em]">
+          Clearer evidence for congenital heart care, in one focused workspace.
+        </p>
+        <HeartCredits className="mt-3 max-w-2xl text-xs leading-5 text-muted-foreground" />
+      </section>
 
-          <motion.div
-            initial={initialState}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: "easeOut" }}
-            className="relative z-10"
-          >
-            <div className="flex h-20 w-48 items-center overflow-hidden">
-              <Image
-                src="/logo.png"
-                alt="CHD Insight AI"
-                width={192}
-                height={128}
-                className="h-auto w-48 max-w-none"
-              />
-            </div>
-
-            <div className="mt-20 max-w-xl">
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-                Premium Clinical Intelligence
-              </p>
-              <h2 className="mt-4 text-4xl font-semibold leading-tight tracking-tight xl:text-5xl">
-                Clearer evidence for more confident congenital heart care.
-              </h2>
-              <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">
-                A focused clinical workspace for reviewing multimodal findings,
-                understanding model-supported evidence, and supporting timely
-                decisions.
-              </p>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={initialState}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: reduceMotion ? 0 : 0.08 }}
-            className="relative z-10 mt-14 grid gap-4"
-          >
-            {clinicalHighlights.map((highlight) => {
-              const Icon = highlight.icon;
-
-              return (
-                <div
-                  key={highlight.title}
-                  className="flex gap-4 border-t border-border py-4 first:border-t-0"
-                >
-                  <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center bg-background text-primary shadow-sm ring-1 ring-border">
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold">{highlight.title}</p>
-                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                      {highlight.description}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </motion.div>
-        </section>
-
-        <section className="flex min-w-0 items-center justify-center px-4 py-8 sm:px-8 lg:px-12">
-          <motion.div
-            initial={initialState}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
-            className="w-full max-w-md"
-          >
-            <div className="mb-10 flex h-16 w-40 items-center overflow-hidden lg:hidden">
-              <Image
-                src="/logo.png"
-                alt="CHD Insight AI"
-                width={160}
-                height={107}
-                className="h-auto w-40 max-w-none"
-              />
-            </div>
-
-            <header>
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">
-                {eyebrow}
-              </p>
-              <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-                {title}
-              </h1>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">
-                {description}
-              </p>
-            </header>
-
-            <div className="mt-8">{children}</div>
-
-            {footer ? (
-              <footer className="mt-8 border-t border-border pt-5 text-sm leading-6 text-muted-foreground">
-                {footer}
-              </footer>
-            ) : null}
-          </motion.div>
-        </section>
-      </div>
+      <section className="flex min-w-0 flex-col justify-center px-4 py-10 sm:px-8 lg:px-12 short:py-4">
+        <div className="mx-auto w-full max-w-md">
+          <div className="mb-10 lg:hidden">
+            <Logo />
+          </div>
+          <header>
+            <h1 className="text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl short:text-3xl">
+              {title}
+            </h1>
+            <p className="mt-4 leading-7 short:mt-2 short:leading-6">{description}</p>
+          </header>
+          <div className="mt-8 short:mt-4">{children}</div>
+          {footer ? (
+            <footer className="mt-8 text-sm leading-6 short:mt-4 text-muted-foreground">
+              {footer}
+            </footer>
+          ) : null}
+        </div>
+      </section>
     </main>
   );
 }

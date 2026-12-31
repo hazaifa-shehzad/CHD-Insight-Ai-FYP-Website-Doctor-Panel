@@ -37,7 +37,7 @@ export const getReportColumns = ({
           </Link>
           <span>· v{row.original.reportVersion}</span>
           <span
-            className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${getCaseStatusBadgeClasses(
+            className={`inline-flex rounded-md px-1.5 py-0.5 text-xs font-semibold ${getCaseStatusBadgeClasses(
               row.original.caseStatus,
             )}`}
           >
@@ -66,7 +66,7 @@ export const getReportColumns = ({
     header: "Report status",
     cell: ({ row }) => (
       <span
-        className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getReportStatusClassName(
+        className={`inline-flex rounded-md px-2 py-1 text-xs font-semibold ${getReportStatusClassName(
           row.original.status,
         )}`}
       >

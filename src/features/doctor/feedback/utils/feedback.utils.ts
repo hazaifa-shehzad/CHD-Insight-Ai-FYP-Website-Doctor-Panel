@@ -13,8 +13,9 @@ export const getFeedbackStatusLabel = (status: FeedbackStatus): string => {
   return labels[status];
 };
 
-export const getFeedbackDefaultValues = (feedback: FeedbackRecord | null): FeedbackFormValues => ({
-  status: feedback?.status ?? "needs_review",
+export const getFeedbackDefaultValues = (feedback: FeedbackRecord | null): Partial<FeedbackFormValues> => ({
+  // Nothing is chosen for the doctor, so an opinion is never saved by accident.
+  status: feedback?.status,
   clinicalLabel: feedback?.clinicalLabel ?? "",
   comments: feedback?.comments ?? "",
 });

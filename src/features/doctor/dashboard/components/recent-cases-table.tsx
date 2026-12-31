@@ -28,6 +28,7 @@ import type {
 import {
   formatCaseStatusLabel,
   formatConfidence,
+  formatPregnancyWeek,
   formatDateTime,
   formatPredictionLabel,
 } from "@/features/doctor/dashboard/utils/dashboard.utils";
@@ -41,26 +42,27 @@ interface RecentCasesTableProps {
 const columnHelper = createColumnHelper<RecentCase>();
 
 const predictionClasses: Record<CasePrediction, string> = {
-  chd: "border-destructive/25 bg-destructive/10 text-destructive",
-  "non-chd": "border-primary/25 bg-primary/10 text-primary",
-  pending:
-    "border-amber-500/30 bg-amber-500/10 text-amber-800 ",
+  chd: "bg-primary",
+  "non-chd": "bg-[var(--chart-other)]",
+  pending: "ring-2 ring-inset ring-[var(--chart-other)]",
 };
 
 const statusClasses: Record<CaseStatus, string> = {
-  completed: "bg-emerald-500",
-  ready_for_analysis: "bg-blue-500",
-  processing: "bg-sky-500",
-  draft: "bg-amber-500",
-  failed: "bg-destructive",
-  archived: "bg-slate-500",
+  completed: "text-foreground",
+  ready_for_analysis: "text-primary-strong",
+  processing: "text-primary-strong",
+  draft: "text-muted-foreground",
+  failed: "text-destructive",
+  archived: "text-muted-foreground",
 };
 
 function PredictionBadge({ prediction }: { prediction: CasePrediction }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${predictionClasses[prediction]}`}
-    >
+    <span className="inline-flex items-center gap-2 text-sm font-semibold text-card-foreground">
+      <span
+        aria-hidden="true"
+        className={`size-2.5 rounded-full ${predictionClasses[prediction]}`}
+      />
       {formatPredictionLabel(prediction)}
     </span>
   );
@@ -68,11 +70,7 @@ function PredictionBadge({ prediction }: { prediction: CasePrediction }) {
 
 function StatusLabel({ status }: { status: CaseStatus }) {
   return (
-    <span className="inline-flex items-center gap-2 text-sm text-card-foreground">
-      <span
-        aria-hidden="true"
-        className={`size-2 rounded-full ${statusClasses[status]}`}
-      />
+    <span className={`text-sm ${statusClasses[status]}`}>
       {formatCaseStatusLabel(status)}
     </span>
   );
@@ -117,7 +115,7 @@ export function RecentCasesTable({
       }),
       columnHelper.accessor("gestationalAgeWeeks", {
         header: "Gestational age",
-        cell: ({ getValue }) => `${getValue()} weeks`,
+        cell: ({ getValue }) => formatPregnancyWeek(getValue()),
       }),
       columnHelper.accessor("prediction", {
         header: "Prediction",
@@ -125,9 +123,9 @@ export function RecentCasesTable({
       }),
       columnHelper.accessor("confidence", {
         header: "Confidence",
-        cell: ({ getValue }) => (
+        cell: ({ row }) => (
           <span className="font-medium text-card-foreground">
-            {formatConfidence(getValue())}
+            {formatConfidence(row.original)}
           </span>
         ),
       }),
@@ -190,14 +188,14 @@ export function RecentCasesTable({
 
   return (
     <section
-      className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+      className="overflow-hidden rounded-xl border border-border bg-card"
       aria-labelledby="recent-cases-heading"
     >
-      <div className="flex flex-col gap-4 border-b border-border p-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h2
             id="recent-cases-heading"
-            className="text-base font-semibold text-card-foreground"
+            className="text-lg font-semibold text-card-foreground"
           >
             Recent cases
           </h2>
@@ -230,8 +228,8 @@ export function RecentCasesTable({
             >
               <option value="submittedAt:desc">Newest first</option>
               <option value="submittedAt:asc">Oldest first</option>
-              <option value="caseReference:asc">Case reference A–Z</option>
-              <option value="caseReference:desc">Case reference Z–A</option>
+              <option value="caseReference:asc">Case reference A to Z</option>
+              <option value="caseReference:desc">Case reference Z to A</option>
             </select>
             <FiChevronDown
               aria-hidden="true"
@@ -259,11 +257,11 @@ export function RecentCasesTable({
         <>
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[920px] border-collapse text-left text-sm">
-              <thead className="bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
+              <thead className="border-y border-border text-sm text-muted-foreground">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr key={headerGroup.id}>
                     {headerGroup.headers.map((header) => (
-                      <th key={header.id} className="px-5 py-3 font-semibold">
+                      <th key={header.id} className="px-5 py-3 font-medium">
                         {header.isPlaceholder ? null : header.column.getCanSort() ? (
                           <button
                             type="button"
@@ -297,7 +295,7 @@ export function RecentCasesTable({
                     {row.getVisibleCells().map((cell) => (
                       <td
                         key={cell.id}
-                        className="whitespace-nowrap px-5 py-4 text-muted-foreground"
+                        className="whitespace-nowrap px-5 py-3 tabular-nums text-card-foreground"
                       >
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </td>
@@ -320,7 +318,7 @@ export function RecentCasesTable({
                         {item.caseReference}
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {item.gestationalAgeWeeks} weeks gestation
+                        Gestational age: {formatPregnancyWeek(item.gestationalAgeWeeks)}
                       </p>
                     </div>
                     <button
@@ -340,7 +338,7 @@ export function RecentCasesTable({
                     <div>
                       <dt className="text-muted-foreground">Confidence</dt>
                       <dd className="mt-1 font-semibold text-card-foreground">
-                        {formatConfidence(item.confidence)}
+                        {formatConfidence(item)}
                       </dd>
                     </div>
                     <div>

@@ -6,7 +6,6 @@ import { useForm } from "react-hook-form";
 import { HiOutlineArrowPath, HiOutlineArrowRight } from "react-icons/hi2";
 
 import {
-  AUTH_DEMO_CREDENTIALS,
   AUTH_ROUTES,
   AUTH_STYLES,
 } from "@/auth/constants/auth.constants";
@@ -31,8 +30,8 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: AUTH_DEMO_CREDENTIALS.email,
-      password: AUTH_DEMO_CREDENTIALS.password,
+      email: "",
+      password: "",
       rememberMe: false,
     },
   });
@@ -47,23 +46,11 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
 
   return (
     <form
-      action="/api/v1/auth/login"
-      className="space-y-5"
+      className="space-y-5 short:space-y-3"
       method="post"
       onSubmit={onSubmit}
       noValidate
     >
-      <div className="rounded-lg border border-primary/25 bg-primary/10 px-4 py-3 text-sm leading-6 text-foreground">
-        <p className="font-semibold text-primary">Local demo access</p>
-        <p>
-          Use any valid email with the default password{" "}
-          <code className="rounded bg-background px-1.5 py-0.5 font-mono text-xs">
-            {AUTH_DEMO_CREDENTIALS.password}
-          </code>
-          .
-        </p>
-      </div>
-
       {requestError ? (
         <div className={AUTH_STYLES.error} role="alert" aria-live="polite">
           {requestError}

@@ -1,17 +1,16 @@
+import { formatClinicalValue } from "@/features/clinical-data/utils/clinical-display.utils";
+import type { ClinicalDataDraftValues } from "@/features/clinical-data/types/clinical-data.types";
 import type {
-  Report,
-  ReportDateRange,
-  ReportFilters,
-  ReportListItem,
   ReportStatus,
 } from "../types/report.types";
 
-export const formatReportDate = (isoDate: string): string =>
-  new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
-  }).format(new Date(isoDate));
+export const formatReportDate = (isoDate: string | null): string =>
+  isoDate
+    ? new Intl.DateTimeFormat("en", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date(isoDate))
+    : "Not generated yet";
 
 export const formatReportStudyDate = (date: string): string =>
   new Intl.DateTimeFormat("en", {
@@ -41,88 +40,55 @@ export const getReportStatusClassName = (status: ReportStatus): string => {
   return classes[status];
 };
 
-const getDateRangeStart = (dateRange: ReportDateRange): number | null => {
-  if (dateRange === "all") {
-    return null;
-  }
+/** The clinical values shown in a report. */
+export function getClinicalSummaryItems(
+  values: ClinicalDataDraftValues,
+): Array<[string, string]> {
+  return [
+    [
+      "Maternal age",
+      values.ageYears === undefined
+        ? "Not recorded"
+        : `${values.ageYears} years`,
+    ],
+    [
+      "Gestational age",
+      values.gestationalAgeWeeks === undefined
+        ? "Not recorded"
+        : `${values.gestationalAgeWeeks} weeks`,
+    ],
+    [
+      "Pregnancy history",
+      values.pregnancies === undefined
+        ? "Not recorded"
+        : `${values.pregnancies} pregnancies; ${values.vaginalBirths ?? 0} vaginal births; ${values.cesareanSections ?? 0} cesarean sections`,
+    ],
+    ["Lifestyle", `Tobacco: ${formatClinicalValue(values.tobaccoUse)}; alcohol: ${formatClinicalValue(values.alcoholUse)}; activity: ${formatClinicalValue(values.physicalActivity)}`],
+    [
+      "Risk factors",
+      [
+        values.chromosomalAbnormality,
+        values.thromboembolicRisk,
+        values.psychosocialRisk,
+      ].every((value) => value === undefined)
+        ? "Not recorded"
+        : `Chromosomal abnormality: ${formatClinicalValue(values.chromosomalAbnormality)}; thromboembolic risk: ${formatClinicalValue(values.thromboembolicRisk)}; psychosocial risk: ${formatClinicalValue(values.psychosocialRisk)}`,
+    ],
+    [
+      "Hereditary history",
+      values.hereditaryHistory === undefined
+        ? "Not recorded"
+        : formatClinicalValue(values.hereditaryHistory),
+    ],
+  ];
+}
 
-  const days = Number.parseInt(dateRange, 10);
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  return date.getTime();
-};
-
-export const filterAndSortReports = (
-  reports: Report[],
-  filters: ReportFilters,
-): ReportListItem[] => {
-  const query = filters.search.trim().toLowerCase();
-  const startTime = getDateRangeStart(filters.dateRange);
-
-  const filtered = reports.filter((report) => {
-    const matchesSearch =
-      query.length === 0 ||
-      report.reportId.toLowerCase().includes(query) ||
-      report.caseId.toLowerCase().includes(query) ||
-      report.caseReference.toLowerCase().includes(query);
-    const matchesStatus =
-      filters.status === "all" || report.status === filters.status;
-    const matchesDate =
-      startTime === null || new Date(report.generatedAt).getTime() >= startTime;
-    const matchesResult =
-      filters.result === "all" || report.result === filters.result;
-    const matchesModel =
-      filters.modelVersion === "all" ||
-      report.modelVersion === filters.modelVersion;
-
-    return (
-      matchesSearch &&
-      matchesStatus &&
-      matchesDate &&
-      matchesResult &&
-      matchesModel
-    );
-  });
-
-  return filtered
-    .sort((first, second) => {
-      if (filters.sort === "case-asc") {
-        return first.caseId.localeCompare(second.caseId);
-      }
-
-      const firstTime = new Date(first.generatedAt).getTime();
-      const secondTime = new Date(second.generatedAt).getTime();
-      return filters.sort === "oldest"
-        ? firstTime - secondTime
-        : secondTime - firstTime;
-    })
-    .map((report) => ({
-      id: report.id,
-      reportId: report.reportId,
-      caseId: report.caseId,
-      caseReference: report.caseReference,
-      caseStatus: report.caseStatus,
-      analysisId: report.analysisId,
-      status: report.status,
-      result: report.result,
-      generatedAt: report.generatedAt,
-      generatedBy: report.generatedBy,
-      modelVersion: report.modelVersion,
-      reportVersion: report.reportVersion,
-      analysisVersion: report.analysisVersion,
-      isDemonstration: report.isDemonstration,
-    }));
-};
-
-export const cloneReport = (report: Report): Report => ({
-  ...report,
-  caseSummary: { ...report.caseSummary },
-  clinicalSummary: {
-    ...report.clinicalSummary,
-    values: { ...report.clinicalSummary.values },
-    imageIds: [...report.clinicalSummary.imageIds],
-  },
-  predictionSummary: { ...report.predictionSummary },
-  explainabilitySummary: { ...report.explainabilitySummary },
-  modelInformation: { ...report.modelInformation },
-});
+export function getClinicalNotes(values: ClinicalDataDraftValues): string[] {
+  return [
+    values.pathologicalHistory,
+    values.pharmacologicalHistory,
+    values.clinicalNotes,
+  ].flatMap((value) => Array.isArray(value) ? value : value ? [value] : []).filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
+    .filter((value) => value !== "none_recorded")
+    .map((value) => formatClinicalValue(value));
+}

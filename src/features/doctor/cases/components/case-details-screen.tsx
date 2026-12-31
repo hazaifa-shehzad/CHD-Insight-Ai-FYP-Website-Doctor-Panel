@@ -12,9 +12,10 @@ import {
 } from "react-icons/hi2";
 import { toast } from "sonner";
 
+import { buttonStyles } from "@/components/ui/button-styles";
+import { useUltrasoundImages } from "@/features/ultrasound-images/hooks/use-ultrasound-images";
 import { CaseDetailsSkeleton } from "@/features/cases/components/case-details-skeleton";
 import { CaseStatusTimeline } from "@/features/cases/components/case-status-timeline";
-import { CaseSummaryCard } from "@/features/cases/components/case-summary-card";
 import { EditCaseForm } from "@/features/cases/components/edit-case-form";
 import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
 import { useCase } from "@/features/cases/hooks/use-case";
@@ -53,6 +54,7 @@ export function CaseDetailsScreen({
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const caseQuery = useCase(caseId);
+  const imagesQuery = useUltrasoundImages(caseId);
   const updateMutation = useUpdateCase();
   const restoreMutation = useRestoreCase();
   const revisionMutation = useCreateCaseRevision();
@@ -141,6 +143,28 @@ export function CaseDetailsScreen({
   const canEdit = permissions.canEditCaseInformation;
   const showEditForm = initialMode === "edit" && canEdit;
   const base = CASE_ROUTES.details(caseId);
+  const imageCount = imagesQuery.data?.data.length || clinicalCase.imageCount;
+  const details: ReadonlyArray<[label: string, value: string]> = [
+    [
+      "Study date",
+      new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(
+        new Date(clinicalCase.studyDate),
+      ),
+    ],
+    [
+      "Priority",
+      clinicalCase.priority.charAt(0).toUpperCase() +
+        clinicalCase.priority.slice(1),
+    ],
+    ["Ultrasound images", imageCount > 0 ? `${imageCount} added` : "None yet"],
+    ["Referring clinician", clinicalCase.referringClinician],
+    ["Facility", clinicalCase.facility],
+    ["Created", formatDateTime(clinicalCase.createdAt)],
+    [
+      "Clinical notes",
+      clinicalCase.clinicalNotes?.trim() || "No clinical notes added.",
+    ],
+  ];
   const primaryAction =
     clinicalCase.status === "draft"
       ? {
@@ -161,7 +185,7 @@ export function CaseDetailsScreen({
               : null;
 
   return (
-    <main className="w-full space-y-6">
+    <div className="w-full space-y-6">
       <motion.header
         animate={{ opacity: 1, y: 0 }}
         className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
@@ -181,7 +205,7 @@ export function CaseDetailsScreen({
               {clinicalCase.caseReference}
             </h1>
             <span
-              className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
+              className={`inline-flex rounded-md px-2 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
                 clinicalCase.status,
               )}`}
             >
@@ -190,14 +214,13 @@ export function CaseDetailsScreen({
           </div>
           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
             <span>Last updated {formatDateTime(clinicalCase.updatedAt)}</span>
-            <span>Referring clinician: {clinicalCase.referringClinician}</span>
           </div>
         </div>
         {!showEditForm ? (
           <div className="flex flex-wrap gap-2">
             {primaryAction ? (
               <Link
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className={buttonStyles.primary}
                 href={primaryAction.href}
               >
                 {primaryAction.label}
@@ -207,7 +230,7 @@ export function CaseDetailsScreen({
             {clinicalCase.status === "archived" &&
             permissions.canRestoreCase ? (
               <button
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                className={buttonStyles.primary}
                 disabled={restoreMutation.isPending}
                 onClick={() => void handleRestore()}
                 type="button"
@@ -218,7 +241,7 @@ export function CaseDetailsScreen({
             ) : null}
             {permissions.canCreateRevision ? (
               <button
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted disabled:opacity-60"
+                className={buttonStyles.secondary}
                 disabled={revisionMutation.isPending}
                 onClick={() => void handleCreateRevision()}
                 type="button"
@@ -235,12 +258,12 @@ export function CaseDetailsScreen({
           </div>
         ) : null}
       </motion.header>
-      <div
-        className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
+      <p
+        className="text-[0.9375rem] leading-6 text-muted-foreground"
         role="status"
       >
         {permissions.message}
-      </div>
+      </p>
 
       {showEditForm ? (
         <EditCaseForm
@@ -256,49 +279,37 @@ export function CaseDetailsScreen({
           initial={prefersReducedMotion ? false : { opacity: 0 }}
           transition={{ duration: 0.3 }}
         >
-          <CaseSummaryCard clinicalCase={clinicalCase} showIdentity={false} />
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(340px,0.65fr)]">
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
             <section
-              aria-labelledby="clinical-information-heading"
-              className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6"
+              aria-labelledby="case-details-heading"
+              className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-7"
             >
               <h2
-                className="text-lg font-semibold text-foreground"
-                id="clinical-information-heading"
+                className="text-xl font-semibold text-foreground"
+                id="case-details-heading"
               >
-                Clinical information
+                Case details
               </h2>
-              <dl className="mt-5 grid gap-x-6 gap-y-5 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-muted-foreground">Referring clinician</dt>
-                  <dd className="mt-1 font-medium text-foreground">
-                    {clinicalCase.referringClinician}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Facility</dt>
-                  <dd className="mt-1 font-medium text-foreground">
-                    {clinicalCase.facility}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Created</dt>
-                  <dd className="mt-1 font-medium text-foreground">
-                    {formatDateTime(clinicalCase.createdAt)}
-                  </dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-muted-foreground">Clinical notes</dt>
-                  <dd className="mt-1 whitespace-pre-wrap leading-6 text-foreground">
-                    {clinicalCase.clinicalNotes ?? "No clinical notes added."}
-                  </dd>
-                </div>
+              <dl className="mt-4 divide-y divide-border border-t border-border">
+                {details.map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="grid gap-x-6 py-3.5 leading-6 last:pb-0 sm:grid-cols-[13rem_minmax(0,1fr)]"
+                  >
+                    <dt className="text-[0.9375rem] text-muted-foreground">
+                      {label}
+                    </dt>
+                    <dd className="whitespace-pre-wrap font-medium text-foreground wrap-anywhere">
+                      {value}
+                    </dd>
+                  </div>
+                ))}
               </dl>
             </section>
             <CaseStatusTimeline events={clinicalCase.timeline} />
           </div>
         </motion.div>
       )}
-    </main>
+    </div>
   );
 }

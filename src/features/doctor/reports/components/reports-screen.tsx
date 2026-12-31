@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useState } from "react";
-import { HiArrowPath, HiOutlineDocumentText } from "react-icons/hi2";
+import { HiArrowPath } from "react-icons/hi2";
 
 import { DEFAULT_REPORT_FILTERS } from "../constants/report.constants";
 import { useReports } from "../hooks/use-reports";
@@ -45,18 +45,14 @@ export function ReportsScreen({
     : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 } };
 
   return (
-    <main className="space-y-5 pb-10">
+    <div className="space-y-5 pb-10">
       <motion.header
         {...animation}
         transition={{ duration: 0.35 }}
-        className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-sm lg:flex-row lg:items-center lg:justify-between sm:p-6"
+        className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between"
       >
         <div>
-          <div className="flex items-center gap-2 text-sm font-medium text-primary">
-            <HiOutlineDocumentText aria-hidden="true" className="size-4" />
-            Clinical reporting
-          </div>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             {caseId ? "Generated reports" : "Reports"}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
@@ -73,6 +69,7 @@ export function ReportsScreen({
           </p>
         ) : (
           <ReportFilters
+            modelVersions={query.data?.modelVersions ?? []}
             value={filters}
             onChange={(next) => setFilters({ ...next, page: 1 })}
           />
@@ -124,6 +121,6 @@ export function ReportsScreen({
           />
         </motion.div>
       ) : null}
-    </main>
+    </div>
   );
 }

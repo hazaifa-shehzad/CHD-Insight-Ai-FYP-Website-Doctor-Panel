@@ -1,7 +1,6 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import { useId } from "react";
 import {
   Area,
   CartesianGrid,
@@ -29,7 +28,6 @@ const seriesLabels: Record<string, string> = {
 
 export function CaseTrendChart({ data }: CaseTrendChartProps) {
   const reduceMotion = useReducedMotion();
-  const gradientId = useId().replaceAll(":", "");
 
   return (
     <motion.section
@@ -37,28 +35,25 @@ export function CaseTrendChart({ data }: CaseTrendChartProps) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
       transition={{ duration: 0.35, ease: "easeOut" }}
-      className="rounded-xl border border-border bg-card p-5 shadow-sm"
+      className="flex flex-col rounded-xl border border-border bg-card p-5"
       aria-labelledby="case-trend-heading"
     >
       <div className="mb-5">
         <h2
           id="case-trend-heading"
-          className="text-base font-semibold text-card-foreground"
+          className="text-lg font-semibold"
         >
           Case trend
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Submitted cases and prediction outcomes over the selected period.
-        </p>
       </div>
 
       {data.length === 0 ? (
-        <div className="flex h-80 items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 px-6 text-center text-sm text-muted-foreground">
+        <div className="flex h-80 items-center justify-center rounded-lg bg-muted px-6 text-center text-sm text-muted-foreground">
           No case trend data is available for this period.
         </div>
       ) : (
         <div
-          className="h-80 w-full"
+          className="h-80 w-full xl:h-auto xl:min-h-80 xl:flex-1"
           role="img"
           aria-label="Line chart showing total, CHD, and non-CHD case trends"
         >
@@ -67,23 +62,8 @@ export function CaseTrendChart({ data }: CaseTrendChartProps) {
               data={data}
               margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
             >
-              <defs>
-                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="5%"
-                    stopColor={CHART_COLORS.total}
-                    stopOpacity={0.2}
-                  />
-                  <stop
-                    offset="95%"
-                    stopColor={CHART_COLORS.total}
-                    stopOpacity={0}
-                  />
-                </linearGradient>
-              </defs>
               <CartesianGrid
                 stroke={CHART_COLORS.grid}
-                strokeDasharray="3 3"
                 vertical={false}
               />
               <XAxis
@@ -102,11 +82,10 @@ export function CaseTrendChart({ data }: CaseTrendChartProps) {
               <Tooltip
                 cursor={{ stroke: CHART_COLORS.grid }}
                 contentStyle={{
-                  background: "hsl(var(--card, 0 0% 100%))",
-                  border: "1px solid hsl(var(--border, 214 22% 88%))",
-                  borderRadius: "0.625rem",
-                  color: "hsl(var(--card-foreground, 222 47% 11%))",
-                  boxShadow: "0 10px 30px rgba(15, 23, 42, 0.12)",
+                  background: "var(--card)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "0.5rem",
+                  color: "var(--foreground)",
                 }}
                 labelStyle={{ fontWeight: 600 }}
                 formatter={(value: unknown, name: unknown) => [
@@ -115,16 +94,20 @@ export function CaseTrendChart({ data }: CaseTrendChartProps) {
                 ]}
               />
               <Legend
-                formatter={(value: unknown) =>
-                  seriesLabels[String(value)] ?? String(value)
-                }
-                wrapperStyle={{ fontSize: "12px", paddingTop: "12px" }}
+                formatter={(value: unknown) => (
+                  <span className="mr-3 text-foreground">
+                    {seriesLabels[String(value)] ?? String(value)}
+                  </span>
+                )}
+                iconType="plainline"
+                wrapperStyle={{ fontSize: "14px", paddingTop: "12px" }}
               />
               <Area
                 type="monotone"
                 dataKey="totalCases"
                 stroke={CHART_COLORS.total}
-                fill={`url(#${gradientId})`}
+                fill={CHART_COLORS.total}
+                fillOpacity={0.22}
                 strokeWidth={2}
                 animationDuration={reduceMotion ? 0 : 700}
               />
@@ -132,7 +115,7 @@ export function CaseTrendChart({ data }: CaseTrendChartProps) {
                 type="monotone"
                 dataKey="chdCases"
                 stroke={CHART_COLORS.chd}
-                strokeWidth={2}
+                strokeWidth={3}
                 dot={false}
                 activeDot={{ r: 4 }}
                 animationDuration={reduceMotion ? 0 : 750}
@@ -140,8 +123,9 @@ export function CaseTrendChart({ data }: CaseTrendChartProps) {
               <Line
                 type="monotone"
                 dataKey="nonChdCases"
-                stroke={CHART_COLORS.nonChd}
-                strokeWidth={2}
+                stroke="var(--foreground)"
+                strokeDasharray="4 4"
+                strokeWidth={1.75}
                 dot={false}
                 activeDot={{ r: 4 }}
                 animationDuration={reduceMotion ? 0 : 800}

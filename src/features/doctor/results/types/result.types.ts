@@ -29,5 +29,5 @@ export interface AnalysisResult {
   analysis: AnalysisInformationDetails;
   explanationSummary?: string;
   reportAvailable: boolean;
-  isDemonstration?: boolean;
+  isDemonstration?: false;
 }

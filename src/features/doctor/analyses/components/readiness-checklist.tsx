@@ -1,75 +1,50 @@
 import Link from "next/link";
-import {
-  FiAlertTriangle,
-  FiCheckCircle,
-  FiChevronRight,
-  FiCircle,
-} from "react-icons/fi";
+import { FiAlertTriangle, FiCheck } from "react-icons/fi";
 import type { AnalysisReadinessItem } from "@/features/analyses/types/analysis.types";
 
 interface ReadinessChecklistProps {
   items: AnalysisReadinessItem[];
 }
 
-const itemMeta = {
-  COMPLETE: {
-    icon: FiCheckCircle,
-    className:
-      "bg-emerald-500/10 text-emerald-700 ",
-    label: "Complete",
-  },
-  INCOMPLETE: {
-    icon: FiCircle,
-    className: "bg-muted text-muted-foreground",
-    label: "Incomplete",
-  },
-  WARNING: {
-    icon: FiAlertTriangle,
-    className: "bg-amber-500/10 text-amber-700 ",
-    label: "Attention",
-  },
-} as const;
-
+/** Finished checks take one short line. Unfinished ones say what to do. */
 export function ReadinessChecklist({ items }: ReadinessChecklistProps) {
-  if (items.length === 0) {
-    return (
-      <p className="text-sm leading-6 text-muted-foreground">
-        No readiness checks were returned for this case.
-      </p>
-    );
-  }
-
   return (
-    <ul className="divide-y divide-border" aria-label="Analysis readiness checks">
+    <ul className="space-y-3" aria-label="Analysis readiness checks">
       {items.map((item) => {
-        const meta = itemMeta[item.status];
-        const ItemIcon = meta.icon;
+        const isDone = item.status === "COMPLETE";
+        const Icon = isDone ? FiCheck : FiAlertTriangle;
 
         return (
-          <li key={item.id} className="py-4 first:pt-0 last:pb-0">
-            <div className="flex items-start gap-3">
-              <span
-                className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg ${meta.className}`}
-                title={meta.label}
-              >
-                <ItemIcon className="size-4" aria-hidden="true" />
-                <span className="sr-only">{meta.label}</span>
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-medium text-foreground">{item.label}</p>
-                <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                  {item.description}
+          <li key={item.id} className="flex items-start gap-3">
+            <span
+              className={`grid size-7 shrink-0 place-items-center rounded-full ${
+                isDone
+                  ? "bg-emerald-50 text-emerald-800"
+                  : "bg-amber-50 text-amber-900"
+              }`}
+            >
+              <Icon className="size-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 leading-7">
+              <p className="font-semibold text-foreground">
+                {item.label}:
+                <span className="font-normal text-muted-foreground">
+                  {isDone ? " complete" : " needs attention"}
+                </span>
+              </p>
+              {!isDone ? (
+                <p className="text-[0.9375rem] leading-6 text-muted-foreground">
+                  {item.description}{" "}
+                  {item.actionHref && item.actionLabel ? (
+                    <Link
+                      href={item.actionHref}
+                      className="font-semibold text-primary-strong underline underline-offset-4"
+                    >
+                      {item.actionLabel}
+                    </Link>
+                  ) : null}
                 </p>
-                {item.actionHref && item.actionLabel ? (
-                  <Link
-                    href={item.actionHref}
-                    className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary outline-none transition-colors hover:text-primary/80 focus-visible:rounded focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    {item.actionLabel}
-                    <FiChevronRight className="size-4" aria-hidden="true" />
-                  </Link>
-                ) : null}
-              </div>
+              ) : null}
             </div>
           </li>
         );

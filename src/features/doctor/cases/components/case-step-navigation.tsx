@@ -2,12 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  FiAlertCircle,
-  FiCheck,
-  FiCircle,
-  FiLock,
-} from "react-icons/fi";
+import { FiAlertCircle, FiCheck } from "react-icons/fi";
 
 import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
 import { useCase } from "@/features/cases/hooks/use-case";
@@ -38,68 +33,92 @@ interface WorkflowStep {
   state: CaseStepState;
 }
 
-const stepStyles: Record<CaseStepState, string> = {
+const markStyles: Record<CaseStepState, string> = {
   current: "border-primary bg-primary text-primary-foreground",
-  completed: "border-primary/30 bg-primary/10 text-primary",
-  incomplete: "border-border bg-background text-muted-foreground",
-  error: "border-destructive/30 bg-destructive/10 text-destructive",
-  locked: "border-border bg-muted text-muted-foreground/60",
+  completed: "border-primary bg-card text-primary group-hover:bg-muted",
+  incomplete: "border-input bg-card text-foreground group-hover:bg-muted",
+  error: "border-destructive bg-card text-destructive",
+  locked: "border-border bg-muted text-muted-foreground",
 };
 
-const itemStyles: Record<CaseStepState, string> = {
-  current: "bg-primary/10 text-primary",
-  completed: "text-foreground hover:bg-muted",
-  incomplete: "text-muted-foreground hover:bg-muted hover:text-foreground",
-  error: "bg-destructive/5 text-destructive hover:bg-destructive/10",
-  locked: "cursor-not-allowed text-muted-foreground/60",
+const labelStyles: Record<CaseStepState, string> = {
+  current: "text-primary-strong",
+  completed: "text-foreground group-hover:underline",
+  incomplete: "text-foreground group-hover:underline",
+  error: "text-destructive group-hover:underline",
+  locked: "text-muted-foreground",
 };
 
-function StepIcon({ state }: { state: CaseStepState }) {
-  if (state === "completed") return <FiCheck aria-hidden="true" />;
-  if (state === "error") return <FiAlertCircle aria-hidden="true" />;
-  if (state === "locked") return <FiLock aria-hidden="true" />;
-  return <FiCircle aria-hidden="true" />;
-}
+const stateNames: Record<CaseStepState, string> = {
+  current: "Current step",
+  completed: "Completed",
+  incomplete: "To do",
+  error: "Needs attention",
+  locked: "Locked until the earlier steps are done",
+};
 
+/** The case steps in order, joined by a line that fills as they are finished. */
 function WorkflowNavigation({ steps }: { steps: ReadonlyArray<WorkflowStep> }) {
+  const current = steps.findIndex(({ state }) => state === "current");
+
   return (
     <nav
       aria-label="Case workflow"
-      className="mb-6 min-w-0 rounded-xl border border-border bg-card p-2 shadow-sm"
+      className="mb-6 min-w-0 rounded-xl border border-border bg-card px-2 py-4 shadow-sm sm:px-4"
     >
-      <ol className="grid min-w-0 grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        {steps.map((step) => {
+      <ol className="grid min-w-0 grid-cols-6">
+        {steps.map((step, index) => {
           const content = (
             <>
               <span
-                className={`grid size-7 shrink-0 place-items-center rounded-full border ${stepStyles[step.state]}`}
+                className={`relative grid size-9 shrink-0 place-items-center rounded-full border-2 text-sm font-bold transition-colors ${markStyles[step.state]}`}
               >
-                <span className="size-3.5">
-                  <StepIcon state={step.state} />
-                </span>
+                {step.state === "completed" ? (
+                  <FiCheck aria-hidden="true" className="size-4" strokeWidth={3} />
+                ) : step.state === "error" ? (
+                  <FiAlertCircle aria-hidden="true" className="size-4" />
+                ) : (
+                  index + 1
+                )}
               </span>
-              <span className="min-w-0">
-                <span className="block truncate">{step.label}</span>
-                <span className="block text-[11px] font-medium capitalize opacity-75">
-                  {step.state}
-                </span>
+              <span
+                className={`mt-2 hidden text-center text-sm font-semibold leading-tight underline-offset-4 md:block ${labelStyles[step.state]}`}
+              >
+                {step.label}
+              </span>
+              <span className="sr-only">
+                <span className="md:hidden">{step.label}. </span>
+                {stateNames[step.state]}
               </span>
             </>
           );
+          const itemClassName =
+            "group relative flex min-h-11 flex-col items-center rounded-lg px-1";
 
           return (
-            <li key={step.id} className="min-w-0">
+            <li key={step.id} className="relative min-w-0">
+              {index > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className={`absolute right-[calc(50%+1.375rem)] top-[1.0625rem] h-0.5 w-[calc(100%-2.75rem)] ${
+                    steps[index - 1].state === "completed"
+                      ? "bg-primary"
+                      : "bg-border"
+                  }`}
+                />
+              ) : null}
               {step.state === "locked" ? (
                 <span
                   aria-disabled="true"
-                  className={`flex min-h-12 min-w-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold ${itemStyles.locked}`}
+                  className={`${itemClassName} cursor-not-allowed`}
+                  title="Finish the earlier steps first"
                 >
                   {content}
                 </span>
               ) : (
                 <Link
                   aria-current={step.state === "current" ? "step" : undefined}
-                  className={`flex min-h-12 min-w-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition ${itemStyles[step.state]}`}
+                  className={`${itemClassName} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
                   href={step.href}
                 >
                   {content}
@@ -109,6 +128,12 @@ function WorkflowNavigation({ steps }: { steps: ReadonlyArray<WorkflowStep> }) {
           );
         })}
       </ol>
+      {current >= 0 ? (
+        <p aria-hidden="true" className="mt-2 px-2 text-sm md:hidden">
+          Step {current + 1} of {steps.length}:{" "}
+          <strong className="font-semibold">{steps[current].label}</strong>
+        </p>
+      ) : null}
     </nav>
   );
 }
@@ -139,7 +164,14 @@ export function NewCaseStepNavigation() {
   return <WorkflowNavigation steps={steps} />;
 }
 
-export function CaseStepNavigation({ caseId }: { caseId: string }) {
+export function CaseStepNavigation({
+  caseId,
+  activeStep,
+}: {
+  caseId: string;
+  /** For pages outside /doctor/cases, where the address doesn't name the step. */
+  activeStep?: StepId;
+}) {
   const pathname = usePathname();
   const caseQuery = useCase(caseId);
   const clinicalQuery = useClinicalData(caseId);
@@ -184,11 +216,12 @@ export function CaseStepNavigation({ caseId }: { caseId: string }) {
     },
   ] as const;
   const activeId =
-    pathname.startsWith(`${base}/images`)
+    activeStep ??
+    (pathname.startsWith(`${base}/images`)
       ? "uploads"
       : (definitions.find(({ segment }) =>
           pathname.startsWith(`${base}/${segment}`),
-        )?.id ?? "information");
+        )?.id ?? "information"));
   const clinicalComplete = clinicalQuery.data?.data?.status === "complete";
   const status = caseQuery.data?.status;
   const uploadsComplete = (imagesQuery.data?.data.filter(isImageEligibleForAnalysis).length ?? 0) > 0;

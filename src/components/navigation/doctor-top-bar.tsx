@@ -66,6 +66,7 @@ function getPageContext(pathname: string): PageContext {
   }
 
   const routeTitles: Record<string, string> = {
+    "/doctor/heart-atlas": "3D Heart",
     "/doctor/history": "History",
     "/doctor/reports": "Reports",
     "/doctor/notifications": "Notifications",
@@ -93,7 +94,7 @@ function DoctorProfileMenu() {
           className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-background px-1.5 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-2.5"
           type="button"
         >
-          <span className="grid size-7 place-items-center rounded-md bg-primary/10 text-xs font-bold text-primary">
+          <span className="grid size-7 place-items-center rounded-md bg-accent text-xs font-semibold text-accent-foreground">
             {initials}
           </span>
           <span className="hidden max-w-36 truncate xl:block">
@@ -109,7 +110,7 @@ function DoctorProfileMenu() {
         <DropdownMenu.Content asChild align="end" sideOffset={8}>
           <motion.div
             animate={{ opacity: 1, y: 0 }}
-            className="z-50 w-56 rounded-xl border border-border bg-card p-1.5 shadow-xl outline-none"
+            className="z-50 w-56 rounded-xl border border-border bg-card p-1.5 shadow-lg outline-none"
             initial={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.15 }}
           >
@@ -153,7 +154,7 @@ export function DoctorTopBar() {
         {page.parent ? (
           <nav
             aria-label="Breadcrumb"
-            className="hidden items-center gap-1 text-xs text-muted-foreground sm:flex"
+            className="hidden items-center gap-1 text-sm text-muted-foreground sm:flex"
           >
             <Link className="hover:text-foreground" href={page.parent.href}>
               {page.parent.label}
@@ -162,7 +163,7 @@ export function DoctorTopBar() {
             <span aria-current="page">{page.title}</span>
           </nav>
         ) : null}
-        <p className="truncate text-base font-semibold tracking-tight sm:text-lg">
+        <p className="truncate text-lg font-semibold tracking-tight sm:text-xl">
           {page.title}
         </p>
       </div>

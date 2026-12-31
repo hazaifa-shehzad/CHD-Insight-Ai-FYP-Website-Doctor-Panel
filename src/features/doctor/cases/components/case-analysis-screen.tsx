@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { FiAlertCircle, FiRefreshCw } from "react-icons/fi";
 
+import { buttonStyles } from "@/components/ui/button-styles";
 import { AnalysisScreen } from "@/features/analyses/components/analysis-screen";
 import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
 import { useCase } from "@/features/cases/hooks/use-case";
 import { getCasePermissions } from "@/features/cases/utils/case-permissions";
 
-const actionClassName =
-  "inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90";
+const actionClassName = buttonStyles.primary;
 
 export function CaseAnalysisScreen({ caseId }: { caseId: string }) {
   const caseQuery = useCase(caseId);
@@ -35,7 +35,7 @@ export function CaseAnalysisScreen({ caseId }: { caseId: string }) {
         />
         <h1 className="mt-3 font-semibold">Analyses could not be loaded</h1>
         <button
-          className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold"
+          className={`${buttonStyles.secondary} mt-4`}
           onClick={() => void caseQuery.refetch()}
           type="button"
         >
@@ -62,15 +62,14 @@ export function CaseAnalysisScreen({ caseId }: { caseId: string }) {
 
   if (clinicalCase.status === "processing") {
     return (
-      <section className="rounded-xl border border-primary/25 bg-primary/5 p-6">
-        <p className="text-sm font-semibold text-primary">Current analysis</p>
+      <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
         <h1 className="mt-1 text-2xl font-semibold">Analysis is processing</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Inputs are locked while the immutable analysis snapshot is being
-          processed. This page will reflect the latest case status.
+        <p className="mt-2 leading-7 text-muted-foreground">
+          The clinical data and images are locked while the analysis runs.
+          Refresh to see the latest status.
         </p>
         <button
-          className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold"
+          className={`${buttonStyles.secondary} mt-5`}
           onClick={() => void caseQuery.refetch()}
           type="button"
         >
@@ -89,7 +88,7 @@ export function CaseAnalysisScreen({ caseId }: { caseId: string }) {
       >
         <p className="text-sm font-semibold text-destructive">Analysis failed</p>
         <h1 className="mt-1 text-2xl font-semibold">Review failure</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 leading-7 text-muted-foreground">
           {clinicalCase.failureResolution?.message ??
             "The failure requires authorized clinical review."}
         </p>
@@ -104,7 +103,7 @@ export function CaseAnalysisScreen({ caseId }: { caseId: string }) {
           ) : null}
           {permissions.canRetryAnalysis ? (
             <Link
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-background px-4 text-sm font-semibold"
+              className={buttonStyles.secondary}
               href={CASE_ROUTES.workflow.review(caseId)}
             >
               Review and retry
@@ -117,14 +116,13 @@ export function CaseAnalysisScreen({ caseId }: { caseId: string }) {
 
   if (clinicalCase.status === "completed") {
     return (
-      <section className="rounded-xl border border-border bg-card p-6">
-        <p className="text-sm font-semibold text-primary">Finalized analysis</p>
+      <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
         <h1 className="mt-1 text-2xl font-semibold">
           The analysis is complete
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The prediction and its input snapshot are immutable and remain
-          traceable in this case record.
+        <p className="mt-2 leading-7 text-muted-foreground">
+          The result is saved in this case, with the data it was based on.
+          Neither can be changed.
         </p>
         <Link className={`${actionClassName} mt-5`} href={`${base}/result`}>
           View result
@@ -136,7 +134,7 @@ export function CaseAnalysisScreen({ caseId }: { caseId: string }) {
   return (
     <section className="rounded-xl border border-dashed border-border bg-card px-6 py-14 text-center">
       <h1 className="font-semibold text-foreground">No analysis is available</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
+      <p className="mt-2 leading-7 text-muted-foreground">
         {clinicalCase.status === "archived"
           ? "Restore this archived case before preparing a new analysis."
           : "Complete clinical data and uploads before reviewing the case for analysis."}

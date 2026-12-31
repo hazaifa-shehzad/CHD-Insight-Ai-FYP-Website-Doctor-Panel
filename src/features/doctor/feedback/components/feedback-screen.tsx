@@ -38,9 +38,8 @@ export function FeedbackScreen({ caseId }: FeedbackScreenProps) {
   const showSuccess = Boolean(savedFeedback && !isEditing);
 
   return (
-    <motion.main initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="w-full space-y-5">
+    <motion.div initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="w-full space-y-5">
       <header>
-        <p className="text-sm font-semibold text-primary">Doctor portal</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Clinical feedback</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground sm:text-base">Document whether the AI result is clinically consistent, inconsistent, or requires additional review.</p>
       </header>
@@ -57,6 +56,6 @@ export function FeedbackScreen({ caseId }: FeedbackScreenProps) {
           }}
         />
       )}
-    </motion.main>
+    </motion.div>
   );
 }

@@ -63,13 +63,13 @@ export function ReportDetailsScreen({
     : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 } };
 
   return (
-    <main className="space-y-6 pb-10">
+    <div className="space-y-6 pb-10">
       <motion.div {...animation} transition={{ duration: 0.35 }}>
         <ReportHeader report={query.data} onBack={onBack} />
       </motion.div>
       <motion.div {...animation} transition={{ duration: 0.35, delay: 0.08 }}>
         <ReportPreview report={query.data} />
       </motion.div>
-    </main>
+    </div>
   );
 }

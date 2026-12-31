@@ -25,7 +25,7 @@ export function ImageUploadCard({
     item.status === "uploading";
 
   return (
-    <article className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <article className="overflow-hidden rounded-xl border border-border bg-card">
       <UltrasoundImagePreview
         src={item.previewUrl}
         alt={`Pending ultrasound image ${item.file.name}`}
@@ -37,10 +37,10 @@ export function ImageUploadCard({
             <p className="truncate text-sm font-semibold text-foreground">
               {item.file.name}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               {formatFileSize(item.file.size)}
               {item.width && item.height
-                ? ` · ${item.width} × ${item.height}px`
+                ? `, ${item.width} × ${item.height} px`
                 : ""}
             </p>
           </div>
@@ -53,7 +53,7 @@ export function ImageUploadCard({
         </div>
 
         {item.status === "validating" ? (
-          <p className="text-xs font-medium text-muted-foreground">
+          <p className="text-sm font-medium text-muted-foreground">
             Checking file content and image quality…
           </p>
         ) : null}

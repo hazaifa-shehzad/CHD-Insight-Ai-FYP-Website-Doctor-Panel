@@ -4,16 +4,15 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useRef, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import {
-  FiDownload,
-  FiEye,
   FiFileText,
   FiRefreshCw,
-  FiTrash2,
   FiUploadCloud,
   FiX,
 } from "react-icons/fi";
 import { toast } from "sonner";
 
+import { buttonStyles } from "@/components/ui/button-styles";
+import { controlStyles } from "@/components/ui/field-styles";
 import { caseFilesApi } from "../api/case-files.api";
 import {
   useRemoveSupportingDocument,
@@ -155,62 +154,55 @@ export function SupportingDocumentsScreen({
   };
 
   return (
-    <section className="space-y-5">
-      <header>
-        <p className="text-sm font-semibold text-primary">
-          Optional attachment
-        </p>
-        <h2 className="mt-1 text-xl font-semibold text-foreground">
-          Supporting Clinical Documents — For Clinical Reference
-        </h2>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          PDF and image attachments remain clinical references and are never
-          included in the AI analysis request.
-        </p>
-      </header>
-
+    <section className="space-y-6">
       {readOnly && statusMessage ? (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900   ">
+        <p className="rounded-lg bg-amber-50 px-4 py-3 text-[0.9375rem] leading-6 text-amber-900">
           {statusMessage}
-        </div>
+        </p>
       ) : null}
+      <p className="text-[0.9375rem] leading-6 text-muted-foreground">
+        These files are for your own reference. They are never sent to the AI
+        analysis.
+      </p>
       {!readOnly ? (
-      <div className="grid gap-3 sm:grid-cols-[14rem_1fr]">
-        <label className="grid gap-1.5 text-sm font-semibold">
-          Document category
-          <select
-            value={category}
-            onChange={(event) =>
-              setCategory(event.target.value as SupportingDocumentCategory)
-            }
-            className="h-11 rounded-lg border border-input bg-background px-3 font-normal outline-none focus:ring-2 focus:ring-ring"
+        <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+          <label className="block">
+            <span className="mb-2 block text-[0.9375rem] font-semibold text-foreground">
+              Type of document
+            </span>
+            <select
+              value={category}
+              onChange={(event) =>
+                setCategory(event.target.value as SupportingDocumentCategory)
+              }
+              className={`h-12 ${controlStyles}`}
+            >
+              {categories.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div
+            {...dropzone.getRootProps()}
+            className="flex cursor-pointer flex-col items-center gap-x-5 gap-y-4 rounded-xl border-2 border-dashed border-input bg-muted/30 p-6 text-center outline-none transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring md:flex-row md:text-left"
           >
-            {categories.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div
-          {...dropzone.getRootProps()}
-          className="flex min-h-28 cursor-pointer items-center justify-center rounded-xl border border-dashed border-primary/35 bg-primary/5 p-5 text-center outline-none focus:ring-2 focus:ring-ring"
-        >
-          <input {...dropzone.getInputProps()} />
-          <div>
-            <FiUploadCloud
-              className="mx-auto size-6 text-primary"
-              aria-hidden="true"
-            />
-            <p className="mt-2 text-sm font-semibold">
-              Drop documents or browse files
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              PDF, PNG, JPG, JPEG · 10 MB maximum
-            </p>
+            <input {...dropzone.getInputProps()} />
+            <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-strong">
+              <FiUploadCloud className="size-6" aria-hidden="true" />
+            </span>
+            <div className="md:flex-1">
+              <h2 className="text-lg font-semibold text-foreground">
+                Drag documents here
+              </h2>
+              <p className="mt-1 text-[0.9375rem] leading-6 text-muted-foreground">
+                PDF, PNG or JPG, up to 10 MB each.
+              </p>
+            </div>
+            <span className={buttonStyles.primary}>Choose files</span>
           </div>
         </div>
-      </div>
       ) : null}
 
       {query.isPending ? (
@@ -228,81 +220,84 @@ export function SupportingDocumentsScreen({
           </button>
         </div>
       ) : null}
-      {query.isSuccess && records.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border p-8 text-center">
-          <FiFileText
-            className="mx-auto size-7 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <p className="mt-3 font-semibold">No supporting documents attached</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            This step is optional.
-          </p>
-        </div>
+      {query.isSuccess && records.length === 0 && readOnly ? (
+        <p className="text-[0.9375rem] text-muted-foreground">
+          No documents were added to this case.
+        </p>
       ) : null}
       {records.length > 0 ? (
-        <div className="grid gap-3">
-          {records.map((record) => (
-            <article
-              key={record.fileId}
-              className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
-            >
-              <div className="min-w-0">
-                <p className="truncate font-semibold">{record.displayTitle}</p>
-                <p className="mt-1 truncate text-sm text-muted-foreground">
-                  {record.originalFilename} · {record.mimeType} ·{" "}
-                  {formatBytes(record.fileSize)}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {
-                    categories.find(
-                      (item) => item.value === record.documentCategory,
-                    )?.label
-                  }{" "}
-                  · Uploaded by {record.uploadedBy} on{" "}
-                  {new Date(record.uploadedAt).toLocaleDateString()}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPreview(record)}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold"
-                >
-                  <FiEye aria-hidden="true" /> Preview
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void download(record)}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold"
-                >
-                  <FiDownload aria-hidden="true" /> Download
-                </button>
-                {!readOnly && !record.readOnly ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setReplacement(record);
-                        replaceInput.current?.click();
-                      }}
-                      className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-semibold"
-                    >
-                      Replace
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void remove.mutateAsync(record.fileId)}
-                      disabled={remove.isPending}
-                      className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-destructive/30 px-3 text-sm font-semibold text-destructive"
-                    >
-                      <FiTrash2 aria-hidden="true" /> Remove
-                    </button>
-                  </>
-                ) : null}
-              </div>
-            </article>
-          ))}
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">
+            Documents in this case
+          </h2>
+          <ul className="mt-3 divide-y divide-border border-y border-border">
+            {records.map((record) => (
+              <li
+                key={record.fileId}
+                className="flex flex-col gap-3 py-4 lg:flex-row lg:items-center"
+              >
+                <div className="flex min-w-0 flex-1 gap-3">
+                  <FiFileText
+                    className="mt-1 size-5 shrink-0 text-primary-strong"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-foreground">
+                      {record.displayTitle}
+                    </p>
+                    <p className="text-sm leading-6 text-muted-foreground">
+                      {
+                        categories.find(
+                          (item) => item.value === record.documentCategory,
+                        )?.label
+                      }
+                      , {formatBytes(record.fileSize)}. Added by{" "}
+                      {record.uploadedBy} on{" "}
+                      {new Date(record.uploadedAt).toLocaleDateString()}.
+                    </p>
+                  </div>
+                </div>
+                <div className="-mx-3 flex flex-wrap lg:mx-0">
+                  <button
+                    type="button"
+                    onClick={() => setPreview(record)}
+                    className={buttonStyles.quiet}
+                  >
+                    Preview
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void download(record)}
+                    className={buttonStyles.quiet}
+                  >
+                    Download
+                  </button>
+                  {!readOnly && !record.readOnly ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReplacement(record);
+                          replaceInput.current?.click();
+                        }}
+                        className={buttonStyles.quiet}
+                      >
+                        Replace
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void remove.mutateAsync(record.fileId)}
+                        disabled={remove.isPending}
+                        className={buttonStyles.quietDanger}
+                      >
+                        Remove
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
 

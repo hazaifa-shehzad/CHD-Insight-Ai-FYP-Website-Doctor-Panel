@@ -58,7 +58,7 @@ export function CaseHistoryTable({
       className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
       aria-busy={isFetching}
     >
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[860px] border-collapse text-left text-sm">
           <thead className="border-b border-border bg-muted/50">
             {table.getHeaderGroups().map((group) => (
@@ -66,7 +66,7 @@ export function CaseHistoryTable({
                 {group.headers.map((header) => (
                   <th
                     key={header.id}
-                    className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                    className="px-4 py-3.5 text-sm font-semibold text-muted-foreground"
                   >
                     {header.isPlaceholder
                       ? null
@@ -99,7 +99,7 @@ export function CaseHistoryTable({
         <p className="text-sm text-muted-foreground">
           Showing{" "}
           <span className="font-semibold text-foreground">
-            {firstItem}–{lastItem}
+            {firstItem} to {lastItem}
           </span>{" "}
           of{" "}
           <span className="font-semibold text-foreground">

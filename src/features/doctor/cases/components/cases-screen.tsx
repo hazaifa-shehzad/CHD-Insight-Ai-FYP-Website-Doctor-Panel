@@ -79,7 +79,7 @@ export function CasesScreen() {
   };
 
   return (
-    <main className="w-full space-y-6">
+    <div className="w-full space-y-6">
       <motion.header
         animate={{ opacity: 1, y: 0 }}
         className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
@@ -87,9 +87,6 @@ export function CasesScreen() {
         transition={{ duration: 0.3 }}
       >
         <div>
-          <p className="text-sm font-semibold text-primary">
-            Clinical workspace
-          </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Cases
           </h1>
@@ -217,6 +214,6 @@ export function CasesScreen() {
         }}
         open={Boolean(deleteTarget)}
       />
-    </main>
+    </div>
   );
 }

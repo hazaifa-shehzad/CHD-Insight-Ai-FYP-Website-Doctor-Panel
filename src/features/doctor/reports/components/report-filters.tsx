@@ -13,9 +13,14 @@ import type { ReportFilters as ReportFiltersValue } from "../types/report.types"
 interface ReportFiltersProps {
   value: ReportFiltersValue;
   onChange: (filters: ReportFiltersValue) => void;
+  modelVersions: string[];
 }
 
-export function ReportFilters({ value, onChange }: ReportFiltersProps) {
+export function ReportFilters({
+  value,
+  onChange,
+  modelVersions,
+}: ReportFiltersProps) {
   const hasActiveFilters =
     value.search.length > 0 ||
     value.status !== DEFAULT_REPORT_FILTERS.status ||
@@ -27,7 +32,7 @@ export function ReportFilters({ value, onChange }: ReportFiltersProps) {
   return (
     <section
       aria-label="Report filters"
-      className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-6"
+      className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-4 xl:[&>:first-child]:col-span-2 2xl:[&>:first-child]:col-span-1 2xl:grid-cols-[minmax(12rem,1.4fr)_repeat(5,minmax(0,1fr))_auto]"
     >
       <label className="relative block">
         <span className="sr-only">Search reports</span>
@@ -74,7 +79,11 @@ export function ReportFilters({ value, onChange }: ReportFiltersProps) {
           className="min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <option value="all">All model versions</option>
-          <option value="fusion-v2.4.1">fusion-v2.4.1</option>
+          {modelVersions.map((version) => (
+            <option key={version} value={version}>
+              {version}
+            </option>
+          ))}
         </select>
       </label>
 

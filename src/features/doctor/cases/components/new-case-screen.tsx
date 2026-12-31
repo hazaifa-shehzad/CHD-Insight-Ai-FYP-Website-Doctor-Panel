@@ -65,7 +65,7 @@ export function NewCaseScreen() {
   };
 
   return (
-    <main className="w-full">
+    <div className="w-full">
       <motion.div
         animate={{ opacity: 1, y: 0 }}
         initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
@@ -79,11 +79,13 @@ export function NewCaseScreen() {
           Back to cases
         </Link>
         <header className="mb-6 mt-5">
-          <p className="text-sm font-semibold text-primary">Clinical intake</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Create a new case
           </h1>
-
+          <p className="mt-2 leading-7 text-muted-foreground">
+            A unique CHD case reference will be generated automatically when
+            this case is created.
+          </p>
         </header>
         <NewCaseStepNavigation />
         <NewCaseForm
@@ -98,6 +100,6 @@ export function NewCaseScreen() {
           submissionIntent={submissionIntent}
         />
       </motion.div>
-    </main>
+    </div>
   );
 }

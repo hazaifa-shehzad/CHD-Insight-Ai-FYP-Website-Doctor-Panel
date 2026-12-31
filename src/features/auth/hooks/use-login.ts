@@ -16,7 +16,7 @@ interface UseLoginOptions {
 }
 
 function getSafeRedirectPath(redirectTo?: string): string {
-  if (!redirectTo || !redirectTo.startsWith("/") || redirectTo.startsWith("//")) {
+  if (!redirectTo || !/^\/(?![/\\])/.test(redirectTo)) {
     return AUTH_ROUTES.authenticatedHome;
   }
 

@@ -1,12 +1,9 @@
-import {
-  FiActivity,
-  FiCheckCircle,
-  FiClock,
-  FiInfo,
-  FiXCircle,
-} from "react-icons/fi";
-import type { IconType } from "react-icons";
+import { FiCheck, FiLoader } from "react-icons/fi";
 import { AnalysisProgress } from "@/features/analyses/components/analysis-progress";
+import {
+  ANALYSIS_PROGRESS_BY_STATUS,
+  PROCESSING_ANALYSIS_STATUSES,
+} from "@/features/analyses/constants/analysis.constants";
 import type { Analysis } from "@/features/analyses/types/analysis.types";
 import { getAnalysisStatusMeta } from "@/features/analyses/utils/analysis-status.utils";
 
@@ -14,57 +11,73 @@ interface AnalysisStatusCardProps {
   analysis: Analysis;
 }
 
-const toneStyles = {
-  neutral: "border-border bg-card text-muted-foreground",
-  info: "border-primary/20 bg-primary/5 text-primary",
-  success:
-    "border-emerald-500/20 bg-emerald-500/5 text-emerald-700 ",
-  warning:
-    "border-amber-500/20 bg-amber-500/5 text-amber-700 ",
-  danger:
-    "border-destructive/20 bg-destructive/5 text-destructive",
-} as const;
+const STAGES = [...PROCESSING_ANALYSIS_STATUSES];
 
-const toneIcons: Record<keyof typeof toneStyles, IconType> = {
-  neutral: FiInfo,
-  info: FiActivity,
-  success: FiCheckCircle,
-  warning: FiClock,
-  danger: FiXCircle,
-};
-
+/** The stages in order, so the doctor can see how far the analysis is. */
 export function AnalysisStatusCard({ analysis }: AnalysisStatusCardProps) {
   const meta = getAnalysisStatusMeta(analysis.status);
-  const StatusIcon = toneIcons[meta.tone];
+  const reached = ANALYSIS_PROGRESS_BY_STATUS[analysis.status];
 
   return (
     <section
-      className={`rounded-xl border p-5 shadow-sm sm:p-6 ${toneStyles[meta.tone]}`}
+      className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-7"
       aria-labelledby="analysis-status-title"
-      aria-live="polite"
     >
-      <div className="flex items-start gap-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-background/80 shadow-sm">
-          <StatusIcon className="size-5" aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-            Current status
-          </p>
-          <h2
-            id="analysis-status-title"
-            className="mt-1 text-xl font-semibold text-foreground"
-          >
-            {analysis.currentStep || meta.label}
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            {analysis.message || meta.description}
-          </p>
-        </div>
+      <div aria-live="polite">
+        <h2
+          id="analysis-status-title"
+          className="text-xl font-semibold text-foreground"
+        >
+          {analysis.currentStep || meta.label}
+        </h2>
+        <p className="mt-1 leading-7 text-muted-foreground">
+          {analysis.message || meta.description}
+        </p>
       </div>
-      <div className="mt-6">
+      <div className="mt-5">
         <AnalysisProgress progress={analysis.progress} />
       </div>
+      <ol className="mt-6 space-y-3 border-t border-border pt-5">
+        {STAGES.map((stage) => {
+          const isCurrent = stage === analysis.status;
+          const isDone = ANALYSIS_PROGRESS_BY_STATUS[stage] < reached;
+
+          return (
+            <li
+              key={stage}
+              aria-current={isCurrent ? "step" : undefined}
+              className={`flex items-center gap-3 ${
+                isCurrent
+                  ? "font-semibold text-foreground"
+                  : isDone
+                    ? "text-foreground"
+                    : "text-muted-foreground"
+              }`}
+            >
+              <span
+                className={`grid size-7 shrink-0 place-items-center rounded-full border-2 ${
+                  isDone
+                    ? "border-primary text-primary"
+                    : isCurrent
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border"
+                }`}
+              >
+                {isDone ? (
+                  <FiCheck className="size-4" aria-hidden="true" />
+                ) : isCurrent ? (
+                  <FiLoader
+                    className="size-4 animate-spin motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
+                ) : null}
+              </span>
+              {getAnalysisStatusMeta(stage).label}
+              {isDone ? <span className="sr-only">, done</span> : null}
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }

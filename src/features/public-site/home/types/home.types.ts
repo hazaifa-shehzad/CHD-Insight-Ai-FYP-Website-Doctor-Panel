@@ -1,36 +1,13 @@
-export type HomeIconName =
-  | "activity"
-  | "brain"
-  | "database"
-  | "eye"
-  | "file"
-  | "fusion"
-  | "image"
-  | "layers"
-  | "lock"
-  | "report"
-  | "shield";
-
-export interface TrustMetric {
-  readonly label: string;
-  readonly detail: string;
-}
-
-export interface FeatureItem {
-  readonly title: string;
-  readonly description: string;
-  readonly icon: HomeIconName;
-}
-
 export interface WorkflowStepItem {
   readonly step: number;
   readonly title: string;
   readonly description: string;
-  readonly icon: HomeIconName;
+  /** Says in words what the animated portal shows in this step. */
+  readonly demoLabel: string;
 }
 
-export interface ResearchPrinciple {
+export interface ResearchTopic {
   readonly title: string;
   readonly description: string;
-  readonly icon: HomeIconName;
+  readonly href: string;
 }

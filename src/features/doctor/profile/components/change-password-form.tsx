@@ -20,7 +20,7 @@ export function ChangePasswordForm() {
   });
   return (
     <form onSubmit={onSubmit} className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6" noValidate>
-      <div className="flex gap-3"><div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><FiLock aria-hidden="true" /></div><div><h2 className="text-xl font-semibold text-card-foreground">Change password</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Use a strong password that is unique to CHD Insight AI.</p></div></div>
+      <div className="flex gap-3"><div><h2 className="text-xl font-semibold text-card-foreground">Change password</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Use a strong password that is unique to CHD Insight AI.</p></div></div>
       <div className="mt-6 grid gap-5 lg:grid-cols-3">
         <PasswordField id="currentPassword" label="Current password" autoComplete="current-password" register={form.register} disabled={mutation.isPending} error={form.formState.errors.currentPassword?.message} />
         <PasswordField id="newPassword" label="New password" autoComplete="new-password" register={form.register} disabled={mutation.isPending} error={form.formState.errors.newPassword?.message} />

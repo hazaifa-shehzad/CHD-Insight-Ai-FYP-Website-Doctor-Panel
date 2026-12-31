@@ -32,7 +32,6 @@ export const analysisSchema = z.object({
   errorMessage: z.string().optional(),
   version: z.number().int().positive().optional(),
   inputSnapshot: z.any().optional(),
-  demonstrationResult: z.enum(["CHD", "NON_CHD"]).optional(),
 });
 
 export const readinessItemSchema = z.object({

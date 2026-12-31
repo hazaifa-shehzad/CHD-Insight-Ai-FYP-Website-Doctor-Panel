@@ -1,22 +1,20 @@
-import { DoctorPortalPreview } from "@/features/home/components/doctor-portal-preview";
-import { FeaturesSection } from "@/features/home/components/features-section";
 import { FinalCta } from "@/features/home/components/final-cta";
-import { HeroSection } from "@/features/home/components/hero-section";
+import { HeartStage } from "@/features/home/components/heart-stage";
+import { PrevalenceSection } from "@/features/home/components/prevalence-section";
 import { ResearchSection } from "@/features/home/components/research-section";
-import { TrustSection } from "@/features/home/components/trust-section";
+import { ScopeSection } from "@/features/home/components/scope-section";
+import { StudySection } from "@/features/home/components/study-section";
 import { WorkflowSection } from "@/features/home/components/workflow-section";
-import { PublicSafetyNote } from "@/components/public-safety-note";
 
 export function HomeScreen() {
   return (
-    <main className="overflow-x-clip bg-background text-foreground">
-      <HeroSection />
-      <TrustSection />
-      <FeaturesSection />
+    <main className="bg-background text-foreground">
+      <HeartStage />
+      <PrevalenceSection />
       <WorkflowSection />
-      <DoctorPortalPreview />
+      <StudySection />
+      <ScopeSection />
       <ResearchSection />
-      <PublicSafetyNote />
       <FinalCta />
     </main>
   );

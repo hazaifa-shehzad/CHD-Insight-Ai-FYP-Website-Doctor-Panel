@@ -4,10 +4,9 @@ import type {
 } from "@/features/privacy/types/privacy.types";
 
 export const privacyPageContent = {
-  eyebrow: "Privacy information",
-  title: "How CHD Insight AI approaches privacy and research data",
+  title: "Privacy and research data",
   description:
-    "This page explains the intended privacy practices for the public website and research prototype. Institution-approved clinical deployments may require additional policies, agreements, and controls.",
+    "This page explains the intended privacy practices for the public website and research platform. Institution-approved clinical deployments may require additional policies, agreements, and controls.",
   effectiveDate: "20 July 2026",
   importantNotice:
     "Do not submit patient names, medical record numbers, ultrasound files, reports, or other identifying health information through the public contact form.",
@@ -17,7 +16,7 @@ export const privacySections = [
   {
     id: "privacy-scope",
     title: "Scope of this notice",
-    summary: "Public website and research prototype",
+    summary: "Public website and research platform",
     paragraphs: [
       "This notice applies to the CHD Insight AI public website, public contact form, and research demonstration interfaces.",
       "It does not replace the privacy notices, research consent documents, data sharing agreements, or clinical governance policies of a hospital, university, dataset provider, or future deployment partner.",
@@ -80,7 +79,7 @@ export const privacySections = [
     title: "Retention and deletion",
     paragraphs: [
       "Public contact records should be retained only for as long as reasonably needed to manage the enquiry, maintain accountability, resolve disputes, or meet an applicable institutional requirement.",
-      "Research datasets, derived features, model artefacts, and evaluation outputs may follow different retention rules defined by the dataset agreement, academic supervision, and future institutional governance.",
+      "Research datasets, derived features, model artifacts, and evaluation outputs may follow different retention rules defined by the dataset agreement, academic supervision, and future institutional governance.",
     ],
   },
   {
@@ -88,7 +87,7 @@ export const privacySections = [
     title: "Security approach",
     paragraphs: [
       "The project is designed to use access controls, least-privilege permissions, encrypted transport, secure configuration, dependency maintenance, audit-friendly logs, and environment separation where appropriate.",
-      "No internet service can guarantee absolute security. Suspected exposure, misuse, or unauthorised access should be reported through the public contact route without including additional sensitive material.",
+      "No internet service can guarantee absolute security. Suspected exposure, misuse, or unauthorized access should be reported through the public contact route without including additional sensitive material.",
     ],
   },
   {
@@ -108,7 +107,7 @@ export const privacySections = [
     id: "children",
     title: "Children and vulnerable users",
     paragraphs: [
-      "The public website is intended for professional, academic, and general informational use. It is not designed to collect personal information directly from children or to provide personalised medical advice.",
+      "The public website is intended for professional, academic, and general informational use. It is not designed to collect personal information directly from children or to provide personalized medical advice.",
       "Parents, guardians, and patients should direct medical concerns to a qualified healthcare professional or an appropriate care service.",
     ],
   },

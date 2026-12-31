@@ -1,4 +1,4 @@
-import { RoutedExplainabilityScreen } from "@/components/routing/doctor-screen-adapters";
+import { RoutedCaseExplainabilityScreen } from "@/components/routing/doctor-screen-adapters";
 import { CaseCompletedTab } from "@/features/doctor/cases/components/case-completed-tab";
 
 export default async function CaseExplainabilityPage({
@@ -13,7 +13,7 @@ export default async function CaseExplainabilityPage({
       emptyTitle="No explainability record"
       emptyDescription="Explainability becomes available with a completed analysis result."
     >
-      <RoutedExplainabilityScreen analysisId={caseId} />
+      <RoutedCaseExplainabilityScreen caseId={caseId} />
     </CaseCompletedTab>
   );
 }

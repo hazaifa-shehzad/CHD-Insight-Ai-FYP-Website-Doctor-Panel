@@ -8,10 +8,7 @@ import { CaseReviewScreen } from "@/features/analyses/components/case-review-scr
 import { useAnalysisReadiness } from "@/features/analyses/hooks/use-analysis-readiness";
 import { useStartAnalysis } from "@/features/analyses/hooks/use-start-analysis";
 import type { AnalysisEligibilityConfirmation } from "@/features/analyses/components/analysis-confirmation-dialog";
-import {
-  getCaseStatusBadgeClasses,
-  getCaseStatusLabel,
-} from "@/features/cases/utils/case-status.utils";
+import { CasePageHeader } from "@/features/cases/components/case-page-header";
 
 interface AnalysisScreenProps {
   caseId: string;
@@ -79,28 +76,17 @@ export function AnalysisScreen({
   }
 
   return (
-    <motion.main
+    <motion.div
       className="space-y-6"
       initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: shouldReduceMotion ? 0 : 0.28 }}
     >
-      <header className="max-w-3xl">
-        <p className="text-sm font-semibold text-primary">Case review</p>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Prepare {readiness.caseReference} for analysis
-          </h1>
-          <span
-            className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses("ready_for_analysis")}`}
-          >
-            {getCaseStatusLabel("ready_for_analysis")}
-          </span>
-        </div>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
-          Verify the saved clinical information and prenatal ultrasound images before creating an immutable analysis input snapshot.
-        </p>
-      </header>
+      <CasePageHeader
+        title="Review case"
+        description="Check that everything is correct. These details are locked once the analysis starts."
+        caseReference={readiness.caseReference}
+      />
 
       <CaseReviewScreen
         readiness={readiness}
@@ -115,6 +101,6 @@ export function AnalysisScreen({
           imagesEditHref ?? `/doctor/cases/${encodeURIComponent(caseId)}/uploads`
         }
       />
-    </motion.main>
+    </motion.div>
   );
 }

@@ -30,9 +30,9 @@ export interface ReportListItem {
   result: "CHD" | "NON_CHD";
   modelVersion: string;
   reportVersion: number;
-  generatedAt: string;
+  /** Null while the report is still being made. */
+  generatedAt: string | null;
   generatedBy: string;
-  isDemonstration: boolean;
 }
 
 export interface ReportCaseSummary {

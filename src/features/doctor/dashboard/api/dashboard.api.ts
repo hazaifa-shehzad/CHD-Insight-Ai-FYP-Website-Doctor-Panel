@@ -1,57 +1,56 @@
 import axios from "axios";
+import { z } from "zod";
 
-import {
-  DASHBOARD_API_ENDPOINT,
-  MOCK_REQUEST_DELAY_MS,
-} from "@/features/doctor/dashboard/constants/dashboard.constants";
+import { DASHBOARD_API_ENDPOINT } from "@/features/doctor/dashboard/constants/dashboard.constants";
 import type {
   DashboardApiResponse,
   DashboardQueryParams,
   DoctorDashboardData,
 } from "@/features/doctor/dashboard/types/dashboard.types";
-import { buildMockDoctorDashboard } from "@/features/doctor/dashboard/utils/dashboard.utils";
+import { checkResponse } from "@/lib/api-response";
 
-function wait(delayMs: number, signal?: AbortSignal): Promise<void> {
-  if (signal?.aborted) {
-    return Promise.reject(
-      new DOMException("The request was aborted.", "AbortError"),
-    );
-  }
+const metricSchema = z.object({ value: z.number() });
+const pointSchema = z.object({ key: z.string(), value: z.number() });
 
-  return new Promise((resolve, reject) => {
-    const handleAbort = () => {
-      clearTimeout(timeoutId);
-      reject(new DOMException("The request was aborted.", "AbortError"));
-    };
-    const timeoutId = setTimeout(() => {
-      signal?.removeEventListener("abort", handleAbort);
-      resolve();
-    }, delayMs);
+const dashboardSchema = z.object({
+  data: z.object({
+    doctorName: z.string(),
+    lastUpdatedAt: z.string(),
+    metrics: z.object({
+      totalCases: metricSchema,
+      chdCases: metricSchema,
+      nonChdCases: metricSchema,
+      pendingCases: metricSchema,
+    }),
+    caseTrend: z.array(z.object({ totalCases: z.number() })),
+    predictionDistribution: z.array(pointSchema),
+    caseStatus: z.array(pointSchema),
+    recentCases: z.array(
+      z.object({
+        id: z.string().min(1),
+        prediction: z.enum(["chd", "non-chd", "pending"]),
+      }),
+    ),
+    aiService: z.object({
+      status: z.enum(["operational", "degraded", "offline"]),
+    }),
+  }),
+});
 
-    signal?.addEventListener("abort", handleAbort, { once: true });
-  });
-}
-
+/** Every number is counted by the server. Nothing is worked out or filled in here. */
 export async function getDoctorDashboard({
   range,
   signal,
 }: DashboardQueryParams): Promise<DoctorDashboardData> {
-  const mocksEnabled =
-    process.env.NEXT_PUBLIC_USE_DASHBOARD_MOCKS !== "false";
+  const response = await axios.get<unknown>(DASHBOARD_API_ENDPOINT, {
+    params: { range },
+    signal,
+    withCredentials: true,
+  });
 
-  if (mocksEnabled) {
-    await wait(MOCK_REQUEST_DELAY_MS, signal);
-    return buildMockDoctorDashboard(range);
-  }
-
-  const response = await axios.get<DashboardApiResponse>(
-    DASHBOARD_API_ENDPOINT,
-    {
-      params: { range },
-      signal,
-      withCredentials: true,
-    },
-  );
-
-  return response.data.data;
+  return checkResponse<DashboardApiResponse>(
+    response.data,
+    dashboardSchema,
+    "The server did not return valid dashboard data.",
+  ).data;
 }

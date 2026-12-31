@@ -25,7 +25,6 @@ export function ImageComparisonViewer({
     <section aria-labelledby="image-evidence-title" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-primary">Image evidence</p>
           <h2
             id="image-evidence-title"
             className="text-xl font-semibold text-foreground"

@@ -9,11 +9,10 @@ import type { CaseStatus } from "@/features/cases/types/case.types";
 
 export type AiServiceHealth = "operational" | "degraded" | "offline";
 
-export type MetricTone = "neutral" | "critical" | "positive" | "warning";
-
 export interface DashboardMetric {
   value: number;
-  changePercentage: number;
+  /** Null when there is nothing earlier to compare with. */
+  changePercentage: number | null;
   comparisonLabel: string;
 }
 
@@ -41,17 +40,17 @@ export interface ChartDistributionPoint {
 export interface RecentCase {
   id: string;
   caseReference: string;
-  gestationalAgeWeeks: number;
+  gestationalAgeWeeks: number | null;
   submittedAt: string;
   prediction: CasePrediction;
-  confidence: number | null;
+  confidence?: number | null;
   status: CaseStatus;
 }
 
 export interface AiServiceStatusData {
   status: AiServiceHealth;
   latencyMs: number | null;
-  modelVersion: string;
+  modelVersion: string | null;
   lastCheckedAt: string;
 }
 

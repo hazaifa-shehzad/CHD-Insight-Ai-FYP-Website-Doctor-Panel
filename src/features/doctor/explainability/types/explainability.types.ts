@@ -59,6 +59,13 @@ export interface ExplainabilityData {
   limitations: string[];
 }
 
+/** What the server can say today: it has no explanation for the analysis. */
+export interface ExplainabilityAvailability {
+  analysisId: string;
+  available: false;
+  limitations: string[];
+}
+
 export interface ExplainabilityScreenProps {
   analysisId: string;
   onBack?: () => void;

@@ -2,7 +2,14 @@
 
 import { useRef, useState, type DragEvent } from "react";
 import { LuCloudUpload, LuImagePlus } from "react-icons/lu";
-import { ULTRASOUND_ACCEPT_ATTRIBUTE } from "@/features/ultrasound-images/constants/upload.constants";
+import { buttonStyles } from "@/components/ui/button-styles";
+import {
+  MAX_ULTRASOUND_IMAGE_SIZE_BYTES,
+  MIN_ULTRASOUND_IMAGE_HEIGHT,
+  MIN_ULTRASOUND_IMAGE_WIDTH,
+  ULTRASOUND_ACCEPT_ATTRIBUTE,
+  formatFileSize,
+} from "@/features/ultrasound-images/constants/upload.constants";
 
 interface UltrasoundDropzoneProps {
   disabled?: boolean;
@@ -49,10 +56,10 @@ export function UltrasoundDropzone({
         }
       }}
       onDrop={handleDrop}
-      className={`rounded-xl border-2 border-dashed p-6 text-center transition sm:p-8 ${
+      className={`flex flex-col items-center gap-x-5 gap-y-4 rounded-xl border-2 border-dashed p-6 text-center transition-colors md:flex-row md:text-left ${
         isDragging
           ? "border-primary bg-primary/10"
-          : "border-border bg-card hover:border-primary/40 hover:bg-muted/20"
+          : "border-input bg-muted/30 hover:border-primary"
       } ${isDisabled ? "cursor-not-allowed opacity-60" : ""}`}
     >
       <input
@@ -65,31 +72,32 @@ export function UltrasoundDropzone({
         onChange={(event) => selectFiles(event.target.files)}
         aria-label="Choose prenatal ultrasound images"
       />
-      <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+      <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-strong">
         {isDragging ? (
           <LuCloudUpload className="size-6" aria-hidden="true" />
         ) : (
           <LuImagePlus className="size-6" aria-hidden="true" />
         )}
       </span>
-      <h2 className="mt-4 text-base font-semibold text-foreground">
-        {remainingSlots > 0
-          ? "Add prenatal ultrasound images"
-          : "Image limit reached"}
-      </h2>
-      <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-        {remainingSlots > 0
-          ? `Drag images here or browse from your device. ${remainingSlots} slot${remainingSlots === 1 ? "" : "s"} remaining.`
-          : "Remove or replace an existing image before adding another."}
-      </p>
+      <div className="md:flex-1">
+        <h2 className="text-lg font-semibold text-foreground">
+          {remainingSlots > 0
+            ? "Drag ultrasound images here"
+            : "This case has the most images allowed"}
+        </h2>
+        <p className="mt-1 text-[0.9375rem] leading-6 text-muted-foreground">
+          {remainingSlots > 0
+            ? `You can add ${remainingSlots} more. Each file up to ${formatFileSize(MAX_ULTRASOUND_IMAGE_SIZE_BYTES).replace(".0", "")}, at least ${MIN_ULTRASOUND_IMAGE_WIDTH} × ${MIN_ULTRASOUND_IMAGE_HEIGHT} px.`
+            : "Remove or replace an image to add another."}
+        </p>
+      </div>
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={isDisabled}
-        className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60"
+        className={buttonStyles.primary}
       >
-        <LuImagePlus className="size-4" aria-hidden="true" />
-        Browse images
+        Choose images
       </button>
     </div>
   );

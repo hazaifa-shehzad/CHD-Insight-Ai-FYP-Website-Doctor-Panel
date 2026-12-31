@@ -42,9 +42,6 @@ export function DeleteDraftDialog({
             transition={{ duration: 0.2 }}
           >
             <div className="flex items-start gap-4">
-              <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
-                <HiOutlineTrash aria-hidden="true" className="size-6" />
-              </span>
               <div className="min-w-0 flex-1">
                 <Dialog.Title className="text-lg font-semibold text-foreground">
                   Delete {caseReference ?? "draft"}?

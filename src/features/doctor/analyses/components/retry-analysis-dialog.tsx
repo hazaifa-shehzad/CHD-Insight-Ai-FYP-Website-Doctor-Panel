@@ -94,9 +94,6 @@ export function RetryAnalysisDialog({
             transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
           >
             <div className="flex items-start justify-between gap-4">
-              <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <FiRefreshCw className="size-5" aria-hidden="true" />
-              </span>
               <Dialog.Close asChild>
                 <button
                   type="button"

@@ -3,7 +3,7 @@
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { HiOutlineClock, HiOutlineLockClosed } from "react-icons/hi2";
+import { HiOutlineLockClosed } from "react-icons/hi2";
 
 import {
   AUTH_ROUTES,
@@ -51,9 +51,6 @@ export function SessionExpiredDialog({
             className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 border border-border bg-card p-6 text-card-foreground shadow-xl outline-none sm:p-7"
           >
             <div className="flex items-start gap-4">
-              <span className="inline-flex size-11 shrink-0 items-center justify-center bg-primary/10 text-primary ring-1 ring-primary/20">
-                <HiOutlineClock className="size-6" aria-hidden="true" />
-              </span>
               <div className="min-w-0">
                 <AlertDialog.Title className="text-xl font-semibold tracking-tight">
                   Your session has expired

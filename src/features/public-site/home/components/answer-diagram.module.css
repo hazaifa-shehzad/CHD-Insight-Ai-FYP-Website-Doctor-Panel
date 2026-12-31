@@ -1,0 +1,277 @@
+/*
+ * The scene is drawn on a board and one board pixel is var(--u), so everything
+ * scales together. A narrow container gets a taller board.
+ */
+.container {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 47rem;
+  margin-inline: auto;
+}
+/* on a laptop the height decides, so the whole section fits the window */
+@media (min-width: 64rem) and (max-height: 50rem) {
+  .container {
+    max-width: clamp(30.5rem, calc((100svh - 23rem) * 1.767), 47rem);
+  }
+}
+.scene {
+  --u: calc(100cqw / 360);
+  --turn: 14deg;
+  position: relative;
+  height: calc(var(--u) * 520);
+  perspective: calc(var(--u) * 900);
+}
+.stage {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(calc(-9deg + var(--tilt-x, 0) * 1deg))
+    rotateY(calc(var(--tilt-y, 0) * 1deg));
+  transform-style: preserve-3d;
+  transition: transform 0.35s ease-out;
+}
+.stage ul,
+.item {
+  transform-style: preserve-3d;
+}
+.item {
+  position: absolute;
+  left: calc(var(--u) * var(--x));
+  top: calc(var(--u) * var(--y));
+  width: calc(var(--u) * var(--w));
+  height: calc(var(--u) * var(--h));
+  translate: -50% -50%;
+}
+
+/* ---------- lines ---------- */
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+}
+.lines[data-board="wide"] {
+  display: none;
+}
+.tube {
+  stroke: #03485b;
+  stroke-width: 9;
+}
+.shine {
+  stroke: #2ba3bb;
+  stroke-width: 5;
+}
+.pulse {
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-dasharray: 9 191;
+  stroke-dashoffset: 9;
+  animation: pulse 3.6s linear infinite;
+}
+.pulse[data-out] {
+  animation-delay: 1.8s;
+}
+@keyframes pulse {
+  0% {
+    stroke-dashoffset: 9;
+  }
+  50%,
+  100% {
+    stroke-dashoffset: -101;
+  }
+}
+
+/* ---------- what goes in ---------- */
+.input {
+  --w: 126;
+  --h: 92;
+  transform: rotateY(var(--turn));
+}
+.plate {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: calc(var(--u) * 2) solid #e3f0f4;
+  border-radius: calc(var(--u) * 7);
+  background-color: #030c18;
+  box-shadow: 0 calc(var(--u) * 8) calc(var(--u) * 16) rgb(1 40 52 / 0.35);
+}
+.plate:nth-child(1) {
+  transform: translate3d(calc(var(--u) * -14), calc(var(--u) * -14), calc(var(--u) * -44));
+}
+.plate:nth-child(2) {
+  transform: translate3d(0, 0, 0);
+}
+.plate:nth-child(3) {
+  transform: translate3d(calc(var(--u) * 14), calc(var(--u) * 14), calc(var(--u) * 44));
+}
+.sheet {
+  display: grid;
+  align-content: center;
+  gap: calc(var(--u) * 9);
+  padding: 0 calc(var(--u) * 18);
+  border-color: #c5d8e0;
+  background-color: #fff;
+}
+.sheet i {
+  height: calc(var(--u) * 6);
+  border-radius: 99px;
+  background: #7fb4c4;
+}
+.sheet i:first-child {
+  background: #02809c;
+}
+.inputLabel {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + var(--u) * 25);
+  width: max-content;
+  translate: -50% 0;
+  /* level with the front plate, so the plate does not cover it */
+  transform: translate3d(calc(var(--u) * 14), 0, calc(var(--u) * 44));
+  color: #fff;
+  font-size: max(0.875rem, var(--u) * 19);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* ---------- the model ---------- */
+.model {
+  --w: 132;
+  --h: 148;
+}
+.network {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.modelLabel {
+  position: absolute;
+  left: calc(100% + var(--u) * 4);
+  top: 50%;
+  width: max-content;
+  translate: 0 -50%;
+  color: #fff;
+  font-size: max(0.875rem, var(--u) * 19);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* ---------- what comes out ---------- */
+.answer {
+  --w: 154;
+  --h: 132;
+  --depth: calc(var(--u) * 22);
+  transform: rotateY(calc(var(--turn) * -1));
+}
+.front {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 calc(var(--u) * 15);
+  border-radius: 3px;
+  background: #fff;
+  color: #0a2240;
+}
+.front strong {
+  white-space: nowrap;
+  font-size: var(--name, calc(var(--u) * 27));
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.front span {
+  margin-top: calc(var(--u) * 6);
+  font-size: max(0.8125rem, var(--u) * 16);
+  line-height: 1.35;
+}
+.top,
+.side {
+  position: absolute;
+  top: 0;
+}
+.top {
+  left: 0;
+  width: 100%;
+  height: var(--depth);
+  background: #d3e7ec;
+  transform: rotateX(-90deg);
+  transform-origin: top;
+}
+.side {
+  width: var(--depth);
+  height: 100%;
+  background: #8fbccb;
+}
+.side:nth-child(2) {
+  left: 100%;
+  transform: rotateY(90deg);
+  transform-origin: left;
+}
+.side:nth-child(3) {
+  right: 100%;
+  transform: rotateY(-90deg);
+  transform-origin: right;
+}
+/* a soft shadow on the floor under each piece */
+.floor {
+  position: absolute;
+  left: 4%;
+  bottom: calc(var(--u) * -26);
+  width: 92%;
+  height: calc(var(--u) * 22);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(1 40 52 / 0.55), transparent);
+}
+
+@container (min-width: 30rem) {
+  .scene {
+    --u: calc(100cqw / 760);
+    --turn: 25deg;
+    height: calc(var(--u) * 430);
+    perspective: calc(var(--u) * 1500);
+  }
+  .item {
+    left: calc(var(--u) * var(--wx));
+    top: calc(var(--u) * var(--wy));
+  }
+  .lines[data-board="wide"] {
+    display: block;
+  }
+  .lines[data-board="tall"] {
+    display: none;
+  }
+  .input {
+    --w: 172;
+    --h: 125;
+  }
+  .model {
+    --w: 210;
+    --h: 190;
+  }
+  .modelLabel {
+    left: 50%;
+    top: calc(100% + var(--u) * 6);
+    translate: -50% 0;
+  }
+  .answer {
+    --w: 238;
+    --h: 142;
+    --depth: calc(var(--u) * 34);
+    --name: max(1.375rem, calc(var(--u) * 36));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage {
+    transform: rotateX(-9deg);
+    transition: none;
+  }
+  .pulse {
+    display: none;
+  }
+}

@@ -1,27 +1,21 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import { HiArrowPath, HiOutlineExclamationCircle } from "react-icons/hi2";
+import {
+  HiArrowLeft,
+  HiArrowPath,
+  HiOutlineExclamationCircle,
+} from "react-icons/hi2";
 
+import { buttonStyles } from "@/components/ui/button-styles";
 import { useExplainability } from "../hooks/use-explainability";
-import type {
-  ExplainabilityMethod,
-  ExplainabilityScreenProps,
-} from "../types/explainability.types";
-import { ClinicalFeatureImportance } from "./clinical-feature-importance";
-import { ExplainabilityHeader } from "./explainability-header";
+import type { ExplainabilityScreenProps } from "../types/explainability.types";
 import { ExplainabilityLimitations } from "./explainability-limitations";
-import { ExplainabilityMethodCard } from "./explainability-method-card";
 import { ExplainabilitySkeleton } from "./explainability-skeleton";
-import { ExplanationSummary } from "./explanation-summary";
-import { ImageAttentionSummary } from "./image-attention-summary";
-import { ImageComparisonViewer } from "./image-comparison-viewer";
 
 export function ExplainabilityScreen({
   analysisId,
   onBack,
 }: ExplainabilityScreenProps) {
-  const prefersReducedMotion = useReducedMotion();
   const query = useExplainability(analysisId);
 
   if (query.isPending) {
@@ -53,62 +47,29 @@ export function ExplainabilityScreen({
     );
   }
 
-  const data = query.data;
-  const reveal = prefersReducedMotion
-    ? undefined
-    : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 } };
-
   return (
-    <main className="space-y-8 pb-10">
-      <motion.div {...reveal} transition={{ duration: 0.35 }}>
-        <ExplainabilityHeader data={data} onBack={onBack} />
-      </motion.div>
+    <div className="space-y-6 pb-10">
+      {onBack ? (
+        <button type="button" onClick={onBack} className={buttonStyles.quiet}>
+          <HiArrowLeft aria-hidden="true" className="size-4" />
+          Back
+        </button>
+      ) : null}
 
-      <motion.div {...reveal} transition={{ duration: 0.35, delay: 0.05 }}>
-        <ImageComparisonViewer
-          originalImage={data.originalImage}
-          heatmapImage={data.heatmapImage}
-        />
-      </motion.div>
+      <section className="rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          Explainability is not available yet
+        </h1>
+        <p className="mt-3 max-w-2xl leading-7 text-muted-foreground">
+          The system does not have an explanation for this analysis. It cannot
+          show which parts of the images or which clinical values influenced
+          the result.
+        </p>
+      </section>
 
-      <motion.div
-        {...reveal}
-        transition={{ duration: 0.35, delay: 0.1 }}
-        className="grid gap-5 xl:grid-cols-[0.9fr_1.1fr]"
-      >
-        <ImageAttentionSummary regions={data.attentionRegions} />
-        <ExplanationSummary summary={data.summary} />
-      </motion.div>
-
-      <motion.div {...reveal} transition={{ duration: 0.35, delay: 0.15 }}>
-        <ClinicalFeatureImportance features={data.clinicalFeatures} />
-      </motion.div>
-
-      <motion.section
-        {...reveal}
-        transition={{ duration: 0.35, delay: 0.2 }}
-        aria-labelledby="methods-title"
-        className="space-y-4"
-      >
-        <div>
-          <p className="text-sm font-medium text-primary">Methodology</p>
-          <h2
-            id="methods-title"
-            className="text-xl font-semibold text-foreground"
-          >
-            Explanation methods used
-          </h2>
-        </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          {data.methods.map((method: ExplainabilityMethod) => (
-            <ExplainabilityMethodCard key={method.id} method={method} />
-          ))}
-        </div>
-      </motion.section>
-
-      <motion.div {...reveal} transition={{ duration: 0.35, delay: 0.25 }}>
-        <ExplainabilityLimitations limitations={data.limitations} />
-      </motion.div>
-    </main>
+      {query.data.limitations.length > 0 ? (
+        <ExplainabilityLimitations limitations={query.data.limitations} />
+      ) : null}
+    </div>
   );
 }

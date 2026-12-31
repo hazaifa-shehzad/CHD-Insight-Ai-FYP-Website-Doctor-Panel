@@ -16,11 +16,6 @@ export const AUTH_ROUTES = {
   authenticatedHome: "/doctor/dashboard",
 } as const;
 
-export const AUTH_DEMO_CREDENTIALS = {
-  email: "doctor@chdinsight.ai",
-  password: "password",
-} as const;
-
 export const AUTH_QUERY_KEYS = {
   all: ["auth"] as const,
   currentUser: ["auth", "current-user"] as const,
@@ -36,6 +31,8 @@ export const AUTH_VALIDATION = {
 export const AUTH_MESSAGES = {
   loginSuccess: "Welcome back. Your secure session is ready.",
   logoutSuccess: "You have been signed out securely.",
+  logoutFailed:
+    "You are still signed in. The server did not confirm the sign-out. Please try again.",
   forgotPasswordSuccess:
     "If an account exists for this email, password reset instructions have been sent.",
   resetPasswordSuccess: "Your password has been updated successfully.",
@@ -46,18 +43,18 @@ export const AUTH_MESSAGES = {
 
 export const AUTH_STYLES = {
   field:
-    "h-11 w-full border border-input bg-background px-3 text-sm text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60",
-  label: "text-sm font-medium text-foreground",
+    "h-12 w-full rounded-lg border border-input bg-card px-3.5 text-base text-foreground outline-none transition placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60",
+  label: "text-[0.9375rem] font-semibold text-foreground",
   primaryButton:
-    "inline-flex h-11 w-full items-center justify-center gap-2 bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60",
+    "inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-base font-semibold text-primary-foreground transition hover:bg-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60",
   secondaryButton:
-    "inline-flex h-10 items-center justify-center border border-border bg-background px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60",
+    "inline-flex h-11 items-center justify-center rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60",
   inlineLink:
-    "font-medium text-primary underline-offset-4 transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+    "font-semibold text-primary-strong underline-offset-4 transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
   error:
-    "border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive",
+    "rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive",
   success:
-    "border border-primary/25 bg-primary/10 px-3 py-2.5 text-sm text-foreground",
+    "rounded-lg bg-accent px-4 py-3 text-sm text-foreground",
   checkbox:
     "size-4 shrink-0 border border-input bg-background accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
 } as const;

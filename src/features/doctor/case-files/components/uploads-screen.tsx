@@ -1,128 +1,180 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { FiArrowLeft, FiArrowRight, FiFileText, FiImage } from "react-icons/fi";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
 import { toast } from "sonner";
 
-import { useUltrasoundImages } from "@/features/doctor/ultrasound-images/hooks/use-ultrasound-images";
-import { UltrasoundImagesScreen } from "@/features/doctor/ultrasound-images/components/ultrasound-images-screen";
-import { SupportingDocumentsScreen } from "./supporting-documents-screen";
+import { buttonStyles } from "@/components/ui/button-styles";
+import { CaseActionBar } from "@/features/cases/components/case-action-bar";
+import { CasePageHeader } from "@/features/cases/components/case-page-header";
+import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
 import { useCase } from "@/features/cases/hooks/use-case";
 import { getCasePermissions } from "@/features/cases/utils/case-permissions";
-import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
+import { UltrasoundImagesScreen } from "@/features/doctor/ultrasound-images/components/ultrasound-images-screen";
+import { useUltrasoundImages } from "@/features/doctor/ultrasound-images/hooks/use-ultrasound-images";
+import { isImageEligibleForAnalysis } from "@/features/doctor/ultrasound-images/utils/is-image-eligible-for-analysis";
+import { SupportingDocumentsScreen } from "./supporting-documents-screen";
+
+type UploadTab = "images" | "documents";
+
+const TABS: ReadonlyArray<{ id: UploadTab; label: string; note: string }> = [
+  { id: "images", label: "Ultrasound images", note: "Required" },
+  { id: "documents", label: "Supporting documents", note: "Optional" },
+];
 
 export function UploadsScreen({
   caseId,
   initialTab = "images",
 }: {
   caseId: string;
-  initialTab?: "images" | "documents";
+  initialTab?: UploadTab;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isWorkflow = searchParams.get("workflow") === "1";
-  const [tab, setTab] = useState<"images" | "documents">(initialTab);
+  const [tab, setTab] = useState<UploadTab>(initialTab);
+  const tabRefs = useRef<Partial<Record<UploadTab, HTMLButtonElement | null>>>(
+    {},
+  );
   const images = useUltrasoundImages(caseId);
   const caseQuery = useCase(caseId);
   const permissions = caseQuery.data
     ? getCasePermissions(caseQuery.data)
     : null;
-  const imageCount = images.data?.data.length ?? 0;
+  const records = images.data?.data ?? [];
+  const waiting = records.filter(
+    (image) => !isImageEligibleForAnalysis(image),
+  ).length;
+
+  const hint = images.isPending
+    ? "Loading images…"
+    : records.length === 0
+      ? "Add at least one ultrasound image to continue."
+      : waiting > 0
+        ? `${waiting} image${waiting === 1 ? " is" : "s are"} not ready for analysis yet.`
+        : "Next, check the whole case before you run the analysis.";
+
+  const moveBetweenTabs = (event: KeyboardEvent) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const next: UploadTab = tab === "images" ? "documents" : "images";
+    setTab(next);
+    tabRefs.current[next]?.focus();
+  };
 
   return (
-    <main className="min-w-0 space-y-6">
-      <header>
-        <p className="text-sm font-semibold text-primary">Case uploads</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
-          Upload case files
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          AI input images and clinical-reference documents are stored
-          separately.
-        </p>
-      </header>
-      <div className="grid grid-cols-2 rounded-xl border border-border bg-muted/40 p-1">
-        <button
-          type="button"
-          onClick={() => setTab("images")}
-          className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold ${tab === "images" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+    <div className="min-w-0 space-y-6">
+      <CasePageHeader
+        title="Uploads"
+        description="Add the ultrasound images for the AI analysis. You can also attach reports for your own reference."
+        caseReference={caseQuery.data?.caseReference}
+      />
+
+      <section className="rounded-xl border border-border bg-card shadow-sm">
+        <div
+          role="tablist"
+          aria-label="Type of upload"
+          onKeyDown={moveBetweenTabs}
+          className="flex border-b border-border px-2 sm:px-5"
         >
-          <FiImage aria-hidden="true" /> Ultrasound Images
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("documents")}
-          className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold ${tab === "documents" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
-        >
-          <FiFileText aria-hidden="true" /> Supporting Documents
-        </button>
-      </div>
-      {tab === "images" ? (
-        <div className="space-y-3">
-          <h2 className="text-xl font-semibold">
-            Ultrasound Images — Used for AI Analysis
-          </h2>
-          <UltrasoundImagesScreen
-            caseId={caseId}
-            caseReference={caseQuery.data?.caseReference}
-            readOnly={permissions ? !permissions.canChangeUltrasoundImages : true}
-            statusMessage={permissions?.message}
-          />
+          {TABS.map(({ id, label, note }) => (
+            <button
+              key={id}
+              ref={(node) => {
+                tabRefs.current[id] = node;
+              }}
+              type="button"
+              role="tab"
+              id={`uploads-tab-${id}`}
+              aria-selected={tab === id}
+              aria-controls="uploads-panel"
+              tabIndex={tab === id ? 0 : -1}
+              onClick={() => setTab(id)}
+              className={`-mb-px flex flex-1 flex-col items-start border-b-[3px] px-3 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:flex-none ${
+                tab === id
+                  ? "border-primary text-primary-strong"
+                  : "border-transparent text-foreground hover:border-input"
+              }`}
+            >
+              <span className="font-semibold leading-snug">{label}</span>
+              <span className="text-sm text-muted-foreground">{note}</span>
+            </button>
+          ))}
         </div>
-      ) : (
-        <SupportingDocumentsScreen
-          caseId={caseId}
-          readOnly={
-            permissions ? !permissions.canChangeSupportingDocuments : true
-          }
-          statusMessage={permissions?.message}
-        />
-      )}
-      <footer className="sticky bottom-3 z-20 flex flex-col gap-3 rounded-xl border border-border bg-background/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:justify-between">
-        <button
-          type="button"
-          onClick={() =>
-            router.push(
-              isWorkflow
-                ? CASE_ROUTES.workflow.clinicalData(caseId)
-                : `${CASE_ROUTES.details(caseId)}/clinical-data`,
-            )
-          }
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold"
+
+        <div
+          role="tabpanel"
+          id="uploads-panel"
+          aria-labelledby={`uploads-tab-${tab}`}
+          className="p-5 sm:p-7"
         >
-          <FiArrowLeft aria-hidden="true" /> Back
-        </button>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          {permissions?.canChangeUltrasoundImages ||
-          permissions?.canChangeSupportingDocuments ? (
+          {tab === "images" ? (
+            <UltrasoundImagesScreen
+              caseId={caseId}
+              readOnly={
+                permissions ? !permissions.canChangeUltrasoundImages : true
+              }
+              statusMessage={permissions?.message}
+            />
+          ) : (
+            <SupportingDocumentsScreen
+              caseId={caseId}
+              readOnly={
+                permissions ? !permissions.canChangeSupportingDocuments : true
+              }
+              statusMessage={permissions?.message}
+            />
+          )}
+        </div>
+      </section>
+
+      <CaseActionBar
+        hint={hint}
+        back={
+          <button
+            type="button"
+            onClick={() =>
+              router.push(
+                isWorkflow
+                  ? CASE_ROUTES.workflow.clinicalData(caseId)
+                  : `${CASE_ROUTES.details(caseId)}/clinical-data`,
+              )
+            }
+            className={buttonStyles.quiet}
+          >
+            <FiArrowLeft aria-hidden="true" /> Back to clinical data
+          </button>
+        }
+      >
+        {permissions?.canChangeUltrasoundImages ||
+        permissions?.canChangeSupportingDocuments ? (
           <button
             type="button"
             onClick={() => {
               toast.success("Uploads saved as draft");
               router.push(CASE_ROUTES.details(caseId));
             }}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 text-sm font-semibold"
+            className={`${buttonStyles.secondary} h-12`}
           >
             Save as draft
           </button>
-          ) : null}
-          <button
-            type="button"
-            disabled={imageCount < 1 || images.isFetching}
-            onClick={() =>
-              router.push(
-                isWorkflow
-                  ? CASE_ROUTES.workflow.review(caseId)
-                  : `${CASE_ROUTES.details(caseId)}/review`,
-              )
-            }
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Continue to review <FiArrowRight aria-hidden="true" />
-          </button>
-        </div>
-      </footer>
-    </main>
+        ) : null}
+        <button
+          type="button"
+          disabled={records.length < 1 || images.isFetching}
+          onClick={() =>
+            router.push(
+              isWorkflow
+                ? CASE_ROUTES.workflow.review(caseId)
+                : `${CASE_ROUTES.details(caseId)}/review`,
+            )
+          }
+          className={`${buttonStyles.primary} h-12`}
+        >
+          Continue to review <FiArrowRight aria-hidden="true" />
+        </button>
+      </CaseActionBar>
+    </div>
   );
 }

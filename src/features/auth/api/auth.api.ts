@@ -1,4 +1,5 @@
 import axios from "axios";
+import { z } from "zod";
 
 import {
   AUTH_API_BASE_URL,
@@ -12,6 +13,29 @@ import type {
   PasswordActionResponse,
   ResetPasswordRequest,
 } from "@/auth/types/auth.types";
+import { checkResponse } from "@/lib/api-response";
+
+const accountSchema = z.object({
+  user: z.object({
+    id: z.string().min(1),
+    email: z.string().min(1),
+    role: z.enum(["doctor", "clinical_staff", "researcher"]),
+  }),
+});
+
+const readAccount = <T>(payload: unknown): T =>
+  checkResponse<T>(
+    payload,
+    accountSchema,
+    "The sign-in service did not return a valid account.",
+  );
+
+const readPasswordAction = (payload: unknown): PasswordActionResponse =>
+  checkResponse<PasswordActionResponse>(
+    payload,
+    z.object({ message: z.string().min(1) }),
+    "The sign-in service did not confirm the request.",
+  );
 
 const authClient = axios.create({
   baseURL: AUTH_API_BASE_URL,
@@ -25,54 +49,55 @@ const authClient = axios.create({
 
 export const authApi = {
   async login(payload: LoginRequest): Promise<AuthSession> {
-    const response = await authClient.post<AuthSession>(
+    const response = await authClient.post<unknown>(
       AUTH_ENDPOINTS.login,
       payload,
     );
 
-    return response.data;
+    return readAccount<AuthSession>(response.data);
   },
 
   async logout(): Promise<void> {
-    await authClient.post(AUTH_ENDPOINTS.logout);
+    const response = await authClient.post(AUTH_ENDPOINTS.logout);
+    if (response.status !== 204) throw new Error("The sign-out was not confirmed.");
   },
 
   async forgotPassword(
     payload: ForgotPasswordRequest,
   ): Promise<PasswordActionResponse> {
-    const response = await authClient.post<PasswordActionResponse>(
+    const response = await authClient.post<unknown>(
       AUTH_ENDPOINTS.forgotPassword,
       payload,
     );
 
-    return response.data;
+    return readPasswordAction(response.data);
   },
 
   async resetPassword(
     payload: ResetPasswordRequest,
   ): Promise<PasswordActionResponse> {
-    const response = await authClient.post<PasswordActionResponse>(
+    const response = await authClient.post<unknown>(
       AUTH_ENDPOINTS.resetPassword,
       payload,
     );
 
-    return response.data;
+    return readPasswordAction(response.data);
   },
 
   async getCurrentUser(signal?: AbortSignal): Promise<CurrentUserResponse> {
-    const response = await authClient.get<CurrentUserResponse>(
+    const response = await authClient.get<unknown>(
       AUTH_ENDPOINTS.currentUser,
       { signal },
     );
 
-    return response.data;
+    return readAccount<CurrentUserResponse>(response.data);
   },
 
   async refreshSession(): Promise<AuthSession> {
-    const response = await authClient.post<AuthSession>(
+    const response = await authClient.post<unknown>(
       AUTH_ENDPOINTS.refreshSession,
     );
 
-    return response.data;
+    return readAccount<AuthSession>(response.data);
   },
 } as const;

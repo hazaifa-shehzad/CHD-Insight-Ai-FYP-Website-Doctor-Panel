@@ -50,5 +50,5 @@ export const REPORT_SORT_OPTIONS: Array<{
 }> = [
   { value: "newest", label: "Newest first" },
   { value: "oldest", label: "Oldest first" },
-  { value: "case-asc", label: "Case ID A–Z" },
+  { value: "case-asc", label: "Case ID A to Z" },
 ];

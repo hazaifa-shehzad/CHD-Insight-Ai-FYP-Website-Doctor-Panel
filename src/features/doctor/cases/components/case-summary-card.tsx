@@ -16,8 +16,6 @@ import {
 
 interface CaseSummaryCardProps {
   clinicalCase: ClinicalCase;
-  compact?: boolean;
-  showIdentity?: boolean;
 }
 
 function formatDate(value: string): string {
@@ -30,8 +28,6 @@ function formatDate(value: string): string {
 
 export function CaseSummaryCard({
   clinicalCase,
-  compact = false,
-  showIdentity = true,
 }: CaseSummaryCardProps) {
   const progress = getCaseProgress(clinicalCase.status);
   const metrics = [
@@ -60,16 +56,14 @@ export function CaseSummaryCard({
             className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight text-foreground"
             id={`case-summary-${clinicalCase.id}`}
           >
-            {showIdentity ? clinicalCase.caseReference : "Case overview"}
-            {showIdentity ? (
-              <span
-                className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
+            {clinicalCase.caseReference}
+            <span
+                className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
                   clinicalCase.status,
                 )}`}
               >
                 {getCaseStatusLabel(clinicalCase.status)}
               </span>
-            ) : null}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Study {formatDate(clinicalCase.studyDate)}
@@ -77,7 +71,7 @@ export function CaseSummaryCard({
         </div>
         <div className="flex flex-wrap gap-2">
           <span
-            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${getCasePriorityBadgeClasses(
+            className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-semibold capitalize ${getCasePriorityBadgeClasses(
               clinicalCase.priority,
             )}`}
           >
@@ -98,7 +92,7 @@ export function CaseSummaryCard({
             >
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Icon aria-hidden="true" className="size-4" />
-                <span className="text-xs font-medium uppercase tracking-wide">
+                <span className="text-sm font-medium">
                   {metric.label}
                 </span>
               </div>
@@ -110,28 +104,6 @@ export function CaseSummaryCard({
           );
         })}
       </div>
-
-      {!compact ? (
-        <div className="mt-5">
-          <div className="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground">
-            <span>Case workflow</span>
-            <span>{progress}%</span>
-          </div>
-          <div
-            aria-label={`Case workflow is ${progress}% complete`}
-            aria-valuemax={100}
-            aria-valuemin={0}
-            aria-valuenow={progress}
-            className="h-2 overflow-hidden rounded-full bg-muted"
-            role="progressbar"
-          >
-            <div
-              className="h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-        </div>
-      ) : null}
     </section>
   );
 }

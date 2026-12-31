@@ -2,9 +2,11 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 
+import { CasePageHeader } from "@/features/cases/components/case-page-header";
 import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
 import { ClinicalDataScreen } from "@/features/doctor/clinical-data/components/clinical-data-screen";
 import { ExplainabilityScreen } from "@/features/doctor/explainability/components/explainability-screen";
+import { CaseLatestAnalysis } from "@/features/doctor/results/components/case-result-screen";
 import { ReportDetailsScreen } from "@/features/doctor/reports/components/report-details-screen";
 import { UltrasoundImagesScreen } from "@/features/doctor/ultrasound-images/components/ultrasound-images-screen";
 
@@ -31,16 +33,22 @@ export function RoutedUltrasoundImagesScreen({ caseId }: { caseId: string }) {
   const searchParams = useSearchParams();
   const isWorkflow = searchParams.get("workflow") === "1";
   return (
-    <UltrasoundImagesScreen
-      caseId={caseId}
-      onContinue={() =>
-        router.push(
-          isWorkflow
-            ? CASE_ROUTES.workflow.review(caseId)
-            : `${CASE_ROUTES.details(caseId)}/review`,
-        )
-      }
-    />
+    <div className="space-y-6">
+      <CasePageHeader
+        title="Ultrasound images"
+        description="Add the ultrasound images for the AI analysis."
+      />
+      <UltrasoundImagesScreen
+        caseId={caseId}
+        onContinue={() =>
+          router.push(
+            isWorkflow
+              ? CASE_ROUTES.workflow.review(caseId)
+              : `${CASE_ROUTES.details(caseId)}/review`,
+          )
+        }
+      />
+    </div>
   );
 }
 
@@ -55,6 +63,14 @@ export function RoutedExplainabilityScreen({
       analysisId={analysisId}
       onBack={() => router.back()}
     />
+  );
+}
+
+export function RoutedCaseExplainabilityScreen({ caseId }: { caseId: string }) {
+  return (
+    <CaseLatestAnalysis caseId={caseId}>
+      {(analysisId) => <RoutedExplainabilityScreen analysisId={analysisId} />}
+    </CaseLatestAnalysis>
   );
 }
 

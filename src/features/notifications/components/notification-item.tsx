@@ -87,7 +87,7 @@ export function NotificationItem({
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
                   <span>{notification.metadata.caseReference}</span>
                   <span
-                    className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${getCaseStatusBadgeClasses(
+                    className={`inline-flex rounded-md px-1.5 py-0.5 text-xs ${getCaseStatusBadgeClasses(
                       caseStatus,
                     )}`}
                   >
