@@ -1,34 +1,38 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsMutating } from "@tanstack/react-query";
+import { useState } from "react";
 import { LuArrowRight, LuRefreshCw } from "react-icons/lu";
 import { toast } from "sonner";
 import { buttonStyles } from "@/components/ui/button-styles";
-import { ANALYSIS_QUERY_KEYS } from "@/features/analyses/constants/analysis.constants";
 import { CaseActionBar } from "@/features/cases/components/case-action-bar";
+import {
+  caseFileMutationKey,
+  fileError,
+  useCaseFileMutation,
+} from "@/features/doctor/case-files/hooks/use-case-file-mutation";
+import { useUploadRequirements } from "@/features/doctor/case-files/hooks/use-upload-requirements";
+import { ultrasoundImagesApi } from "@/features/ultrasound-images/api/ultrasound-images.api";
 import { ImageUploadCard } from "@/features/ultrasound-images/components/image-upload-card";
 import { ImageValidationErrors } from "@/features/ultrasound-images/components/image-validation-errors";
-import { RemoveImageDialog } from "@/features/ultrasound-images/components/remove-image-dialog";
+import { RemoveFileDialog } from "@/features/ultrasound-images/components/remove-file-dialog";
 import { ReplaceImageDialog } from "@/features/ultrasound-images/components/replace-image-dialog";
+import { UploadRulesNotice } from "@/features/doctor/case-files/components/upload-rules-notice";
 import { UltrasoundDropzone } from "@/features/ultrasound-images/components/ultrasound-dropzone";
 import { UltrasoundImageViewer } from "@/features/ultrasound-images/components/ultrasound-image-viewer";
 import { UltrasoundImagesSkeleton } from "@/features/ultrasound-images/components/ultrasound-images-skeleton";
 import { UploadedImagesGrid } from "@/features/ultrasound-images/components/uploaded-images-grid";
-import { UPLOAD_REQUIREMENTS } from "@/features/ultrasound-images/constants/upload.constants";
-import { ultrasoundImagesApi } from "@/features/ultrasound-images/api/ultrasound-images.api";
-import { ultrasoundImagesQueryKey } from "@/features/doctor/ultrasound-images/hooks/use-ultrasound-images";
-import { useRemoveUltrasoundImage } from "@/features/ultrasound-images/hooks/use-remove-ultrasound-image";
-import { useUltrasoundImages } from "@/features/ultrasound-images/hooks/use-ultrasound-images";
-import { useUploadUltrasoundImage } from "@/features/ultrasound-images/hooks/use-upload-ultrasound-image";
+import { getViewLabel } from "@/features/ultrasound-images/constants/upload.constants";
+import { useImageUploads } from "@/features/ultrasound-images/hooks/use-image-uploads";
+import {
+  ultrasoundImagesQueryKey,
+  useUltrasoundImages,
+} from "@/features/ultrasound-images/hooks/use-ultrasound-images";
 import type {
-  PendingUltrasoundImage,
+  ImageConfirmation,
   UltrasoundImageRecord,
   UltrasoundImageValidationError,
 } from "@/features/ultrasound-images/types/ultrasound-image.types";
-import { createImagePreview } from "@/features/ultrasound-images/utils/create-image-preview";
-import { revokeImagePreview } from "@/features/ultrasound-images/utils/revoke-image-preview";
-import { validateUltrasoundImage } from "@/features/ultrasound-images/utils/validate-ultrasound-image";
 
 interface UltrasoundImagesScreenProps {
   caseId: string;
@@ -44,12 +48,20 @@ export function UltrasoundImagesScreen({
   statusMessage,
 }: UltrasoundImagesScreenProps) {
   const imagesQuery = useUltrasoundImages(caseId);
-  const queryClient = useQueryClient();
-  const uploadMutation = useUploadUltrasoundImage(caseId);
-  const removeMutation = useRemoveUltrasoundImage(caseId);
-  const [pendingImages, setPendingImages] = useState<PendingUltrasoundImage[]>(
-    [],
+  const requirements = useUploadRequirements();
+  const uploads = useImageUploads(caseId);
+  const listKey = ultrasoundImagesQueryKey(caseId);
+  const removal = useCaseFileMutation(caseId, listKey, (imageId: string) =>
+    ultrasoundImagesApi.remove(caseId, imageId),
   );
+  const confirmation = useCaseFileMutation(
+    caseId,
+    listKey,
+    ({ id, answers }: { id: string; answers: ImageConfirmation }) =>
+      ultrasoundImagesApi.confirm(caseId, id, answers),
+  );
+  const changing =
+    useIsMutating({ mutationKey: caseFileMutationKey(caseId) }) > 0;
   const [selectionErrors, setSelectionErrors] = useState<
     UltrasoundImageValidationError[]
   >([]);
@@ -61,204 +73,56 @@ export function UltrasoundImagesScreen({
   );
   const [replaceImage, setReplaceImage] =
     useState<UltrasoundImageRecord | null>(null);
-  const uploadControllers = useRef(new Map<string, AbortController>());
 
-  const uploadedImages = useMemo(() => imagesQuery.data?.data ?? [], [imagesQuery.data?.data]);
-  const occupiedPendingSlots = pendingImages.filter(
-    (item) => item.errors.length === 0,
+  const rules = requirements.data;
+  const uploadedImages = imagesQuery.data ?? [];
+  const waiting = uploads.items.filter(
+    (item) => item.status !== "error",
   ).length;
-  const remainingSlots = Math.max(
-    0,
-    UPLOAD_REQUIREMENTS.maximumImages - uploadedImages.length - occupiedPendingSlots,
-  );
-  const isUploading = pendingImages.some(
-    (item) => item.status === "validating" || item.status === "uploading",
-  );
-
-  const updatePendingImage = (
-    clientId: string,
-    updates: Partial<PendingUltrasoundImage>,
-  ) => {
-    setPendingImages((current) =>
-      current.map((item) =>
-        item.clientId === clientId ? { ...item, ...updates } : item,
-      ),
-    );
-  };
-
-  const removePendingImage = (clientId: string) => {
-    uploadControllers.current.get(clientId)?.abort();
-    uploadControllers.current.delete(clientId);
-    setPendingImages((current) => {
-      const item = current.find((candidate) => candidate.clientId === clientId);
-      revokeImagePreview(item?.previewUrl);
-      return current.filter((candidate) => candidate.clientId !== clientId);
-    });
-  };
-
-  const uploadPreparedImage = async (
-    clientId: string,
-    file: File,
-    previewUrl: string,
-    width: number,
-    height: number,
-  ) => {
-    const controller = new AbortController();
-    uploadControllers.current.set(clientId, controller);
-    updatePendingImage(clientId, {
-      previewUrl,
-      width,
-      height,
-      status: "uploading",
-      progress: 0,
-      errors: [],
-    });
-
-    try {
-      await uploadMutation.mutateAsync({
-        file,
-        signal: controller.signal,
-        onProgress: (progress) => updatePendingImage(clientId, { progress }),
-      });
-      uploadControllers.current.delete(clientId);
-      removePendingImage(clientId);
-    } catch {
-      if (controller.signal.aborted) {
-        removePendingImage(clientId);
-        return;
-      }
-      uploadControllers.current.delete(clientId);
-      updatePendingImage(clientId, {
-        status: "error",
-        progress: 0,
-        errors: [],
-      });
-    }
-  };
-
-  const prepareImage = async (file: File) => {
-    const clientId = crypto.randomUUID();
-    const pendingItem: PendingUltrasoundImage = {
-      clientId,
-      file,
-      previewUrl: "",
-      status: "validating",
-      progress: 0,
-      errors: [],
-    };
-    setPendingImages((current) => [...current, pendingItem]);
-
-    const validation = await validateUltrasoundImage(file);
-    if (!validation.isValid || !validation.width || !validation.height) {
-      updatePendingImage(clientId, {
-        status: "error",
-        errors: validation.errors,
-        width: validation.width,
-        height: validation.height,
-      });
-      return;
-    }
-
-    try {
-      const preview = await createImagePreview(file);
-      await uploadPreparedImage(
-        clientId,
-        file,
-        preview.url,
-        preview.width,
-        preview.height,
-      );
-    } catch {
-      updatePendingImage(clientId, {
-        status: "error",
-        errors: [
-          {
-            code: "unreadable_image",
-            fileName: file.name,
-            message: "The image preview could not be prepared.",
-          },
-        ],
-      });
-    }
-  };
+  const remainingSlots = rules
+    ? Math.max(0, rules.maximumImages - uploadedImages.length - waiting)
+    : 0;
+  const nameOf = (image: UltrasoundImageRecord) =>
+    `Image ${uploadedImages.findIndex(({ id }) => id === image.id) + 1}: ${getViewLabel(image.cardiacView)}`;
 
   const handleFilesSelected = (files: File[]) => {
-    setSelectionErrors([]);
-    const knownFiles = new Set([
-      ...uploadedImages.map(
-        (image) =>
-          `${(image.originalFilename ?? image.displayName).toLowerCase()}:${image.sizeBytes}`,
-      ),
-      ...pendingImages.map(
-        (image) => `${image.file.name.toLowerCase()}:${image.file.size}`,
-      ),
-    ]);
-    const uniqueFiles = files.filter((file) => {
-      const key = `${file.name.toLowerCase()}:${file.size}`;
-      if (knownFiles.has(key)) return false;
-      knownFiles.add(key);
-      return true;
-    });
-    const duplicates = files.filter((file) => !uniqueFiles.includes(file));
-    const acceptedFiles = uniqueFiles.slice(0, remainingSlots);
-    const rejectedFiles = uniqueFiles.slice(remainingSlots);
-
-    if (rejectedFiles.length > 0) {
-      setSelectionErrors([
-        ...duplicates.map((file) => ({
-          code: "duplicate_file" as const,
-          fileName: file.name,
-          message: "This image is already selected or uploaded.",
-        })),
-        ...rejectedFiles.map((file) => ({
-          code: "image_limit_exceeded" as const,
-          fileName: file.name,
-          message: `This case supports up to ${UPLOAD_REQUIREMENTS.maximumImages} ultrasound images.`,
-        })),
-      ]);
-    } else if (duplicates.length > 0) {
-      setSelectionErrors(
-        duplicates.map((file) => ({
-          code: "duplicate_file",
-          fileName: file.name,
-          message: "This image is already selected or uploaded.",
-        })),
-      );
-    }
-
-    acceptedFiles.forEach((file) => void prepareImage(file));
-  };
-
-  const retryUpload = (item: PendingUltrasoundImage) => {
-    if (!item.previewUrl || !item.width || !item.height) return;
-    void uploadPreparedImage(
-      item.clientId,
-      item.file,
-      item.previewUrl,
-      item.width,
-      item.height,
+    if (!rules) return;
+    setSelectionErrors(
+      files.slice(remainingSlots).map((file) => ({
+        code: "image_limit_exceeded",
+        fileName: file.name,
+        message: `This case can hold up to ${rules.maximumImages} ultrasound images.`,
+      })),
     );
+    uploads.add(files.slice(0, remainingSlots), rules);
   };
 
   const confirmRemove = () => {
     if (!removeImage) return;
-    removeMutation.mutate(removeImage.id, {
-      onSuccess: () => setRemoveImage(null),
+    removal.mutate(removeImage.id, {
+      onSuccess: () => toast.success("Image removed from this case."),
+      onError: (error) =>
+        toast.error("Image not removed", { description: fileError(error) }),
+      onSettled: () => setRemoveImage(null),
     });
   };
 
   const confirmImage = async (
     image: UltrasoundImageRecord,
-    input: Parameters<typeof ultrasoundImagesApi.confirm>[2],
+    answers: ImageConfirmation,
   ) => {
     try {
-      await ultrasoundImagesApi.confirm(caseId, image.id, input);
-    } catch {
-      toast.error("The image could not be confirmed. Please try again.");
-      return;
+      const saved = await confirmation.mutateAsync({ id: image.id, answers });
+      toast.success(
+        saved.clinicalValidationStatus === "CLINICIAN_CONFIRMED"
+          ? "Image confirmed."
+          : "Answers saved. This image is not confirmed.",
+      );
+      return true;
+    } catch (error) {
+      toast.error("Answers not saved", { description: fileError(error) });
+      return false;
     }
-    await queryClient.invalidateQueries({ queryKey: ultrasoundImagesQueryKey(caseId) });
-    await queryClient.invalidateQueries({ queryKey: ANALYSIS_QUERY_KEYS.readiness(caseId) });
   };
 
   return (
@@ -271,13 +135,22 @@ export function UltrasoundImagesScreen({
 
       {!readOnly ? (
         <div>
-          <UltrasoundDropzone
-            remainingSlots={remainingSlots}
-            disabled={imagesQuery.isLoading}
-            onFilesSelected={handleFilesSelected}
-          />
+          {rules ? (
+            <UltrasoundDropzone
+              rules={rules}
+              remainingSlots={remainingSlots}
+              disabled={!imagesQuery.isSuccess}
+              onFilesSelected={handleFilesSelected}
+            />
+          ) : (
+            <UploadRulesNotice
+              loading={requirements.isFetching}
+              onRetry={() => void requirements.refetch()}
+            />
+          )}
           <p className="mt-3 text-[0.9375rem] leading-6 text-muted-foreground">
-            Use anonymized images only. No name, ID or date should be visible.
+            Use anonymized images only. Look at each picture yourself: the
+            system can&apos;t find a name, ID or date written inside it.
           </p>
         </div>
       ) : null}
@@ -287,21 +160,22 @@ export function UltrasoundImagesScreen({
         onDismiss={() => setSelectionErrors([])}
       />
 
-      {pendingImages.length > 0 ? (
+      {uploads.items.length > 0 ? (
         <section aria-labelledby="pending-uploads-title" className="space-y-4">
           <h2
             id="pending-uploads-title"
             className="text-lg font-semibold text-foreground"
           >
-            {isUploading ? "Uploading" : "Not uploaded"}
+            {uploads.running ? "Uploading" : "Not uploaded"}
           </h2>
           <div className="grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {pendingImages.map((item) => (
+            {uploads.items.map((item) => (
               <ImageUploadCard
                 key={item.clientId}
                 item={item}
-                onDismiss={() => removePendingImage(item.clientId)}
-                onRetry={() => retryUpload(item)}
+                onDismiss={() => uploads.dismiss(item)}
+                onRetry={() => rules && uploads.retry(item, rules)}
+                onRecheck={() => void uploads.recheck(item)}
               />
             ))}
           </div>
@@ -343,16 +217,18 @@ export function UltrasoundImagesScreen({
               Images in this case
             </h2>
             <p className="text-[0.9375rem] text-muted-foreground">
-              {uploadedImages.length} of {UPLOAD_REQUIREMENTS.maximumImages}{" "}
-              added
+              {uploadedImages.length}
+              {rules ? ` of ${rules.maximumImages}` : ""} added
             </p>
           </div>
           <UploadedImagesGrid
             images={uploadedImages}
+            views={rules?.supportedCardiacViews ?? []}
+            busy={changing}
             onView={setViewerImage}
             onReplace={setReplaceImage}
             onRemove={setRemoveImage}
-            onConfirm={(image, input) => void confirmImage(image, input)}
+            onConfirm={confirmImage}
             readOnly={readOnly}
           />
         </section>
@@ -367,7 +243,7 @@ export function UltrasoundImagesScreen({
       {onContinue ? (
         <CaseActionBar
           hint={
-            isUploading
+            uploads.running || changing
               ? "Wait for the uploads to finish."
               : uploadedImages.length === 0
                 ? "Add at least one ultrasound image to continue."
@@ -377,7 +253,9 @@ export function UltrasoundImagesScreen({
           <button
             type="button"
             onClick={onContinue}
-            disabled={uploadedImages.length === 0 || isUploading}
+            disabled={
+              uploadedImages.length === 0 || uploads.running || changing
+            }
             className={`${buttonStyles.primary} h-12`}
           >
             Continue to review
@@ -388,28 +266,32 @@ export function UltrasoundImagesScreen({
 
       <UltrasoundImageViewer
         image={viewerImage}
-        open={Boolean(viewerImage)}
+        title={viewerImage ? nameOf(viewerImage) : "Ultrasound image"}
         onOpenChange={(open) => {
           if (!open) setViewerImage(null);
         }}
       />
-      <RemoveImageDialog
-        image={removeImage}
+      <RemoveFileDialog
+        kind="image"
+        title="Remove this ultrasound image?"
+        description="New analyses will not use it. An analysis that already used it keeps its record."
         open={Boolean(removeImage)}
-        isRemoving={removeMutation.isPending}
+        isRemoving={removal.isPending}
         onOpenChange={(open) => {
-          if (!open && !removeMutation.isPending) setRemoveImage(null);
+          if (!open && !removal.isPending) setRemoveImage(null);
         }}
         onConfirm={confirmRemove}
       />
-      {!readOnly ? <ReplaceImageDialog
-        caseId={caseId}
-        image={replaceImage}
-        open={Boolean(replaceImage)}
-        onOpenChange={(open) => {
-          if (!open) setReplaceImage(null);
-        }}
-      /> : null}
+      {!readOnly && replaceImage && rules ? (
+        <ReplaceImageDialog
+          key={replaceImage.id}
+          caseId={caseId}
+          image={replaceImage}
+          images={uploadedImages}
+          rules={rules}
+          onClose={() => setReplaceImage(null)}
+        />
+      ) : null}
     </div>
   );
 }

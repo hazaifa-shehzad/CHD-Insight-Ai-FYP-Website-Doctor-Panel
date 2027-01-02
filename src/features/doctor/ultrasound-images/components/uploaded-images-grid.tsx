@@ -4,26 +4,30 @@ import { useId, useState } from "react";
 import { FiAlertTriangle, FiCheck, FiMaximize2 } from "react-icons/fi";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { controlStyles } from "@/components/ui/field-styles";
-import { UltrasoundImagePreview } from "@/features/ultrasound-images/components/ultrasound-image-preview";
+import { StoredImagePreview } from "@/features/ultrasound-images/components/ultrasound-image-preview";
+import { formatFileSize } from "@/features/doctor/case-files/utils/file-content";
 import {
   ULTRASOUND_VIEW_OPTIONS,
-  formatFileSize,
+  getViewLabel,
 } from "@/features/ultrasound-images/constants/upload.constants";
-import type { UltrasoundImageRecord } from "@/features/ultrasound-images/types/ultrasound-image.types";
-
-type ConfirmInput = {
-  cardiacView: UltrasoundImageRecord["cardiacView"];
-  fetalCardiacUltrasoundConfirmed: boolean;
-  deIdentificationConfirmed: boolean;
-  qualityConfirmed: boolean;
-};
+import type {
+  CardiacView,
+  ImageConfirmation,
+  UltrasoundImageRecord,
+} from "@/features/ultrasound-images/types/ultrasound-image.types";
 
 interface UploadedImagesGridProps {
   images: UltrasoundImageRecord[];
+  views: readonly CardiacView[];
   onView: (image: UltrasoundImageRecord) => void;
   onReplace: (image: UltrasoundImageRecord) => void;
   onRemove: (image: UltrasoundImageRecord) => void;
-  onConfirm?: (image: UltrasoundImageRecord, input: ConfirmInput) => void;
+  /** Resolves to true only when the server has saved the answers. */
+  onConfirm: (
+    image: UltrasoundImageRecord,
+    input: ImageConfirmation,
+  ) => Promise<boolean>;
+  busy?: boolean;
   readOnly?: boolean;
 }
 
@@ -65,19 +69,19 @@ const CONFIRMATIONS = [
 
 export function UploadedImagesGrid({
   images,
+  views,
   onView,
   onReplace,
   onRemove,
   onConfirm,
+  busy = false,
   readOnly = false,
 }: UploadedImagesGridProps) {
   return (
     <ul className="grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
       {images.map((image, index) => {
-        const viewLabel =
-          ULTRASOUND_VIEW_OPTIONS.find(
-            (option) => option.value === image.cardiacView,
-          )?.label ?? "Unknown or unsupported";
+        const viewLabel = getViewLabel(image.cardiacView);
+        const editable = !readOnly && !image.readOnly;
         const status = getImageStatus(image);
         const StatusIcon = status.tone === "good" ? FiCheck : FiAlertTriangle;
 
@@ -92,8 +96,8 @@ export function UploadedImagesGrid({
               className="relative block w-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
               aria-label={`View image ${index + 1} larger`}
             >
-              <UltrasoundImagePreview
-                src={image.url}
+              <StoredImagePreview
+                image={image}
                 alt={`Image ${index + 1}, ${viewLabel}`}
                 className="aspect-[4/3]"
               />
@@ -109,28 +113,35 @@ export function UploadedImagesGrid({
                 <StatusIcon className="size-4 shrink-0" aria-hidden="true" />
                 {status.label}
               </p>
-              <p
-                className="mt-3 font-semibold text-foreground"
-                title={image.safeDisplayName}
-              >
+              <p className="mt-3 font-semibold text-foreground">
                 Image {index + 1}: {viewLabel}
               </p>
               <p className="text-sm text-muted-foreground">
-                {formatFileSize(image.fileSize)}, {image.width} × {image.height}{" "}
-                px
+                {formatFileSize(image.sizeBytes)}, {image.width} ×{" "}
+                {image.height} px
               </p>
 
-              {!readOnly &&
-              onConfirm &&
-              image.clinicalValidationStatus === "CONFIRMATION_REQUIRED" ? (
-                <ImageConfirmation image={image} onConfirm={onConfirm} />
+              {editable && image.usedInAnalysis ? (
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                  An earlier analysis used this image, so its answers are
+                  locked. You can still replace or remove it.
+                </p>
+              ) : editable ? (
+                <ImageConfirmationForm
+                  key={image.updatedAt}
+                  image={image}
+                  views={views}
+                  busy={busy}
+                  onConfirm={onConfirm}
+                />
               ) : null}
             </div>
 
-            {!readOnly ? (
+            {editable ? (
               <div className="flex gap-1 border-t border-border p-1.5">
                 <button
                   type="button"
+                  disabled={busy}
                   onClick={() => onReplace(image)}
                   aria-label={`Replace image ${index + 1}`}
                   className={`${buttonStyles.quiet} flex-1`}
@@ -139,6 +150,7 @@ export function UploadedImagesGrid({
                 </button>
                 <button
                   type="button"
+                  disabled={busy}
                   onClick={() => onRemove(image)}
                   aria-label={`Remove image ${index + 1}`}
                   className={`${buttonStyles.quietDanger} flex-1`}
@@ -154,23 +166,49 @@ export function UploadedImagesGrid({
   );
 }
 
-function ImageConfirmation({
+/** Starts from the saved answers, so a new or replaced image starts with none. */
+function ImageConfirmationForm({
   image,
+  views,
+  busy,
   onConfirm,
 }: {
   image: UltrasoundImageRecord;
-  onConfirm: NonNullable<UploadedImagesGridProps["onConfirm"]>;
+  views: readonly CardiacView[];
+  busy: boolean;
+  onConfirm: UploadedImagesGridProps["onConfirm"];
 }) {
   const viewId = useId();
   const [cardiacView, setCardiacView] = useState(image.cardiacView);
   const [confirmed, setConfirmed] = useState({
-    fetalCardiacUltrasoundConfirmed: false,
-    deIdentificationConfirmed: false,
-    qualityConfirmed: false,
+    fetalCardiacUltrasoundConfirmed: image.fetalCardiacUltrasoundConfirmed,
+    deIdentificationConfirmed: image.deIdentificationConfirmed,
+    qualityConfirmed: image.qualityConfirmed,
   });
+  const saved = image.clinicalValidationStatus !== "CONFIRMATION_REQUIRED";
+  const [editing, setEditing] = useState(!saved);
+  const [saving, setSaving] = useState(false);
   const ready =
     cardiacView !== "UNKNOWN_OR_UNSUPPORTED" &&
     Object.values(confirmed).every(Boolean);
+
+  async function submit() {
+    setSaving(true);
+    if ((await onConfirm(image, { cardiacView, ...confirmed })) && saved)
+      setEditing(false);
+    setSaving(false);
+  }
+
+  if (!editing)
+    return (
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className={`${buttonStyles.quiet} -ml-3 mt-2`}
+      >
+        Change answers
+      </button>
+    );
 
   return (
     <div className="mt-4 space-y-3 border-t border-border pt-4">
@@ -184,16 +222,15 @@ function ImageConfirmation({
         <select
           id={viewId}
           value={cardiacView}
+          disabled={saving}
           onChange={(event) =>
-            setCardiacView(
-              event.target.value as UltrasoundImageRecord["cardiacView"],
-            )
+            setCardiacView(event.target.value as CardiacView)
           }
           className={`h-12 ${controlStyles}`}
         >
           <option value="UNKNOWN_OR_UNSUPPORTED">Choose a view</option>
-          {ULTRASOUND_VIEW_OPTIONS.filter(
-            (option) => option.value !== "UNKNOWN_OR_UNSUPPORTED",
+          {ULTRASOUND_VIEW_OPTIONS.filter((option) =>
+            views.includes(option.value),
           ).map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -210,6 +247,7 @@ function ImageConfirmation({
             <input
               type="checkbox"
               className="size-5 shrink-0 accent-primary"
+              disabled={saving}
               checked={confirmed[key]}
               onChange={(event) =>
                 setConfirmed((current) => ({
@@ -224,11 +262,15 @@ function ImageConfirmation({
       </div>
       <button
         type="button"
-        disabled={!ready}
-        onClick={() => onConfirm(image, { cardiacView, ...confirmed })}
+        disabled={saving || busy || (!ready && !saved)}
+        onClick={() => void submit()}
         className={`${buttonStyles.primary} w-full`}
       >
-        Confirm image
+        {saving
+          ? "Saving…"
+          : ready || !saved
+            ? "Confirm image"
+            : "Withdraw confirmation"}
       </button>
     </div>
   );

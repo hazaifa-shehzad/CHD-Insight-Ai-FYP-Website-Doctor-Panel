@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { parseObservation } from "../utils/number-limits";
 import type { UseFormReturn } from "react-hook-form";
 import { useController } from "react-hook-form";
 import { LuCheck, LuCircleAlert, LuPlus } from "react-icons/lu";
@@ -30,10 +32,7 @@ export function ClinicalField({ field, form }: ClinicalFieldProps) {
     id,
     labelId: `${id}-label`,
     describedBy:
-      [
-        field.description ? `${id}-note` : "",
-        errorMessage ? `${id}-error` : "",
-      ]
+      [field.description ? `${id}-note` : "", errorMessage ? `${id}-error` : ""]
         .filter(Boolean)
         .join(" ") || undefined,
     invalid: Boolean(errorMessage),
@@ -47,15 +46,14 @@ export function ClinicalField({ field, form }: ClinicalFieldProps) {
   const labelText = (
     <>
       {field.label}
-      {field.requiredForAnalysis ? (
+      {field.requiredForCompletion ? (
         <span aria-hidden="true" className="ml-1 text-destructive">
           *
         </span>
       ) : null}
     </>
   );
-  const labelClassName =
-    "block text-[0.9375rem] font-semibold text-foreground";
+  const labelClassName = "block text-[0.9375rem] font-semibold text-foreground";
 
   return (
     <div
@@ -70,7 +68,7 @@ export function ClinicalField({ field, form }: ClinicalFieldProps) {
           {labelText}
         </label>
       )}
-      {field.inputType === "number" ? (
+      {field.inputType === "number" || field.inputType === "number-array" ? (
         <NumberInput field={field} form={form} ids={ids} />
       ) : null}
       {field.inputType === "select" ? (
@@ -89,7 +87,7 @@ export function ClinicalField({ field, form }: ClinicalFieldProps) {
           placeholder={field.placeholder}
           rows={field.rows ?? 3}
           {...form.register(field.key, {
-            setValueAs: (value: unknown) => (value === "" ? undefined : value),
+            setValueAs: (value: unknown) => (value === "" ? null : value),
           })}
         />
       ) : null}
@@ -123,33 +121,87 @@ function NumberInput({
   form,
   ids,
 }: ClinicalFieldProps & { ids: FieldIds }) {
+  const { field: control } = useController({
+    name: field.key,
+    control: form.control,
+  });
+  const value = control.value;
+  const ordered = field.inputType === "number-array";
+  const items = Array.isArray(value) && value.length ? value : [value];
+  function update(index: number, next: number | null) {
+    if (!ordered || !Array.isArray(value)) control.onChange(next);
+    else if (!value.length) control.onChange([next]);
+    else control.onChange(value.map((v, i) => (index === i ? next : v)));
+  }
   return (
-    <span className="relative block">
-      <input
-        aria-describedby={ids.describedBy}
-        aria-invalid={ids.invalid}
-        aria-required={field.requiredForAnalysis}
-        className={`h-12 appearance-none [-moz-appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none ${field.unit ? "pr-20" : ""} ${controlStyles}`}
-        id={ids.id}
-        inputMode="decimal"
-        max={field.maximum}
-        min={field.minimum}
-        placeholder={field.placeholder}
-        step={field.step}
-        type="number"
-        {...form.register(field.key, {
-          setValueAs: (value: unknown) =>
-            value === "" || value === undefined || value === null
-              ? undefined
-              : Number(value),
-        })}
-      />
-      {field.unit ? (
-        <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-muted-foreground">
-          {field.unit}
-        </span>
-      ) : null}
-    </span>
+    <div className="space-y-2">
+      {items.map((item, index) => (
+        <div
+          className="flex items-center gap-2"
+          key={String(Array.isArray(value)) + "-" + index}
+        >
+          {items.length > 1 && (
+            <span className="text-sm text-muted-foreground">{index + 1}</span>
+          )}
+          <input
+            id={index ? ids.id + "-" + index : ids.id}
+            type="text"
+            inputMode={ordered ? "decimal" : "numeric"}
+            defaultValue={
+              typeof item === "number" && Number.isFinite(item) ? item : ""
+            }
+            aria-label={
+              index ? field.label + " observation " + (index + 1) : field.label
+            }
+            aria-required={!index && field.requiredForCompletion}
+            aria-describedby={ids.describedBy}
+            aria-invalid={ids.invalid}
+            className={`h-12 ${controlStyles}`}
+            onBlur={control.onBlur}
+            onFocus={(event) => {
+              // Unreadable text is not kept when the section is left. Coming back to
+              // the empty box means missing, so it must not stay invalid unseen.
+              if (!event.target.value && typeof item === "number")
+                update(index, null);
+            }}
+            onChange={(event) => {
+              update(index, parseObservation(event.target.value));
+            }}
+          />
+        </div>
+      ))}
+      {ordered && (
+        <div className="flex flex-wrap gap-3 text-sm font-medium text-primary">
+          {items.length < (field.maximumItems ?? 1) && (
+            <button
+              type="button"
+              aria-label={"Add observation for " + field.label}
+              onClick={() =>
+                control.onChange([
+                  ...items.map((n) => (typeof n === "number" ? n : null)),
+                  null,
+                ])
+              }
+            >
+              + Add observation
+            </button>
+          )}
+          {items.length > 1 && (
+            <button
+              type="button"
+              onClick={() => control.onChange(items.slice(0, -1))}
+            >
+              Remove last
+            </button>
+          )}
+          {Array.isArray(value) && value.length > 0 && (
+            <button type="button" onClick={() => control.onChange(null)}>
+              Clear all
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -165,24 +217,40 @@ function ChoiceRow({
     name: field.key,
     control: form.control,
   });
+  // The contract does not verify what the numeric source codes mean, and forbids
+  // offering physical activity code 3. A code already on the record stays visible.
+  const savedValue = form.formState.defaultValues?.[field.key];
+  const options = field.allowedOptions?.filter(
+    ({ value }) =>
+      typeof value !== "number" ||
+      value === controlled.value ||
+      value === savedValue,
+  );
 
   return (
     <div
       aria-describedby={ids.describedBy}
       aria-labelledby={ids.labelId}
-      className={choiceStyles.row}
+      className={
+        choiceStyles.row + " h-auto min-h-12 flex-wrap [&>label]:min-h-10"
+      }
       id={ids.id}
       role="radiogroup"
       tabIndex={-1}
     >
-      {field.allowedOptions?.map(({ value, label }) => (
-        <label className={`${choiceStyles.item} ${value === NOT_RECORDED ? choiceStyles.onQuiet : choiceStyles.on}`} key={value}>
+      {options?.map(({ value, label }) => (
+        <label
+          className={`${choiceStyles.item} ${value === NOT_RECORDED ? choiceStyles.onQuiet : choiceStyles.on}`}
+          key={value}
+        >
           <input
-            checked={(controlled.value || NOT_RECORDED) === value}
+            checked={(controlled.value ?? NOT_RECORDED) === value}
             className={choiceStyles.input}
             name={ids.id}
             onBlur={controlled.onBlur}
-            onChange={() => controlled.onChange(value)}
+            onChange={() =>
+              controlled.onChange(value === NOT_RECORDED ? null : value)
+            }
             type="radio"
             value={value}
           />
@@ -202,14 +270,29 @@ function HistoryOptions({
     name: field.key,
     control: form.control,
   });
-  const chosen = Array.isArray(controlled.value) ? controlled.value : [];
+  const [filter, setFilter] = useState("");
+  const chosen = Array.isArray(controlled.value)
+    ? controlled.value.filter(
+        (entry): entry is string => typeof entry === "string",
+      )
+    : [];
+  const unknown = chosen.filter(
+    (key) => !field.allowedOptions?.some((option) => option.value === key),
+  );
+  const atLimit = chosen.length >= (field.maximumItems ?? 0);
   const options = field.allowedOptions?.map(({ value, label }) => {
+    if (typeof value !== "string") return null;
     const isOn = chosen.includes(value);
+    if (!isOn && !label.toLowerCase().includes(filter.trim().toLowerCase()))
+      return null;
     const Icon = isOn ? LuCheck : LuPlus;
 
     return (
       <button
         aria-pressed={isOn}
+        disabled={
+          atLimit && !isOn && value !== "none" && !chosen.includes("none")
+        }
         className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3.5 text-left text-[0.9375rem] font-medium leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 ${
           isOn
             ? "border-primary bg-primary text-primary-foreground"
@@ -236,7 +319,42 @@ function HistoryOptions({
       role="group"
       tabIndex={-1}
     >
-      {options}
+      <p className="w-full text-sm text-muted-foreground">
+        {chosen.length} of {field.maximumItems} selected. Leave empty if
+        unknown.
+      </p>
+      {chosen.length > 0 && (
+        <p className="w-full text-sm wrap-anywhere">
+          {chosen
+            .map(
+              (key) =>
+                field.allowedOptions?.find((o) => o.value === key)?.label ??
+                key,
+            )
+            .join(", ")}
+        </p>
+      )}
+      <input
+        type="search"
+        className={controlStyles + " h-11"}
+        aria-label={"Filter " + field.label}
+        placeholder="Filter options"
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+      />
+      {unknown.map((key) => (
+        <button
+          key={key}
+          type="button"
+          className="text-sm text-destructive"
+          onClick={() => controlled.onChange(chosen.filter((v) => v !== key))}
+        >
+          Remove unavailable term · {key}
+        </button>
+      ))}
+      <div className="flex max-h-60 w-full flex-wrap gap-2 overflow-y-auto p-1">
+        {options}
+      </div>
     </div>
   );
 }

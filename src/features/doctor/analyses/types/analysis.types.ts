@@ -73,7 +73,6 @@ export interface UltrasoundReviewImage {
   fileSizeBytes: number;
   width?: number;
   height?: number;
-  previewUrl?: string;
   cardiacView?: string;
   technicalValidationStatus?: string;
   clinicalValidationStatus?: string;

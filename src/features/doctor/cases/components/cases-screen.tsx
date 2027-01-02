@@ -2,81 +2,51 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useDeferredValue, useState } from "react";
+import { useEffect, useState } from "react";
 import { HiOutlineExclamationTriangle, HiOutlinePlus } from "react-icons/hi2";
-import { toast } from "sonner";
 
 import { ArchiveCaseDialog } from "@/features/cases/components/archive-case-dialog";
 import { CaseDetailsDrawer } from "@/features/cases/components/case-details-drawer";
 import { CaseFilters } from "@/features/cases/components/case-filters";
 import { CasesTable } from "@/features/cases/components/cases-table";
 import { CasesTableSkeleton } from "@/features/cases/components/cases-table-skeleton";
-import { DeleteDraftDialog } from "@/features/cases/components/delete-draft-dialog";
 import {
   CASE_ROUTES,
   DEFAULT_CASE_QUERY,
 } from "@/features/cases/constants/case.constants";
-import { useArchiveCase } from "@/features/cases/hooks/use-archive-case";
 import { useCases } from "@/features/cases/hooks/use-cases";
-import { useDeleteDraftCase } from "@/features/cases/hooks/use-delete-draft-case";
 import type { ClinicalCase } from "@/features/cases/types/case.types";
 import {
   resetCaseQuery,
   updateCaseQuery,
 } from "@/features/cases/utils/case-query.utils";
 
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : "An unexpected error occurred.";
-}
+import { caseError } from "../utils/case-errors";
 
 export function CasesScreen() {
   const prefersReducedMotion = useReducedMotion();
   const [query, setQuery] = useState(DEFAULT_CASE_QUERY);
   const [previewCaseId, setPreviewCaseId] = useState<string | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<ClinicalCase | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<ClinicalCase | null>(null);
-  const deferredSearch = useDeferredValue(query.search);
-  const casesQuery = useCases({ ...query, search: deferredSearch });
-  const archiveMutation = useArchiveCase();
-  const deleteMutation = useDeleteDraftCase();
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    if (search.trim() === query.search) return;
+    const timer = setTimeout(
+      () =>
+        setQuery((current) =>
+          updateCaseQuery(current, { search: search.trim() }),
+        ),
+      300,
+    );
+    return () => clearTimeout(timer);
+  }, [search, query.search]);
 
-  const handleArchive = async (reason: string) => {
-    if (!archiveTarget) {
-      return;
-    }
-
-    try {
-      await archiveMutation.mutateAsync({
-        caseId: archiveTarget.id,
-        input: { reason },
-      });
-      toast.success(`${archiveTarget.caseReference} was archived.`);
-      setArchiveTarget(null);
-    } catch (error) {
-      toast.error("Unable to archive case", {
-        description: getErrorMessage(error),
-      });
-      throw error;
-    }
-  };
-
-  const handleDeleteDraft = async () => {
-    if (!deleteTarget) {
-      return;
-    }
-
-    try {
-      await deleteMutation.mutateAsync(deleteTarget.id);
-      toast.success(`${deleteTarget.caseReference} draft was deleted.`);
-      setDeleteTarget(null);
-    } catch (error) {
-      toast.error("Unable to delete draft", {
-        description: getErrorMessage(error),
-      });
-    }
-  };
+  const casesQuery = useCases(query);
+  const lastPage = Math.max(1, casesQuery.data?.totalPages ?? query.page);
+  if (casesQuery.isSuccess && query.page > lastPage) {
+    setQuery({ ...query, page: lastPage });
+  }
+  const searching = search.trim() !== query.search;
 
   return (
     <div className="w-full space-y-6">
@@ -91,8 +61,8 @@ export function CasesScreen() {
             Cases
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-            Review anonymized prenatal CHD cases, monitor clinical workflow,
-            and manage draft or archived records.
+            Review anonymized prenatal CHD cases, monitor clinical workflow, and
+            manage draft or archived records.
           </p>
         </div>
         <Link
@@ -110,26 +80,26 @@ export function CasesScreen() {
         transition={{ duration: 0.3, delay: 0.05 }}
       >
         <CaseFilters
-          disabled={casesQuery.isFetching && !casesQuery.data}
           onPriorityChange={(priority) =>
             setQuery((current) => updateCaseQuery(current, { priority }))
           }
-          onReset={() => setQuery(resetCaseQuery())}
-          onSearchChange={(search) =>
-            setQuery((current) => updateCaseQuery(current, { search }))
-          }
+          onReset={() => {
+            setSearch("");
+            setQuery(resetCaseQuery());
+          }}
+          onSearchChange={setSearch}
           onStatusChange={(status) =>
             setQuery((current) => updateCaseQuery(current, { status }))
           }
           priority={query.priority}
-          search={query.search}
+          search={search}
           status={query.status}
         />
       </motion.div>
 
-      {casesQuery.isPending ? <CasesTableSkeleton /> : null}
+      {searching || casesQuery.isPending ? <CasesTableSkeleton /> : null}
 
-      {casesQuery.isError ? (
+      {!searching && casesQuery.isError ? (
         <section className="rounded-xl border border-destructive/30 bg-destructive/5 px-5 py-10 text-center">
           <HiOutlineExclamationTriangle
             aria-hidden="true"
@@ -139,7 +109,7 @@ export function CasesScreen() {
             Unable to load cases
           </h2>
           <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted-foreground">
-            {getErrorMessage(casesQuery.error)}
+            {caseError(casesQuery.error)}
           </p>
           <button
             className="mt-5 inline-flex h-10 items-center justify-center rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -151,7 +121,7 @@ export function CasesScreen() {
         </section>
       ) : null}
 
-      {casesQuery.data ? (
+      {!searching && casesQuery.isSuccess ? (
         <motion.div
           animate={{ opacity: 1 }}
           initial={prefersReducedMotion ? false : { opacity: 0 }}
@@ -160,7 +130,11 @@ export function CasesScreen() {
           <CasesTable
             data={casesQuery.data.items}
             onArchive={setArchiveTarget}
-            onDeleteDraft={setDeleteTarget}
+            filtered={
+              Boolean(query.search) ||
+              query.status !== "all" ||
+              query.priority !== "all"
+            }
             onPageChange={(page) =>
               setQuery((current) => updateCaseQuery(current, { page }))
             }
@@ -192,28 +166,13 @@ export function CasesScreen() {
         }}
         open={Boolean(previewCaseId)}
       />
-      <ArchiveCaseDialog
-        caseReference={archiveTarget?.caseReference}
-        isSubmitting={archiveMutation.isPending}
-        onConfirm={handleArchive}
-        onOpenChange={(open) => {
-          if (!open && !archiveMutation.isPending) {
-            setArchiveTarget(null);
-          }
-        }}
-        open={Boolean(archiveTarget)}
-      />
-      <DeleteDraftDialog
-        caseReference={deleteTarget?.caseReference}
-        isSubmitting={deleteMutation.isPending}
-        onConfirm={handleDeleteDraft}
-        onOpenChange={(open) => {
-          if (!open && !deleteMutation.isPending) {
-            setDeleteTarget(null);
-          }
-        }}
-        open={Boolean(deleteTarget)}
-      />
+      {archiveTarget && (
+        <ArchiveCaseDialog
+          key={archiveTarget.id}
+          clinicalCase={archiveTarget}
+          onClose={() => setArchiveTarget(null)}
+        />
+      )}
     </div>
   );
 }

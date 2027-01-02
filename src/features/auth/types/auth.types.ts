@@ -1,4 +1,4 @@
-export type AuthUserRole = "doctor" | "clinical_staff" | "researcher";
+export type AuthUserRole = "doctor";
 
 export interface AuthUser {
   id: string;
@@ -13,7 +13,7 @@ export interface AuthUser {
 
 export interface AuthSession {
   user: AuthUser;
-  expiresAt?: string;
+  expiresAt?: string | null;
 }
 
 export interface CurrentUserResponse {

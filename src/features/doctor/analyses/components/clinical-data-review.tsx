@@ -47,7 +47,6 @@ export function ClinicalDataReview({
   const isEmpty = (group: (typeof groups)[number]) =>
     group.fields.every(({ value }) => value === NOT_RECORDED);
   const emptyGroups = groups.filter(isEmpty);
-  const missing = clinical.requiredFields - clinical.completedFields;
 
   return (
     <section
@@ -60,13 +59,11 @@ export function ClinicalDataReview({
             id="clinical-review-title"
             className="text-xl font-semibold text-foreground"
           >
-            Clinical data
+            Research input review
           </h2>
           <p className="mt-1 text-[0.9375rem] leading-6 text-muted-foreground">
-            {missing > 0
-              ? `${missing} required ${missing === 1 ? "field is" : "fields are"} missing.`
-              : "All required fields are filled."}{" "}
-            Last saved {formatDate(clinical.lastUpdatedAt)}.
+            {clinical.completedFields} of {clinical.requiredFields} source
+            fields shown. Updated {formatDate(clinical.lastUpdatedAt)}.
           </p>
         </div>
         {editHref ? (
@@ -82,17 +79,21 @@ export function ClinicalDataReview({
 
       {clinical.fields.length > 0 ? (
         <div className="mt-5 divide-y divide-border border-t border-border">
-          {groups.filter((group) => !isEmpty(group)).map((group) => {
-            const shown = group.fields.filter(
-              ({ value }) => value !== NOT_RECORDED,
-            );
-            const empty = group.fields.filter(
-              ({ value }) => value === NOT_RECORDED,
-            );
+          {groups
+            .filter((group) => !isEmpty(group))
+            .map((group) => {
+              const shown = group.fields.filter(
+                ({ value }) => value !== NOT_RECORDED,
+              );
+              const empty = group.fields.filter(
+                ({ value }) => value === NOT_RECORDED,
+              );
 
-            return (
-              <div key={group.id} className="py-5 last:pb-0">
-                <h3 className="font-semibold text-foreground">{group.title}</h3>
+              return (
+                <div key={group.id} className="py-5 last:pb-0">
+                  <h3 className="font-semibold text-foreground">
+                    {group.title}
+                  </h3>
                   <dl className="mt-3 grid gap-x-10 gap-y-2.5 sm:grid-cols-2">
                     {shown.map((field) => (
                       <div
@@ -121,15 +122,14 @@ export function ClinicalDataReview({
                       </div>
                     ))}
                   </dl>
-                {empty.length > 0 ? (
-                  <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                    Not recorded:{" "}
-                    {empty.map(({ label }) => label).join(", ")}
-                  </p>
-                ) : null}
-              </div>
-            );
-          })}
+                  {empty.length > 0 ? (
+                    <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                      Not recorded: {empty.map(({ label }) => label).join(", ")}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
           {emptyGroups.length > 0 ? (
             <div className="py-5 last:pb-0">
               <h3 className="font-semibold text-foreground">
@@ -143,7 +143,7 @@ export function ClinicalDataReview({
         </div>
       ) : (
         <p className="mt-5 border-t border-border pt-5 text-[0.9375rem] text-muted-foreground">
-          No clinical data has been saved yet.
+          No reviewed source fields were returned.
         </p>
       )}
     </section>

@@ -1,20 +1,25 @@
+"use client";
+
 import Link from "next/link";
-import { FiAlertTriangle, FiCheck, FiImage } from "react-icons/fi";
+import { useState } from "react";
+import { FiAlertTriangle, FiCheck } from "react-icons/fi";
 import { buttonStyles } from "@/components/ui/button-styles";
 import type {
   ImageReviewSummary,
   UltrasoundReviewImage,
 } from "@/features/analyses/types/analysis.types";
-import { ULTRASOUND_VIEW_OPTIONS } from "@/features/ultrasound-images/constants/upload.constants";
+import { StoredImagePreview } from "@/features/ultrasound-images/components/ultrasound-image-preview";
+import { UltrasoundImageViewer } from "@/features/ultrasound-images/components/ultrasound-image-viewer";
+import { getViewLabel } from "@/features/ultrasound-images/constants/upload.constants";
 
 interface ImageReviewProps {
+  caseId: string;
   images: ImageReviewSummary;
   editHref?: string;
 }
 
-const getViewName = (image: UltrasoundReviewImage) =>
-  ULTRASOUND_VIEW_OPTIONS.find(({ value }) => value === image.cardiacView)
-    ?.label ?? image.viewLabel;
+const getTitle = (image: UltrasoundReviewImage, index: number) =>
+  `Image ${index + 1}: ${getViewLabel(image.cardiacView)}`;
 
 /** What is still wrong with an image, in plain words. Empty when it is ready. */
 function getProblems(image: UltrasoundReviewImage): string[] {
@@ -38,7 +43,22 @@ function getProblems(image: UltrasoundReviewImage): string[] {
   return problems;
 }
 
-export function ImageReview({ images, editHref }: ImageReviewProps) {
+export function ImageReview({ caseId, images, editHref }: ImageReviewProps) {
+  const [opened, setOpened] = useState<number | null>(null);
+  const toStored = ({
+    id,
+    fileSizeBytes,
+    width,
+    height,
+  }: UltrasoundReviewImage) => ({
+    id,
+    caseId,
+    sizeBytes: fileSizeBytes,
+    width,
+    height,
+  });
+  const current = opened === null ? undefined : images.images[opened];
+
   return (
     <section
       className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-7"
@@ -75,29 +95,20 @@ export function ImageReview({ images, editHref }: ImageReviewProps) {
 
             return (
               <li key={image.id}>
-                <a
-                  href={image.previewUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`Open ${getViewName(image)} in a new tab`}
-                  className="flex aspect-[16/10] items-center justify-center overflow-hidden rounded-lg bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                <button
+                  type="button"
+                  onClick={() => setOpened(index)}
+                  aria-label={`View image ${index + 1} larger`}
+                  className="block w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
-                  {image.previewUrl ? (
-                    <span
-                      className="h-full w-full bg-contain bg-center bg-no-repeat"
-                      style={{
-                        backgroundImage: `url(${JSON.stringify(image.previewUrl)})`,
-                      }}
-                    />
-                  ) : (
-                    <FiImage
-                      className="size-10 text-white/60"
-                      aria-hidden="true"
-                    />
-                  )}
-                </a>
+                  <StoredImagePreview
+                    image={toStored(image)}
+                    alt={getTitle(image, index)}
+                    className="aspect-[16/10] rounded-lg"
+                  />
+                </button>
                 <p className="mt-3 font-semibold text-foreground">
-                  Image {index + 1}: {getViewName(image)}
+                  {getTitle(image, index)}
                 </p>
                 {problems.length === 0 ? (
                   <p className="mt-0.5 flex items-center gap-1.5 text-[0.9375rem] leading-6 text-emerald-800">
@@ -126,6 +137,17 @@ export function ImageReview({ images, editHref }: ImageReviewProps) {
           No ultrasound images have been added yet.
         </p>
       )}
+      <UltrasoundImageViewer
+        image={current ? toStored(current) : null}
+        title={
+          current && opened !== null
+            ? getTitle(current, opened)
+            : "Ultrasound image"
+        }
+        onOpenChange={(open) => {
+          if (!open) setOpened(null);
+        }}
+      />
     </section>
   );
 }

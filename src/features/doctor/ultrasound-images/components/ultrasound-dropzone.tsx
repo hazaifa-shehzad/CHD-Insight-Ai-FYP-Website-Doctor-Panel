@@ -4,20 +4,21 @@ import { useRef, useState, type DragEvent } from "react";
 import { LuCloudUpload, LuImagePlus } from "react-icons/lu";
 import { buttonStyles } from "@/components/ui/button-styles";
 import {
-  MAX_ULTRASOUND_IMAGE_SIZE_BYTES,
-  MIN_ULTRASOUND_IMAGE_HEIGHT,
-  MIN_ULTRASOUND_IMAGE_WIDTH,
-  ULTRASOUND_ACCEPT_ATTRIBUTE,
+  acceptedExtensions,
   formatFileSize,
-} from "@/features/ultrasound-images/constants/upload.constants";
+  formatNames,
+} from "@/features/doctor/case-files/utils/file-content";
+import type { UploadRequirements } from "@/features/ultrasound-images/types/ultrasound-image.types";
 
 interface UltrasoundDropzoneProps {
+  rules: UploadRequirements;
   disabled?: boolean;
   remainingSlots: number;
   onFilesSelected: (files: File[]) => void;
 }
 
 export function UltrasoundDropzone({
+  rules,
   disabled = false,
   remainingSlots,
   onFilesSelected,
@@ -66,7 +67,7 @@ export function UltrasoundDropzone({
         ref={inputRef}
         type="file"
         multiple
-        accept={ULTRASOUND_ACCEPT_ATTRIBUTE}
+        accept={acceptedExtensions(rules.allowedMimeTypes).join()}
         className="sr-only"
         disabled={isDisabled}
         onChange={(event) => selectFiles(event.target.files)}
@@ -87,7 +88,7 @@ export function UltrasoundDropzone({
         </h2>
         <p className="mt-1 text-[0.9375rem] leading-6 text-muted-foreground">
           {remainingSlots > 0
-            ? `You can add ${remainingSlots} more. Each file up to ${formatFileSize(MAX_ULTRASOUND_IMAGE_SIZE_BYTES).replace(".0", "")}, at least ${MIN_ULTRASOUND_IMAGE_WIDTH} × ${MIN_ULTRASOUND_IMAGE_HEIGHT} px.`
+            ? `You can add ${remainingSlots} more. ${formatNames(rules.allowedMimeTypes)}, up to ${formatFileSize(rules.maximumFileSizeBytes)} each, at least ${rules.minimumWidth} × ${rules.minimumHeight} px.`
             : "Remove or replace an image to add another."}
         </p>
       </div>

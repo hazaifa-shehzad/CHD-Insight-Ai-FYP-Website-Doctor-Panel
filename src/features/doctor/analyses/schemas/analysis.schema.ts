@@ -65,7 +65,6 @@ export const ultrasoundReviewImageSchema = z.object({
   fileSizeBytes: z.number().int().nonnegative(),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
-  previewUrl: z.string().url().optional(),
   cardiacView: z.string().optional(),
   technicalValidationStatus: z.string().optional(),
   clinicalValidationStatus: z.string().optional(),

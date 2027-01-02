@@ -1,15 +1,6 @@
-import axios from "axios";
+import { apiClient } from "@/lib/api-client";
 import { z } from "zod";
 import type { AnalysisResult } from "@/features/results/types/result.types";
-
-const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
-  withCredentials: true,
-  timeout: 30_000,
-  headers: {
-    Accept: "application/json",
-  },
-});
 
 const resultSchema = z.object({
   id: z.string().min(1),

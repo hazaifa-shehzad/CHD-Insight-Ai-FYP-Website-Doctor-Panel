@@ -28,7 +28,7 @@ export function ClinicalSchemaSection({
       title={section.title}
       description={section.description}
       hasRequiredFields={section.fields.some(
-        (field) => field.requiredForAnalysis,
+        (field) => field.requiredForCompletion,
       )}
     >
       <div className="grid gap-x-5 gap-y-6 md:grid-cols-2">
@@ -41,8 +41,7 @@ export function ClinicalSchemaSection({
           role="alert"
           className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm font-medium text-amber-800"
         >
-          {pregnancyIssue} You can save a draft, but correct this before
-          continuing.
+          {pregnancyIssue} Correct the counts before saving.
         </p>
       ) : null}
     </ClinicalFormSection>

@@ -9,8 +9,9 @@ import type { CaseListQuery } from "@/features/cases/types/case.types";
 export function useCases(query: CaseListQuery) {
   return useQuery({
     queryKey: CASE_QUERY_KEYS.list(query),
-    queryFn: () => casesApi.getCases(query),
-    placeholderData: (previousData) => previousData,
-    staleTime: 30_000,
+    queryFn: ({ signal }) => casesApi.getCases(query, signal),
+    retry: false,
+    networkMode: "always",
+    staleTime: 0,
   });
 }

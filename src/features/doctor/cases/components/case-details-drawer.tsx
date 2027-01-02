@@ -1,5 +1,9 @@
 "use client";
 
+import { useContext } from "react";
+import { WorkspaceVisible } from "@/auth/components/doctor-access-gate";
+import { caseError } from "../utils/case-errors";
+
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
@@ -26,10 +30,11 @@ export function CaseDetailsDrawer({
   onOpenChange,
 }: CaseDetailsDrawerProps) {
   const prefersReducedMotion = useReducedMotion();
+  const visible = useContext(WorkspaceVisible);
   const caseQuery = useCase(open ? caseId : null);
 
   return (
-    <Dialog.Root onOpenChange={onOpenChange} open={open}>
+    <Dialog.Root onOpenChange={onOpenChange} open={open && visible}>
       <Dialog.Portal>
         <Dialog.Overlay asChild>
           <motion.div
@@ -78,9 +83,7 @@ export function CaseDetailsDrawer({
                     Unable to load case details
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {caseQuery.error instanceof Error
-                      ? caseQuery.error.message
-                      : "An unexpected error occurred."}
+                    {caseError(caseQuery.error)}
                   </p>
                   <button
                     className="mt-4 inline-flex h-10 items-center justify-center rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -91,7 +94,7 @@ export function CaseDetailsDrawer({
                   </button>
                 </div>
               ) : null}
-              {caseQuery.data ? (
+              {caseQuery.isSuccess ? (
                 <div className="space-y-5">
                   <CaseSummaryCard clinicalCase={caseQuery.data} />
                   <section className="rounded-xl border border-border bg-card p-5">
@@ -128,7 +131,7 @@ export function CaseDetailsDrawer({
               ) : null}
             </div>
 
-            {caseQuery.data ? (
+            {caseQuery.isSuccess ? (
               <footer className="border-t border-border p-4 sm:px-6">
                 <Link
                   className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"

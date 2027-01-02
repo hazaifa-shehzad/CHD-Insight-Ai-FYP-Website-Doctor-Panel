@@ -10,7 +10,7 @@ import {
   calculateFormProgress,
   calculateSectionStatus,
 } from "@/features/clinical-data/utils/calculate-form-progress";
-import { getMissingRequiredFieldLabels } from "@/features/clinical-data/utils/clinical-form.utils";
+import { getMissingRequiredFieldLabels } from "@/features/clinical-data/utils/calculate-form-progress";
 
 export const useClinicalFormProgress = (
   control: Control<ClinicalDataValues>,

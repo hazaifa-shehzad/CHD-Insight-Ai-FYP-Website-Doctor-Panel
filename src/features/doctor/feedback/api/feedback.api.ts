@@ -1,13 +1,11 @@
-import axios from "axios";
+import { apiClient } from "@/lib/api-client";
 import { z } from "zod";
 
 import type { FeedbackContext, FeedbackRecord, SubmitFeedbackInput } from "@/features/doctor/feedback/types/feedback.types";
 import { checkResponse } from "@/lib/api-response";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1";
-
 const feedbackPath = (caseId: string) =>
-  `${API_BASE_URL}/doctor/cases/${encodeURIComponent(caseId)}/feedback`;
+  `/doctor/cases/${encodeURIComponent(caseId)}/feedback`;
 
 const recordSchema = z.object({
   id: z.string().min(1),
@@ -24,9 +22,7 @@ const contextSchema = z.object({
 });
 
 export const getFeedback = async (caseId: string): Promise<FeedbackContext> => {
-  const response = await axios.get<unknown>(feedbackPath(caseId), {
-    withCredentials: true,
-  });
+  const response = await apiClient.get<unknown>(feedbackPath(caseId));
   return checkResponse<FeedbackContext>(
     response.data,
     contextSchema,
@@ -35,9 +31,7 @@ export const getFeedback = async (caseId: string): Promise<FeedbackContext> => {
 };
 
 export const submitFeedback = async (input: SubmitFeedbackInput): Promise<FeedbackRecord> => {
-  const response = await axios.put<unknown>(feedbackPath(input.caseId), input, {
-    withCredentials: true,
-  });
+  const response = await apiClient.put<unknown>(feedbackPath(input.caseId), input);
   return checkResponse<FeedbackRecord>(
     response.data,
     recordSchema,

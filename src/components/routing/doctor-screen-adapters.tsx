@@ -4,6 +4,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { CasePageHeader } from "@/features/cases/components/case-page-header";
 import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
+import { useCase } from "@/features/cases/hooks/use-case";
+import { getCasePermissions } from "@/features/cases/utils/case-permissions";
 import { ClinicalDataScreen } from "@/features/doctor/clinical-data/components/clinical-data-screen";
 import { ExplainabilityScreen } from "@/features/doctor/explainability/components/explainability-screen";
 import { CaseLatestAnalysis } from "@/features/doctor/results/components/case-result-screen";
@@ -32,6 +34,8 @@ export function RoutedUltrasoundImagesScreen({ caseId }: { caseId: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isWorkflow = searchParams.get("workflow") === "1";
+  const { data: clinicalCase } = useCase(caseId);
+  const permissions = clinicalCase && getCasePermissions(clinicalCase);
   return (
     <div className="space-y-6">
       <CasePageHeader
@@ -40,6 +44,8 @@ export function RoutedUltrasoundImagesScreen({ caseId }: { caseId: string }) {
       />
       <UltrasoundImagesScreen
         caseId={caseId}
+        readOnly={!permissions?.canChangeUltrasoundImages}
+        statusMessage={permissions?.message}
         onContinue={() =>
           router.push(
             isWorkflow

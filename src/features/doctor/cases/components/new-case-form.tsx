@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { useForm, type UseFormRegisterReturn } from "react-hook-form";
 import {
   HiOutlineArrowLeft,
@@ -45,7 +45,6 @@ function localToday(): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
-const noSubscription = () => () => undefined;
 
 interface FieldShellProps {
   label: string;
@@ -129,16 +128,12 @@ export function CaseFormFields({
   referralNote = "Who sent this case, and from where.",
   disabled = false,
 }: CaseFormFieldsProps) {
-  // only the browser knows the doctor's own date
-  const today = useSyncExternalStore(
-    noSubscription,
-    localToday,
-    () => undefined,
-  );
-
   return (
     <div>
-      <FieldGroup title="Study" note="When it was done, and how soon it needs review.">
+      <FieldGroup
+        title="Study"
+        note="When it was done, and how soon it needs review."
+      >
         <FieldShell
           error={errors.studyDate}
           htmlFor="studyDate"
@@ -153,7 +148,6 @@ export function CaseFormFields({
             className={inputClassName}
             disabled={disabled}
             id="studyDate"
-            max={today}
             type="date"
           />
         </FieldShell>
@@ -253,6 +247,7 @@ export function CaseFormFields({
 }
 
 interface NewCaseFormProps {
+  blockSubmit?: boolean;
   onSubmit: (
     values: NewCaseFormValues,
     intent: "draft" | "continue",
@@ -266,6 +261,7 @@ interface NewCaseFormProps {
 export function NewCaseForm({
   onSubmit,
   onCancel,
+  blockSubmit = false,
   submissionIntent = null,
   referringClinicianDefault = "",
   facilityDefault = "",
@@ -359,7 +355,7 @@ export function NewCaseForm({
         <div className="flex flex-col gap-3 sm:flex-row">
           <button
             className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-input bg-card px-5 text-[0.9375rem] font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={isSubmitting}
+            disabled={isSubmitting || blockSubmit}
             onClick={handleSubmit((values) => onSubmit(values, "draft"))}
             type="button"
           >
@@ -368,7 +364,7 @@ export function NewCaseForm({
           </button>
           <button
             className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-6 text-[0.9375rem] font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={isSubmitting}
+            disabled={isSubmitting || blockSubmit}
             type="submit"
           >
             <HiOutlineCheckCircle aria-hidden="true" className="size-5" />

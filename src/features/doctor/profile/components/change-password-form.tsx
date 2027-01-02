@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type UseFormRegister } from "react-hook-form";
+import { getAuthErrorMessage } from "@/auth/utils/get-auth-error-message";
 import { FiLock } from "react-icons/fi";
 import { useChangePassword } from "@/features/doctor/profile/hooks/use-change-password";
 import { changePasswordSchema, type ChangePasswordFormValues } from "@/features/doctor/profile/schemas/change-password.schema";
@@ -15,12 +16,12 @@ export function ChangePasswordForm() {
   const mutation = useChangePassword();
   const form = useForm<ChangePasswordFormValues>({ resolver: zodResolver(changePasswordSchema), defaultValues: { currentPassword: "", newPassword: "", confirmPassword: "" }, mode: "onBlur" });
   const onSubmit = form.handleSubmit(async (values) => {
-    await mutation.mutateAsync({ currentPassword: values.currentPassword, newPassword: values.newPassword });
-    form.reset();
+    await mutation.mutate({ currentPassword: values.currentPassword, newPassword: values.newPassword });
   });
   return (
-    <form onSubmit={onSubmit} className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6" noValidate>
+    <form method="post" onSubmit={onSubmit} className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6" noValidate>
       <div className="flex gap-3"><div><h2 className="text-xl font-semibold text-card-foreground">Change password</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Use a strong password that is unique to CHD Insight AI.</p></div></div>
+      {mutation.error ? <p className="mt-3 text-sm text-destructive" role="alert">{getAuthErrorMessage(mutation.error,"change")}</p> : null}
       <div className="mt-6 grid gap-5 lg:grid-cols-3">
         <PasswordField id="currentPassword" label="Current password" autoComplete="current-password" register={form.register} disabled={mutation.isPending} error={form.formState.errors.currentPassword?.message} />
         <PasswordField id="newPassword" label="New password" autoComplete="new-password" register={form.register} disabled={mutation.isPending} error={form.formState.errors.newPassword?.message} />

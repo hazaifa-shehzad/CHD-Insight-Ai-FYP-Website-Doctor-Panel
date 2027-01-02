@@ -1,135 +1,131 @@
-import axios from "axios";
 import { z } from "zod";
-
 import { casesApi } from "@/features/cases/api/cases.api";
-import { assertCaseWriteAllowed } from "@/features/cases/utils/case-permissions";
+import { getCasePermissions } from "@/features/cases/utils/case-permissions";
+import { downloadPrivateFile } from "@/features/doctor/case-files/utils/download-private-file";
+import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
+import {
+  imageConfirmationSchema,
+  ultrasoundImageSchema,
+} from "../schemas/ultrasound-image.schema";
 import type {
-  RemoveUltrasoundImageResponse,
+  ImageConfirmation,
   ReplaceUltrasoundImageVariables,
-  UltrasoundImageRecord,
-  UltrasoundImageResponse,
-  UltrasoundImagesResponse,
+  StoredImage,
   UploadUltrasoundImageVariables,
-} from "@/features/ultrasound-images/types/ultrasound-image.types";
-import { checkResponse } from "@/lib/api-response";
-
-const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
-  withCredentials: true,
-  timeout: 60_000,
-});
-
-const imageSchema = z.object({
-  id: z.string().min(1),
-  caseId: z.string().min(1),
-  uploadStatus: z.literal("READY"),
-  cardiacView: z.string().min(1),
-  technicalValidationStatus: z.enum(["PENDING", "PASSED", "FAILED"]),
-  clinicalValidationStatus: z.enum([
-    "CONFIRMATION_REQUIRED",
-    "CLINICIAN_CONFIRMED",
-    "BACKEND_VALIDATED",
-    "REJECTED",
-  ]),
-});
-
-const readImage = (payload: unknown, message: string) =>
-  checkResponse<UltrasoundImageResponse>(
-    payload,
-    z.object({ data: imageSchema, message: z.string().min(1) }),
-    message,
-  );
+} from "../types/ultrasound-image.types";
 
 const imagesPath = (caseId: string) =>
   `/cases/${encodeURIComponent(caseId)}/images`;
 const imagePath = (caseId: string, imageId: string) =>
   `${imagesPath(caseId)}/${encodeURIComponent(imageId)}`;
 
-const assertImagesEditable = async (caseId: string): Promise<void> =>
-  assertCaseWriteAllowed(await casesApi.getCase(caseId), "ultrasound_images");
+function readImage(
+  response: { status: number; data: unknown },
+  status: number,
+  caseId: string,
+) {
+  const result = z
+    .object({ data: ultrasoundImageSchema })
+    .safeParse(response.data);
+  if (
+    response.status !== status ||
+    !result.success ||
+    result.data.data.caseId !== caseId
+  )
+    throw new ApiError("invalid", "The server did not confirm the change.");
+  return result.data.data;
+}
 
-const buildFormData = (variables: UploadUltrasoundImageVariables): FormData => {
+async function assertImagesEditable(caseId: string) {
+  if (
+    !getCasePermissions(await casesApi.getCase(caseId))
+      .canChangeUltrasoundImages
+  )
+    throw new ApiError("http", "This case is now read-only.", 409);
+}
+
+function buildFormData(file: File) {
   const formData = new FormData();
-  formData.append("file", variables.file);
-  formData.append("cardiacView", variables.cardiacView ?? variables.viewType ?? "UNKNOWN_OR_UNSUPPORTED");
+  // The original bytes. The heart view is chosen when the doctor confirms the
+  // image, so a new or replacement file never inherits an earlier answer.
+  formData.append("file", file);
+  formData.append("cardiacView", "UNKNOWN_OR_UNSUPPORTED");
   return formData;
-};
+}
 
-const trackUpload = (variables: UploadUltrasoundImageVariables) => ({
-  signal: variables.signal,
+const trackUpload = (input: UploadUltrasoundImageVariables) => ({
+  signal: input.signal,
   onUploadProgress: ({ loaded, total }: { loaded: number; total?: number }) => {
-    if (total) variables.onProgress?.(Math.round((loaded / total) * 100));
+    if (total) input.onProgress?.(Math.round((loaded / total) * 100));
   },
 });
 
 export const ultrasoundImagesApi = {
-  async list(caseId: string): Promise<UltrasoundImagesResponse> {
-    const response = await api.get<unknown>(imagesPath(caseId));
-    return checkResponse<UltrasoundImagesResponse>(
-      response.data,
-      z.object({ data: z.array(imageSchema) }),
-      "The server did not return a valid image list.",
-    );
+  async list(caseId: string, signal?: AbortSignal) {
+    const response = await apiClient.get<unknown>(imagesPath(caseId), {
+      signal,
+    });
+    const result = z
+      .object({ data: z.array(ultrasoundImageSchema) })
+      .safeParse(response.data);
+    if (
+      response.status !== 200 ||
+      !result.success ||
+      result.data.data.some((image) => image.caseId !== caseId)
+    )
+      throw new ApiError("invalid", "The image list could not be verified.");
+    return result.data.data;
   },
 
-  async upload(
-    caseId: string,
-    variables: UploadUltrasoundImageVariables,
-  ): Promise<UltrasoundImageResponse> {
+  async upload(caseId: string, input: UploadUltrasoundImageVariables) {
     await assertImagesEditable(caseId);
-    const response = await api.post<unknown>(
+    const response = await apiClient.post<unknown>(
       imagesPath(caseId),
-      buildFormData(variables),
-      trackUpload(variables),
+      buildFormData(input.file),
+      trackUpload(input),
     );
-    return readImage(
-      response.data,
-      "The server did not confirm that the image was uploaded.",
-    );
+    return readImage(response, 201, caseId);
   },
 
-  async replace(
-    caseId: string,
-    variables: ReplaceUltrasoundImageVariables,
-  ): Promise<UltrasoundImageResponse> {
+  async replace(caseId: string, input: ReplaceUltrasoundImageVariables) {
     await assertImagesEditable(caseId);
-    const response = await api.put<unknown>(
-      imagePath(caseId, variables.imageId),
-      buildFormData(variables),
-      trackUpload(variables),
+    const response = await apiClient.put<unknown>(
+      imagePath(caseId, input.imageId),
+      buildFormData(input.file),
+      trackUpload(input),
     );
-    return readImage(
-      response.data,
-      "The server did not confirm that the image was replaced.",
-    );
+    return readImage(response, 200, caseId);
   },
 
-  async remove(
-    caseId: string,
-    imageId: string,
-  ): Promise<RemoveUltrasoundImageResponse> {
+  async remove(caseId: string, imageId: string) {
     await assertImagesEditable(caseId);
-    const response = await api.delete<unknown>(imagePath(caseId, imageId));
-    return checkResponse<RemoveUltrasoundImageResponse>(
-      response.data,
-      z.object({ message: z.string().min(1) }),
-      "The server did not confirm that the image was removed.",
+    const response = await apiClient.delete<unknown>(
+      imagePath(caseId, imageId),
     );
+    if (
+      response.status !== 200 ||
+      !z.object({ message: z.string().min(1) }).safeParse(response.data).success
+    )
+      throw new ApiError("invalid", "The server did not confirm the removal.");
   },
 
-  async confirm(
-    caseId: string,
-    imageId: string,
-    input: { cardiacView: UltrasoundImageRecord["cardiacView"]; fetalCardiacUltrasoundConfirmed: boolean; deIdentificationConfirmed: boolean; qualityConfirmed: boolean },
-  ): Promise<UltrasoundImageResponse> {
+  async confirm(caseId: string, imageId: string, input: ImageConfirmation) {
     await assertImagesEditable(caseId);
-    const response = await api.patch<unknown>(
+    const response = await apiClient.patch<unknown>(
       `${imagePath(caseId, imageId)}/confirmation`,
-      input,
+      imageConfirmationSchema.parse(input),
     );
-    return readImage(
-      response.data,
-      "The server did not confirm the image check.",
-    );
+    const saved = readImage(response, 200, caseId);
+    if (saved.id !== imageId)
+      throw new ApiError("invalid", "The server did not confirm the change.");
+    return saved;
   },
+
+  download: (image: StoredImage, signal?: AbortSignal) =>
+    downloadPrivateFile(
+      `${imagePath(image.caseId, image.id)}/download`,
+      { mimeTypes: ["image/png", "image/jpeg"], sizeBytes: image.sizeBytes },
+      signal,
+    ),
 };

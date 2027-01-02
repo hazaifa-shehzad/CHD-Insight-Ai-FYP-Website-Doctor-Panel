@@ -1,4 +1,4 @@
-import axios from "axios";
+import { apiClient } from "@/lib/api-client";
 import { z } from "zod";
 
 import type {
@@ -7,8 +7,6 @@ import type {
 } from "@/features/doctor/history/types/history.types";
 import { serializeHistoryQuery } from "@/features/doctor/history/utils/history-query.utils";
 import { checkResponse } from "@/lib/api-response";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1";
 
 const historySchema = z.object({
   items: z.array(
@@ -34,9 +32,8 @@ const historySchema = z.object({
 export const getCaseHistory = async (
   query: HistoryQuery,
 ): Promise<CaseHistoryResponse> => {
-  const response = await axios.get<unknown>(
-    `${API_BASE_URL}/doctor/cases/history?${serializeHistoryQuery(query)}`,
-    { withCredentials: true },
+  const response = await apiClient.get<unknown>(
+    `/doctor/cases/history?${serializeHistoryQuery(query)}`,
   );
   return checkResponse<CaseHistoryResponse>(
     response.data,

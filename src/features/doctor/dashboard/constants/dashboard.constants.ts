@@ -4,7 +4,7 @@ import type {
   DashboardTimeRange,
 } from "@/features/doctor/dashboard/types/dashboard.types";
 
-export const DASHBOARD_API_ENDPOINT = `${process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1"}/doctor/dashboard`;
+export const DASHBOARD_API_ENDPOINT = "/doctor/dashboard";
 
 export const DASHBOARD_QUERY_KEY = "doctor-dashboard";
 

@@ -1,6 +1,3 @@
-export const AUTH_API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "/api/v1";
-
 export const AUTH_ENDPOINTS = {
   login: "/auth/login",
   logout: "/auth/logout",
@@ -32,9 +29,9 @@ export const AUTH_MESSAGES = {
   loginSuccess: "Welcome back. Your secure session is ready.",
   logoutSuccess: "You have been signed out securely.",
   logoutFailed:
-    "You are still signed in. The server did not confirm the sign-out. Please try again.",
+    "Sign-out could not be confirmed. Your session may still be active. Please try again.",
   forgotPasswordSuccess:
-    "If an account exists for this email, password reset instructions have been sent.",
+    "If the account is eligible, recovery instructions will be sent.",
   resetPasswordSuccess: "Your password has been updated successfully.",
   invalidResetLink:
     "This password reset link is missing or invalid. Request a new link to continue.",

@@ -3,8 +3,8 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const API = vi.hoisted(() => {
-  process.env.NEXT_PUBLIC_API_BASE_URL = "http://api.test/api/v1";
-  return "http://api.test/api/v1";
+  process.env.NEXT_PUBLIC_API_BASE_URL = "https://api.test/api/v1";
+  return "https://api.test/api/v1";
 });
 
 import { authApi } from "@/auth/api/auth.api";
@@ -35,38 +35,51 @@ import { resultsApi } from "@/features/results/api/results.api";
 import { ultrasoundImagesApi } from "@/features/ultrasound-images/api/ultrasound-images.api";
 
 const server = setupServer();
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => {
+  // Exercise protected writes through the transport, including rejection cases.
+  vi.stubGlobal("document", { cookie: "chd_doctor_csrf=test-only" });
+  server.listen({ onUnhandledRequest: "error" });
+});
 afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
+afterAll(() => {
+  server.close();
+  vi.unstubAllGlobals();
+});
 
-const DRAFT = { id: "c1", caseReference: "CHD-0A1B", status: "draft" };
-const draftCase = http.get(`${API}/cases/c1`, () => HttpResponse.json(DRAFT));
+const caseId = "10000000-0000-4000-8000-000000000001";
+const DRAFT = {
+  id: caseId, caseReference: "CHD-0A1B", status: "draft",
+  studyDate: "2026-01-01", referringClinician: "A", facility: "B",
+  priority: "routine", imageCount: 0, timeline: [],
+  createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
+};
+const draftCase = http.get(`${API}/cases/${caseId}`, () => HttpResponse.json(DRAFT));
 const file = new File(["x"], "scan.png", { type: "image/png" });
 const profile = {
   firstName: "A", lastName: "B", title: "", specialization: "",
   medicalLicenseNumber: "", institution: "", phoneNumber: "",
 };
 const document = {
-  caseId: "c1", file, displayTitle: "Letter", documentCategory: "OTHER" as const,
+  caseId, file, displayTitle: "Letter", documentCategory: "OTHER" as const,
 };
 
 const reads: Array<[string, () => Promise<unknown>]> = [
   ["account", () => authApi.getCurrentUser()],
   ["dashboard", () => getDoctorDashboard({ range: "30d" })],
   ["case list", () => casesApi.getCases(DEFAULT_CASE_QUERY)],
-  ["case", () => casesApi.getCase("c1")],
-  ["clinical data", () => clinicalDataApi.get("c1")],
-  ["images", () => ultrasoundImagesApi.list("c1")],
-  ["documents", () => caseFilesApi.listSupportingDocuments("c1")],
-  ["analyses", () => analysesApi.listByCase("c1")],
+  ["case", () => casesApi.getCase(caseId)],
+  ["clinical data", () => clinicalDataApi.get(caseId)],
+  ["images", () => ultrasoundImagesApi.list(caseId)],
+  ["documents", () => caseFilesApi.listSupportingDocuments(caseId)],
+  ["analyses", () => analysesApi.listByCase(caseId)],
   ["analysis status", () => analysesApi.getStatus("a1")],
-  ["readiness", () => analysesApi.getReadiness("c1")],
+  ["readiness", () => analysesApi.getReadiness(caseId)],
   ["result", () => resultsApi.getResult("a1")],
   ["explainability", () => explainabilityApi.getByAnalysisId("a1")],
   ["reports", () => reportsApi.list(DEFAULT_REPORT_FILTERS)],
   ["report", () => reportsApi.getById("r1")],
   ["report PDF", () => reportsApi.download("r1")],
-  ["feedback", () => getFeedback("c1")],
+  ["feedback", () => getFeedback(caseId)],
   ["history", () => getCaseHistory(DEFAULT_HISTORY_QUERY)],
   ["notifications", () => getNotifications({ filter: "all", page: 1, pageSize: 10 })],
   ["unread count", () => getUnreadNotificationCount()],
@@ -78,14 +91,14 @@ const writes: Array<[string, () => Promise<unknown>]> = [
   ["sign-out", () => authApi.logout()],
   ["reset email", () => authApi.forgotPassword({ email: "a@b.co" })],
   ["new password", () => authApi.resetPassword({ token: "t", password: "x" })],
-  ["document removal", () => caseFilesApi.removeSupportingDocument("c1", "f1")],
+  ["document removal", () => caseFilesApi.removeSupportingDocument(caseId, "f1")],
   ["new case", () => casesApi.createCase({ studyDate: "2026-01-01", referringClinician: "A", facility: "B", priority: "routine", initialStatus: "draft" })],
-  ["clinical data", () => clinicalDataApi.save("c1", { mode: "draft", values: { ageYears: 30 } })],
-  ["image upload", () => ultrasoundImagesApi.upload("c1", { file })],
-  ["image removal", () => ultrasoundImagesApi.remove("c1", "i1")],
+  ["clinical data", () => clinicalDataApi.save(caseId, { mode: "draft", values: { ageYears: 30 } })],
+  ["image upload", () => ultrasoundImagesApi.upload(caseId, { file })],
+  ["image removal", () => ultrasoundImagesApi.remove(caseId, "i1")],
   ["document upload", () => caseFilesApi.uploadSupportingDocument(document)],
   ["report", () => reportsApi.generate({ analysisId: "a1" })],
-  ["feedback", () => submitFeedback({ caseId: "c1", status: "consistent" })],
+  ["feedback", () => submitFeedback({ caseId, status: "consistent" })],
   ["profile", () => updateDoctorProfile(profile)],
   ["password", () => changeDoctorPassword({ currentPassword: "x", newPassword: "y" })],
   ["session", () => revokeDoctorSession({ sessionId: "s1" })],
@@ -113,7 +126,7 @@ describe.each(badAnswers)("with %s", (_, answer) => {
 });
 
 const RESULT = {
-  id: "x1", analysisId: "a1", caseId: "c1", caseReference: "CHD-0A1B",
+  id: "x1", analysisId: "a1", caseId, caseReference: "CHD-0A1B",
   prediction: "NON_CHD",
   model: { name: "m", version: "1", preprocessingVersion: "1", supportedClasses: ["CHD", "NON_CHD"] },
   analysis: {
@@ -149,9 +162,9 @@ describe("prediction results", () => {
 
 describe("starting an analysis", () => {
   const readiness = (ready: boolean) =>
-    http.get(`${API}/cases/c1/analysis-readiness`, () =>
+    http.get(`${API}/cases/${caseId}/analysis-readiness`, () =>
       HttpResponse.json({
-        caseId: "c1", caseReference: "CHD-0A1B", ready, checkedAt: "2026-01-01T00:00:00Z",
+        caseId, caseReference: "CHD-0A1B", ready, checkedAt: "2026-01-01T00:00:00Z",
         items: [], blockers: ready ? [] : ["Approval is missing."], warnings: [],
         clinical: { completedFields: 0, requiredFields: 26, lastUpdatedAt: "2026-01-01T00:00:00Z", fields: [] },
         images: { acceptedImages: 0, requiredImages: 1, lastUpdatedAt: "2026-01-01T00:00:00Z", images: [] },
@@ -160,7 +173,7 @@ describe("starting an analysis", () => {
     );
   const start = () =>
     analysesApi.startAnalysis({
-      caseId: "c1", acknowledgementAccepted: true,
+      caseId, acknowledgementAccepted: true,
       singletonPregnancyConfirmed: true, prenatalFetalCardiacExamConfirmed: true,
     });
 
@@ -176,7 +189,7 @@ describe("starting an analysis", () => {
     server.use(
       draftCase,
       readiness(true),
-      http.patch(`${API}/cases/c1/status`, () => HttpResponse.json({}, { status: 409 })),
+      http.patch(`${API}/cases/${caseId}/status`, () => HttpResponse.json({}, { status: 409 })),
       http.post(`${API}/analyses`, posted),
     );
     await expect(start()).rejects.toThrow();
@@ -187,23 +200,27 @@ describe("starting an analysis", () => {
 describe("files and explanations", () => {
   it("does not mark an uploaded image as confirmed by a clinician", async () => {
     const image = {
-      id: "i1", caseId: "c1", uploadStatus: "READY", cardiacView: "UNKNOWN_OR_UNSUPPORTED",
+      id: caseId, caseId, uploadStatus: "READY", cardiacView: "UNKNOWN_OR_UNSUPPORTED",
       technicalValidationStatus: "PASSED", clinicalValidationStatus: "CONFIRMATION_REQUIRED",
+      mimeType: "image/png", sizeBytes: 1, width: 256, height: 256,
+      fetalCardiacUltrasoundConfirmed: false, deIdentificationConfirmed: false, qualityConfirmed: false,
+      usedInAnalysis: false, readOnly: false,
+      uploadedAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
     };
     server.use(
       draftCase,
-      http.post(`${API}/cases/c1/images`, () => HttpResponse.json({ data: image, message: "Saved" })),
-      http.get(`${API}/cases/c1/images`, () => HttpResponse.json({ data: [image] })),
+      http.post(`${API}/cases/${caseId}/images`, () => HttpResponse.json({ data: image, message: "Saved" }, { status: 201 })),
+      http.get(`${API}/cases/${caseId}/images`, () => HttpResponse.json({ data: [image] })),
     );
-    expect((await ultrasoundImagesApi.upload("c1", { file })).data).toEqual(image);
-    expect((await ultrasoundImagesApi.list("c1")).data).toEqual([image]);
+    expect(await ultrasoundImagesApi.upload(caseId, { file })).toEqual(image);
+    expect(await ultrasoundImagesApi.list(caseId)).toEqual([image]);
   });
 
   it("treats a document the server marked as failed as a failed upload", async () => {
     server.use(
       draftCase,
-      http.post(`${API}/cases/c1/documents`, () =>
-        HttpResponse.json({ data: { fileId: "f1", caseId: "c1", uploadStatus: "FAILED" } }),
+      http.post(`${API}/cases/${caseId}/documents`, () =>
+        HttpResponse.json({ data: { fileId: caseId, caseId, uploadStatus: "FAILED" } }, { status: 201 }),
       ),
     );
     await expect(caseFilesApi.uploadSupportingDocument(document)).rejects.toThrow();
@@ -225,7 +242,7 @@ describe("files and explanations", () => {
 describe("history", () => {
   it("returns the server's cases as they are", async () => {
     const page = {
-      items: [{ id: "c1", caseReference: "CHD-0A1B", predictionResult: "no_result" }],
+      items: [{ id: caseId, caseReference: "CHD-0A1B", predictionResult: "no_result" }],
       page: 1, pageSize: 10, totalItems: 1, totalPages: 1,
     };
     server.use(http.get(`${API}/doctor/cases/history`, () => HttpResponse.json(page)));

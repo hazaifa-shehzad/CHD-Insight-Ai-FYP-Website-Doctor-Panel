@@ -1,39 +1,26 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import {useQueryClient} from "@tanstack/react-query";
+import { AUTH_ROUTES } from "@/auth/constants/auth.constants";
+import {doctorSession} from "@/auth/doctor-session";
+import type {LoginRequest} from "@/auth/types/auth.types";
+import {useAuthAction} from "./use-auth-action";
 
-import { authApi } from "@/auth/api/auth.api";
-import {
-  AUTH_MESSAGES,
-  AUTH_QUERY_KEYS,
-  AUTH_ROUTES,
-} from "@/auth/constants/auth.constants";
-import type { AuthSession, LoginRequest } from "@/auth/types/auth.types";
-
-interface UseLoginOptions {
-  redirectTo?: string;
+export function getSafeRedirectPath(value?:string) {
+  const fallback=AUTH_ROUTES.authenticatedHome;
+  if(!value || !/^\/doctor(?:\/[a-zA-Z0-9_-]+)*\/?$/.test(value.split(/[?#]/)[0]) || /[\\\s]/.test(value))return fallback;
+  try{
+    const decoded=decodeURIComponent(value);
+    if(/[\\\p{Cc}]/u.test(decoded))return fallback;
+    return value;
+  }catch{return fallback}
 }
 
-function getSafeRedirectPath(redirectTo?: string): string {
-  if (!redirectTo || !/^\/(?![/\\])/.test(redirectTo)) {
-    return AUTH_ROUTES.authenticatedHome;
-  }
-
-  return redirectTo;
-}
-
-export function useLogin(options: UseLoginOptions = {}) {
-  const queryClient = useQueryClient();
-
-  return useMutation<AuthSession, Error, LoginRequest>({
-    mutationFn: (payload) => authApi.login(payload),
-    onSuccess: (session: AuthSession) => {
-      queryClient.setQueryData(AUTH_QUERY_KEYS.currentUser, {
-        user: session.user,
-      });
-      toast.success(AUTH_MESSAGES.loginSuccess);
-      window.location.replace(getSafeRedirectPath(options.redirectTo));
-    },
-  });
+export function useLogin({redirectTo}:{redirectTo?:string}={}){
+ const session=doctorSession(useQueryClient());
+ return useAuthAction<LoginRequest>(async input=>{
+   await session.login(input);
+   // A fresh document must verify the cookies with /auth/me before mounting any clinical UI.
+   window.location.replace(getSafeRedirectPath(redirectTo));
+ });
 }

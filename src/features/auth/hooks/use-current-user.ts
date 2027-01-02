@@ -1,27 +1,27 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import {useQuery,useQueryClient} from "@tanstack/react-query";
+import {usePathname} from "next/navigation";
+import {useEffect,useRef} from "react";
+import {doctorSession} from "@/auth/doctor-session";
 
-import { authApi } from "@/auth/api/auth.api";
-import { AUTH_QUERY_KEYS } from "@/auth/constants/auth.constants";
-import type { CurrentUserResponse } from "@/auth/types/auth.types";
-
-interface UseCurrentUserOptions {
-  enabled?: boolean;
-}
-
-export function useCurrentUser(options: UseCurrentUserOptions = {}) {
-  return useQuery<
-    CurrentUserResponse,
-    Error,
-    CurrentUserResponse,
-    typeof AUTH_QUERY_KEYS.currentUser
-  >({
-    queryKey: AUTH_QUERY_KEYS.currentUser,
-    queryFn: ({ signal }) => authApi.getCurrentUser(signal),
-    enabled: options.enabled ?? true,
-    staleTime: 60_000,
-    retry: false,
-    refetchOnWindowFocus: true,
-  });
+export function useCurrentUser(){
+ const session=doctorSession(useQueryClient());
+ const path=usePathname();
+ const lastPath=useRef(path);
+ useEffect(()=>session.connect(),[session]);
+ const query=useQuery({
+  ...session.options,
+  refetchOnMount:"always",
+  refetchOnWindowFocus:true,
+  refetchInterval:query=>query.state.data?.state==="verified"?60_000:false,
+ });
+ const {refetch}=query;
+ useEffect(()=>{
+  if(path!==lastPath.current){
+    lastPath.current=path;
+    void refetch({cancelRefetch:false});
+  }
+ },[path,refetch]);
+ return query;
 }

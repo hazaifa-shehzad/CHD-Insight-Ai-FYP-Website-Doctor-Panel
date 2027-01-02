@@ -1,5 +1,6 @@
 "use client";
 
+import { SavedClinicalReview } from "@/features/clinical-data/components/clinical-eligibility";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { FiAlertCircle, FiRefreshCw } from "react-icons/fi";
@@ -38,33 +39,45 @@ export function AnalysisScreen({
 
   if (readinessQuery.isError || !readinessQuery.data) {
     return (
-      <section className="rounded-xl border border-destructive/20 bg-destructive/5 p-6" role="alert">
-        <div className="flex items-start gap-3">
-          <FiAlertCircle className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />
-          <div>
-            <h1 className="text-xl font-semibold text-foreground">
-              Case readiness could not be checked
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Confirm that the case is available, then refresh the readiness check.
-            </p>
-            <button
-              type="button"
-              onClick={() => void readinessQuery.refetch()}
-              className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-              <FiRefreshCw className="size-4" aria-hidden="true" />
-              Check again
-            </button>
+      <>
+        <SavedClinicalReview caseId={caseId} />
+        <section
+          className="rounded-xl border border-destructive/20 bg-destructive/5 p-6"
+          role="alert"
+        >
+          <div className="flex items-start gap-3">
+            <FiAlertCircle
+              className="mt-0.5 size-5 shrink-0 text-destructive"
+              aria-hidden="true"
+            />
+            <div>
+              <h1 className="text-xl font-semibold text-foreground">
+                Case readiness could not be checked
+              </h1>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Confirm that the case is available, then refresh the readiness
+                check.
+              </p>
+              <button
+                type="button"
+                onClick={() => void readinessQuery.refetch()}
+                className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <FiRefreshCw className="size-4" aria-hidden="true" />
+                Check again
+              </button>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </>
     );
   }
 
   const readiness = readinessQuery.data;
 
-  async function handleStartAnalysis(confirmation: AnalysisEligibilityConfirmation) {
+  async function handleStartAnalysis(
+    confirmation: AnalysisEligibilityConfirmation,
+  ) {
     const analysis = await startMutation.mutateAsync({
       caseId,
       ...confirmation,
@@ -88,6 +101,7 @@ export function AnalysisScreen({
         caseReference={readiness.caseReference}
       />
 
+      <SavedClinicalReview caseId={caseId} />
       <CaseReviewScreen
         readiness={readiness}
         onStartAnalysis={handleStartAnalysis}
@@ -98,7 +112,8 @@ export function AnalysisScreen({
           `/doctor/cases/${encodeURIComponent(caseId)}/clinical-data`
         }
         imagesEditHref={
-          imagesEditHref ?? `/doctor/cases/${encodeURIComponent(caseId)}/uploads`
+          imagesEditHref ??
+          `/doctor/cases/${encodeURIComponent(caseId)}/uploads`
         }
       />
     </motion.div>

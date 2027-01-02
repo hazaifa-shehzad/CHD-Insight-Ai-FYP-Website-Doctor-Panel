@@ -1,9 +1,9 @@
 "use client";
 
+import { useIsMutating } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
-import { toast } from "sonner";
 
 import { buttonStyles } from "@/components/ui/button-styles";
 import { CaseActionBar } from "@/features/cases/components/case-action-bar";
@@ -14,6 +14,7 @@ import { getCasePermissions } from "@/features/cases/utils/case-permissions";
 import { UltrasoundImagesScreen } from "@/features/doctor/ultrasound-images/components/ultrasound-images-screen";
 import { useUltrasoundImages } from "@/features/doctor/ultrasound-images/hooks/use-ultrasound-images";
 import { isImageEligibleForAnalysis } from "@/features/doctor/ultrasound-images/utils/is-image-eligible-for-analysis";
+import { caseFileMutationKey } from "../hooks/use-case-file-mutation";
 import { SupportingDocumentsScreen } from "./supporting-documents-screen";
 
 type UploadTab = "images" | "documents";
@@ -42,18 +43,24 @@ export function UploadsScreen({
   const permissions = caseQuery.data
     ? getCasePermissions(caseQuery.data)
     : null;
-  const records = images.data?.data ?? [];
+  const saving =
+    useIsMutating({ mutationKey: caseFileMutationKey(caseId) }) > 0;
+  const records = images.data ?? [];
   const waiting = records.filter(
     (image) => !isImageEligibleForAnalysis(image),
   ).length;
 
-  const hint = images.isPending
-    ? "Loading images…"
-    : records.length === 0
-      ? "Add at least one ultrasound image to continue."
-      : waiting > 0
-        ? `${waiting} image${waiting === 1 ? " is" : "s are"} not ready for analysis yet.`
-        : "Next, check the whole case before you run the analysis.";
+  const hint = saving
+    ? "Wait for the current change to finish."
+    : images.isPending
+      ? "Loading images…"
+      : images.isError
+        ? "The saved images could not be loaded."
+        : records.length === 0
+          ? "Add at least one ultrasound image to continue."
+          : waiting > 0
+            ? `${waiting} image${waiting === 1 ? " is" : "s are"} not ready for analysis yet.`
+            : "Next, check the whole case before you run the analysis.";
 
   const moveBetweenTabs = (event: KeyboardEvent) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -88,7 +95,7 @@ export function UploadsScreen({
               role="tab"
               id={`uploads-tab-${id}`}
               aria-selected={tab === id}
-              aria-controls="uploads-panel"
+              aria-controls={`uploads-panel-${id}`}
               tabIndex={tab === id ? 0 : -1}
               onClick={() => setTab(id)}
               className={`-mb-px flex flex-1 flex-col items-start border-b-[3px] px-3 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:flex-none ${
@@ -103,29 +110,32 @@ export function UploadsScreen({
           ))}
         </div>
 
+        {/* Both stay mounted, so an upload continues when the other tab is opened. */}
         <div
           role="tabpanel"
-          id="uploads-panel"
-          aria-labelledby={`uploads-tab-${tab}`}
+          id="uploads-panel-images"
+          aria-labelledby="uploads-tab-images"
+          hidden={tab !== "images"}
           className="p-5 sm:p-7"
         >
-          {tab === "images" ? (
-            <UltrasoundImagesScreen
-              caseId={caseId}
-              readOnly={
-                permissions ? !permissions.canChangeUltrasoundImages : true
-              }
-              statusMessage={permissions?.message}
-            />
-          ) : (
-            <SupportingDocumentsScreen
-              caseId={caseId}
-              readOnly={
-                permissions ? !permissions.canChangeSupportingDocuments : true
-              }
-              statusMessage={permissions?.message}
-            />
-          )}
+          <UltrasoundImagesScreen
+            caseId={caseId}
+            readOnly={!permissions?.canChangeUltrasoundImages}
+            statusMessage={permissions?.message}
+          />
+        </div>
+        <div
+          role="tabpanel"
+          id="uploads-panel-documents"
+          aria-labelledby="uploads-tab-documents"
+          hidden={tab !== "documents"}
+          className="p-5 sm:p-7"
+        >
+          <SupportingDocumentsScreen
+            caseId={caseId}
+            readOnly={!permissions?.canChangeSupportingDocuments}
+            statusMessage={permissions?.message}
+          />
         </div>
       </section>
 
@@ -151,18 +161,16 @@ export function UploadsScreen({
         permissions?.canChangeSupportingDocuments ? (
           <button
             type="button"
-            onClick={() => {
-              toast.success("Uploads saved as draft");
-              router.push(CASE_ROUTES.details(caseId));
-            }}
+            disabled={saving}
+            onClick={() => router.push(CASE_ROUTES.details(caseId))}
             className={`${buttonStyles.secondary} h-12`}
           >
-            Save as draft
+            Finish later
           </button>
         ) : null}
         <button
           type="button"
-          disabled={records.length < 1 || images.isFetching}
+          disabled={records.length < 1 || images.isFetching || saving}
           onClick={() =>
             router.push(
               isWorkflow

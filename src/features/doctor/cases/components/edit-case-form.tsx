@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { HiOutlineCheck, HiOutlineXMark } from "react-icons/hi2";
 
@@ -17,7 +18,10 @@ import type { ClinicalCase } from "@/features/cases/types/case.types";
 
 interface EditCaseFormProps {
   clinicalCase: ClinicalCase;
-  onSubmit: (values: EditCaseFormValues) => Promise<void> | void;
+  onSubmit: (
+    values: EditCaseFormValues,
+    version: string,
+  ) => Promise<void> | void;
   onCancel: () => void;
   isSubmitting?: boolean;
 }
@@ -28,6 +32,7 @@ export function EditCaseForm({
   onCancel,
   isSubmitting = false,
 }: EditCaseFormProps) {
+  const [version] = useState(clinicalCase.updatedAt);
   const {
     register,
     handleSubmit,
@@ -63,15 +68,16 @@ export function EditCaseForm({
     <form
       className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6"
       noValidate
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit((values) => onSubmit(values, version))}
     >
       <div className="mb-6">
         <h2 className="text-lg font-semibold text-foreground">
           Edit case details
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Update administrative information and workflow status for{" "}
-          {clinicalCase.caseReference}. The case reference cannot be changed.
+          Update case information for {clinicalCase.caseReference}. The case
+          reference cannot be changed. Changing the study date or facility
+          returns the case to draft and requires fresh clinical approval.
         </p>
       </div>
 

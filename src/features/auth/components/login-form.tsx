@@ -36,9 +36,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
     },
   });
 
-  const onSubmit = handleSubmit((values) => {
-    loginMutation.mutate(values);
-  });
+  const onSubmit = handleSubmit((values) => loginMutation.mutate(values));
 
   const requestError = loginMutation.error
     ? getAuthErrorMessage(loginMutation.error)
@@ -68,7 +66,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
           inputMode="email"
           className={AUTH_STYLES.field}
           placeholder="doctor@hospital.org"
-          disabled={loginMutation.isPending}
+          disabled={loginMutation.isPending || loginMutation.isSuccess}
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? "login-email-error" : undefined}
           {...register("email")}
@@ -89,7 +87,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
         label="Password"
         autoComplete="current-password"
         placeholder="Enter your password"
-        disabled={loginMutation.isPending}
+        disabled={loginMutation.isPending || loginMutation.isSuccess}
         error={errors.password?.message}
         {...register("password")}
       />
@@ -99,7 +97,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
           <input
             type="checkbox"
             className={AUTH_STYLES.checkbox}
-            disabled={loginMutation.isPending}
+            disabled={loginMutation.isPending || loginMutation.isSuccess}
             {...register("rememberMe")}
           />
           Keep me signed in on this device
@@ -116,7 +114,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
       <button
         type="submit"
         className={AUTH_STYLES.primaryButton}
-        disabled={loginMutation.isPending}
+        disabled={loginMutation.isPending || loginMutation.isSuccess}
       >
         {loginMutation.isPending ? (
           <>
@@ -135,7 +133,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
       </button>
 
       <p className="text-center text-xs leading-5 text-muted-foreground">
-        Access is limited to authorized clinical and research personnel.
+        Access is limited to authorized doctors.
       </p>
     </form>
   );

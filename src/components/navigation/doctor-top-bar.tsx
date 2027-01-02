@@ -131,11 +131,10 @@ function DoctorProfileMenu() {
             </DropdownMenu.Item>
             <DropdownMenu.Item
               className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium text-destructive outline-none hover:bg-destructive/10 focus:bg-destructive/10 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
-              disabled={logout.isPending}
-              onSelect={() => logout.mutate()}
+              onSelect={logout}
             >
               <FiLogOut aria-hidden="true" />
-              {logout.isPending ? "Signing out…" : "Logout"}
+              Logout
             </DropdownMenu.Item>
           </motion.div>
         </DropdownMenu.Content>

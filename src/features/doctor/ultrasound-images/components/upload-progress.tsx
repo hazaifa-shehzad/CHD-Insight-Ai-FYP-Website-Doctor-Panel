@@ -3,6 +3,9 @@ interface UploadProgressProps {
   label?: string;
 }
 
+// All bytes sent is not the same as saved. The server still checks and stores the file.
+const SENT = "Sent. The server is checking and saving it…";
+
 export function UploadProgress({
   progress,
   label = "Upload progress",
@@ -12,7 +15,9 @@ export function UploadProgress({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3 text-xs">
-        <span className="font-medium text-muted-foreground">{label}</span>
+        <span className="font-medium text-muted-foreground" aria-live="polite">
+          {normalizedProgress === 100 ? SENT : label}
+        </span>
         <span className="font-semibold tabular-nums text-foreground">
           {normalizedProgress}%
         </span>

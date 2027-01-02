@@ -96,12 +96,12 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   }
 
   const requestError = resetPasswordMutation.error
-    ? getAuthErrorMessage(resetPasswordMutation.error)
+    ? getAuthErrorMessage(resetPasswordMutation.error,"reset")
     : null;
 
   return (
-    <form className="space-y-5" onSubmit={onSubmit} noValidate>
-      <input type="hidden" {...register("token")} />
+    <form method="post" className="space-y-5" onSubmit={onSubmit} noValidate>
+
 
       {requestError ? (
         <div className={AUTH_STYLES.error} role="alert" aria-live="polite">
@@ -116,7 +116,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         placeholder="Create a secure password"
         disabled={resetPasswordMutation.isPending}
         error={errors.password?.message}
-        hint={`Use at least ${AUTH_VALIDATION.resetPasswordMinLength} characters with uppercase, lowercase, and a number.`}
+        hint={`Use ${AUTH_VALIDATION.resetPasswordMinLength} to ${AUTH_VALIDATION.resetPasswordMaxLength} characters.`}
         {...register("password")}
       />
 

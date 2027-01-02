@@ -1,8 +1,6 @@
-import { formatClinicalValue } from "@/features/clinical-data/utils/clinical-display.utils";
+import { formatSavedField } from "@/features/clinical-data/utils/clinical-display.utils";
 import type { ClinicalDataDraftValues } from "@/features/clinical-data/types/clinical-data.types";
-import type {
-  ReportStatus,
-} from "../types/report.types";
+import type { ReportStatus } from "../types/report.types";
 
 export const formatReportDate = (isoDate: string | null): string =>
   isoDate
@@ -30,10 +28,8 @@ export const getReportStatusLabel = (status: ReportStatus): string => {
 
 export const getReportStatusClassName = (status: ReportStatus): string => {
   const classes: Record<ReportStatus, string> = {
-    GENERATED:
-      "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 ",
-    PROCESSING:
-      "border-amber-500/20 bg-amber-500/10 text-amber-700 ",
+    GENERATED: "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 ",
+    PROCESSING: "border-amber-500/20 bg-amber-500/10 text-amber-700 ",
     FAILED: "border-destructive/20 bg-destructive/10 text-destructive",
   };
 
@@ -44,51 +40,39 @@ export const getReportStatusClassName = (status: ReportStatus): string => {
 export function getClinicalSummaryItems(
   values: ClinicalDataDraftValues,
 ): Array<[string, string]> {
+  const value = (key: keyof ClinicalDataDraftValues) =>
+    formatSavedField(values, key);
   return [
-    [
-      "Maternal age",
-      values.ageYears === undefined
-        ? "Not recorded"
-        : `${values.ageYears} years`,
-    ],
-    [
-      "Gestational age",
-      values.gestationalAgeWeeks === undefined
-        ? "Not recorded"
-        : `${values.gestationalAgeWeeks} weeks`,
-    ],
+    ["Maternal age", value("ageYears")],
+    ["Gestational age", value("gestationalAgeWeeks")],
     [
       "Pregnancy history",
-      values.pregnancies === undefined
-        ? "Not recorded"
-        : `${values.pregnancies} pregnancies; ${values.vaginalBirths ?? 0} vaginal births; ${values.cesareanSections ?? 0} cesarean sections`,
+      `Pregnancies · ${value("pregnancies")} | Vaginal births · ${value("vaginalBirths")} | Cesarean sections · ${value("cesareanSections")}`,
     ],
-    ["Lifestyle", `Tobacco: ${formatClinicalValue(values.tobaccoUse)}; alcohol: ${formatClinicalValue(values.alcoholUse)}; activity: ${formatClinicalValue(values.physicalActivity)}`],
+    [
+      "Lifestyle",
+      `Tobacco · ${value("tobaccoUse")} | Alcohol · ${value("alcoholUse")} | Activity · ${value("physicalActivity")}`,
+    ],
     [
       "Risk factors",
-      [
-        values.chromosomalAbnormality,
-        values.thromboembolicRisk,
-        values.psychosocialRisk,
-      ].every((value) => value === undefined)
-        ? "Not recorded"
-        : `Chromosomal abnormality: ${formatClinicalValue(values.chromosomalAbnormality)}; thromboembolic risk: ${formatClinicalValue(values.thromboembolicRisk)}; psychosocial risk: ${formatClinicalValue(values.psychosocialRisk)}`,
+      `Chromosomal abnormality · ${value("chromosomalAbnormality")} | Thromboembolic risk · ${value("thromboembolicRisk")} | Psychosocial risk · ${value("psychosocialRisk")}`,
     ],
-    [
-      "Hereditary history",
-      values.hereditaryHistory === undefined
-        ? "Not recorded"
-        : formatClinicalValue(values.hereditaryHistory),
-    ],
+    ["Hereditary history", value("hereditaryHistory")],
   ];
 }
 
 export function getClinicalNotes(values: ClinicalDataDraftValues): string[] {
-  return [
-    values.pathologicalHistory,
-    values.pharmacologicalHistory,
-    values.clinicalNotes,
-  ].flatMap((value) => Array.isArray(value) ? value : value ? [value] : []).filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
-    .filter((value) => value !== "none_recorded")
-    .map((value) => formatClinicalValue(value));
+  const notes: string[] = [];
+  if (values.pathologicalHistory?.length)
+    notes.push(
+      "Pathological history · " +
+        formatSavedField(values, "pathologicalHistory"),
+    );
+  if (values.pharmacologicalHistory?.length)
+    notes.push(
+      "Pharmacological history · " +
+        formatSavedField(values, "pharmacologicalHistory"),
+    );
+  if (values.clinicalNotes?.trim()) notes.push(values.clinicalNotes);
+  return notes;
 }

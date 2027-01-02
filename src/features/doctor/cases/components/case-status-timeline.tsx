@@ -4,7 +4,10 @@ import { motion, useReducedMotion } from "motion/react";
 import { HiCheck } from "react-icons/hi2";
 
 import type { CaseTimelineEvent } from "@/features/cases/types/case.types";
-import { getCaseStatusBadgeClasses } from "@/features/cases/utils/case-status.utils";
+import {
+  getCaseStatusBadgeClasses,
+  getCaseStatusLabel,
+} from "@/features/cases/utils/case-status.utils";
 
 interface CaseStatusTimelineProps {
   events: CaseTimelineEvent[];
@@ -37,7 +40,9 @@ export function CaseStatusTimeline({ events }: CaseStatusTimelineProps) {
         Status timeline
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        A chronological record of the case workflow.
+        {events.length
+          ? "Most recent events first."
+          : "No events were returned for this case."}
       </p>
 
       <ol className="mt-6 space-y-0">
@@ -47,7 +52,7 @@ export function CaseStatusTimeline({ events }: CaseStatusTimelineProps) {
             className="relative grid grid-cols-[32px_minmax(0,1fr)] gap-3 pb-6 last:pb-0"
             initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
             key={event.id}
-            transition={{ duration: 0.25, delay: index * 0.04 }}
+            transition={{ duration: 0.25, delay: Math.min(index, 10) * 0.04 }}
           >
             {index < orderedEvents.length - 1 ? (
               <span
@@ -72,11 +77,13 @@ export function CaseStatusTimeline({ events }: CaseStatusTimelineProps) {
                   {formatTimestamp(event.occurredAt)}
                 </time>
               </div>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                {event.description}
-              </p>
+              {event.description && (
+                <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm leading-6 text-muted-foreground">
+                  {event.description}
+                </p>
+              )}
               <p className="mt-1 text-xs font-medium text-foreground">
-                By {event.actor}
+                {getCaseStatusLabel(event.status)} · By {event.actor}
               </p>
             </div>
           </motion.li>

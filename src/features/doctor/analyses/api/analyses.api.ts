@@ -1,4 +1,4 @@
-import axios from "axios";
+import { apiClient } from "@/lib/api-client";
 import {
   analysisReadinessSchema,
   analysisSchema,
@@ -13,16 +13,6 @@ import type {
 } from "@/features/analyses/types/analysis.types";
 import { casesApi } from "@/features/cases/api/cases.api";
 import { assertCaseWriteAllowed } from "@/features/cases/utils/case-permissions";
-
-const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
-  withCredentials: true,
-  timeout: 30_000,
-  headers: {
-    Accept: "application/json",
-    "Content-Type": "application/json",
-  },
-});
 
 function unwrapApiData(payload: unknown): unknown {
   if (typeof payload === "object" && payload !== null && "data" in payload) {

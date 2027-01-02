@@ -1,4 +1,4 @@
-import axios from "axios";
+import { apiClient } from "@/lib/api-client";
 import { z } from "zod";
 
 import { checkResponse } from "@/lib/api-response";
@@ -10,13 +10,6 @@ import type {
   ReportFilters,
   ReportsResponse,
 } from "../types/report.types";
-
-const reportsClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
-  timeout: 20_000,
-  withCredentials: true,
-  headers: { Accept: "application/json" },
-});
 
 const listItemSchema = z.object({
   id: z.string().min(1),
@@ -62,7 +55,7 @@ const reportPath = (reportId: string) =>
 
 export const reportsApi = {
   async list(filters: ReportFilters): Promise<ReportsResponse> {
-    const response = await reportsClient.get<unknown>("/reports", {
+    const response = await apiClient.get<unknown>("/reports", {
       params: filters,
     });
     return checkResponse<ReportsResponse>(
@@ -73,17 +66,17 @@ export const reportsApi = {
   },
 
   async getById(reportId: string): Promise<Report> {
-    const response = await reportsClient.get<unknown>(reportPath(reportId));
+    const response = await apiClient.get<unknown>(reportPath(reportId));
     return readReport(response.data);
   },
 
   async generate(input: GenerateReportInput): Promise<Report> {
-    const response = await reportsClient.post<unknown>("/reports", input);
+    const response = await apiClient.post<unknown>("/reports", input);
     return readReport(response.data);
   },
 
   async regenerate(input: RegenerateReportInput): Promise<Report> {
-    const response = await reportsClient.post<unknown>(
+    const response = await apiClient.post<unknown>(
       `${reportPath(input.reportId)}/regenerate`,
       { reason: input.reason },
     );
@@ -92,7 +85,7 @@ export const reportsApi = {
 
   /** The PDF is made and stored by the server. It is never built in the browser. */
   async download(reportId: string): Promise<DownloadedReport> {
-    const response = await reportsClient.get<Blob>(
+    const response = await apiClient.get<Blob>(
       `${reportPath(reportId)}/download`,
       { responseType: "blob" },
     );

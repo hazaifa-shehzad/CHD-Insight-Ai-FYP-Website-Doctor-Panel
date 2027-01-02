@@ -39,20 +39,20 @@ export interface ClinicalCase {
   facility: string;
   priority: CasePriority;
   status: CaseStatus;
-  clinicalNotes?: string;
+  clinicalNotes?: string | null;
   imageCount: number;
   createdAt: string;
   updatedAt: string;
-  archivedAt?: string;
-  archivedFromStatus?: Exclude<CaseStatus, "archived">;
-  canRestore?: boolean;
-  revisionOfCaseId?: string;
+  archivedAt?: string | null;
+  archivedFromStatus?: Exclude<CaseStatus, "archived"> | null;
+  canRestore?: boolean | null;
+  revisionOfCaseId?: string | null;
   failureResolution?: {
     code: string;
     message: string;
     allowInputCorrection: boolean;
     allowRetry: boolean;
-  };
+  } | null;
   timeline: CaseTimelineEvent[];
 }
 
@@ -79,8 +79,8 @@ export interface CreateCaseInput {
   referringClinician: string;
   facility: string;
   priority: CasePriority;
-  clinicalNotes?: string;
-  initialStatus: "draft";
+  clinicalNotes?: string | null;
+  initialStatus?: "draft";
 }
 
 export interface UpdateCaseInput {
@@ -88,7 +88,7 @@ export interface UpdateCaseInput {
   referringClinician: string;
   facility: string;
   priority: CasePriority;
-  clinicalNotes?: string;
+  clinicalNotes?: string | null;
 }
 
 export interface ArchiveCaseInput {

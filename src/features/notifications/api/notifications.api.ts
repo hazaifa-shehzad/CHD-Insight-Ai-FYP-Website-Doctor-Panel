@@ -1,10 +1,10 @@
-import axios from "axios";
+import { apiClient } from "@/lib/api-client";
 import { z } from "zod";
 
 import type { Notification, NotificationsQuery, NotificationsResponse } from "@/features/notifications/types/notification.types";
 import { checkResponse } from "@/lib/api-response";
 
-const NOTIFICATIONS_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1"}/notifications`;
+const NOTIFICATIONS_URL = "/notifications";
 
 const notificationSchema = z.object({
   id: z.string().min(1),
@@ -16,7 +16,7 @@ const notificationSchema = z.object({
 });
 
 export const getNotifications = async (query: NotificationsQuery): Promise<NotificationsResponse> => {
-  const response = await axios.get<unknown>(NOTIFICATIONS_URL, { params: query, withCredentials: true });
+  const response = await apiClient.get<unknown>(NOTIFICATIONS_URL, { params: query });
   return checkResponse<NotificationsResponse>(
     response.data,
     z.object({
@@ -32,7 +32,7 @@ export const getNotifications = async (query: NotificationsQuery): Promise<Notif
 };
 
 export const getUnreadNotificationCount = async (): Promise<number> => {
-  const response = await axios.get<unknown>(`${NOTIFICATIONS_URL}/unread-count`, { withCredentials: true });
+  const response = await apiClient.get<unknown>(`${NOTIFICATIONS_URL}/unread-count`);
   return checkResponse<{ count: number }>(
     response.data,
     z.object({ count: z.number() }),
@@ -41,10 +41,9 @@ export const getUnreadNotificationCount = async (): Promise<number> => {
 };
 
 export const markNotificationRead = async (notificationId: string): Promise<Notification> => {
-  const response = await axios.patch<unknown>(
+  const response = await apiClient.patch<unknown>(
     `${NOTIFICATIONS_URL}/${encodeURIComponent(notificationId)}/read`,
     {},
-    { withCredentials: true },
   );
   return checkResponse<Notification>(
     response.data,
@@ -54,7 +53,7 @@ export const markNotificationRead = async (notificationId: string): Promise<Noti
 };
 
 export const markAllNotificationsRead = async (): Promise<{ readAt: string }> => {
-  const response = await axios.patch<unknown>(`${NOTIFICATIONS_URL}/read-all`, {}, { withCredentials: true });
+  const response = await apiClient.patch<unknown>(`${NOTIFICATIONS_URL}/read-all`, {});
   return checkResponse<{ readAt: string }>(
     response.data,
     z.object({ readAt: z.string().min(1) }),

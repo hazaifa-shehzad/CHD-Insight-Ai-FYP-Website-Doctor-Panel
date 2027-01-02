@@ -22,7 +22,8 @@ export function CaseSearch({
         className="h-11 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Search case reference, clinician, or facility"
+        maxLength={200}
+        placeholder="Search case reference or facility"
         type="search"
         value={value}
       />

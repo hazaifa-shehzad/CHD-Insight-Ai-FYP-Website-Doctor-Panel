@@ -1,7 +1,6 @@
 interface ClinicalDataSummaryProps {
   progress: number;
   missingCount: number;
-  hasValues: boolean;
   lastSavedAt?: string;
   isDirty?: boolean;
   readOnly?: boolean;
@@ -11,7 +10,6 @@ interface ClinicalDataSummaryProps {
 export function ClinicalDataSummary({
   progress,
   missingCount,
-  hasValues,
   lastSavedAt,
   isDirty = false,
   readOnly = false,
@@ -20,7 +18,7 @@ export function ClinicalDataSummary({
     <div>
       <p className="font-semibold text-foreground">
         {missingCount === 0
-          ? "All required fields complete"
+          ? "Required form fields filled"
           : `${missingCount} required field${missingCount === 1 ? "" : "s"} left`}
       </p>
       <div
@@ -37,14 +35,14 @@ export function ClinicalDataSummary({
         />
       </div>
       <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">
-        {isDirty && !readOnly && (hasValues || lastSavedAt)
+        {isDirty && !readOnly
           ? "Unsaved changes"
           : lastSavedAt
             ? `Saved ${new Intl.DateTimeFormat("en-GB", {
                 dateStyle: "medium",
                 timeStyle: "short",
               }).format(new Date(lastSavedAt))}`
-            : "Nothing entered yet"}
+            : "No saved record"}
       </p>
     </div>
   );

@@ -513,3 +513,8 @@ button:disabled {
     text-align: center;
   }
 }
+
+/* Sonner lives outside the protected tree, including during its exit animation. */
+body:has([data-workspace][hidden], [data-access-notice]) [data-sonner-toaster] {
+  display: none !important;
+}

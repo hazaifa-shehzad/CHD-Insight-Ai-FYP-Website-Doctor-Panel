@@ -224,7 +224,7 @@ export function CaseStepNavigation({
         )?.id ?? "information"));
   const clinicalComplete = clinicalQuery.data?.data?.status === "complete";
   const status = caseQuery.data?.status;
-  const uploadsComplete = (imagesQuery.data?.data.filter(isImageEligibleForAnalysis).length ?? 0) > 0;
+  const uploadsComplete = (imagesQuery.data?.filter(isImageEligibleForAnalysis).length ?? 0) > 0;
   const reviewComplete = status === "processing" || status === "completed";
   const analysisComplete = status === "processing" || status === "completed";
   const resultComplete = status === "completed";

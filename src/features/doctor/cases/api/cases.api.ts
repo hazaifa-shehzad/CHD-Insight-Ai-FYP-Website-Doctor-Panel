@@ -1,137 +1,191 @@
-import axios from "axios";
-import { z } from "zod";
-
+import type { AxiosResponse } from "axios";
+import type { z } from "zod";
+import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
+import {
+  archiveCaseSchema,
+  caseIdSchema,
+  caseListSchema,
+  caseQuerySchema,
+  caseRecordSchema,
+  newCaseSchema,
+} from "../schemas/case.schema";
 import type {
   ArchiveCaseInput,
   CaseListQuery,
   CaseListResponse,
-  CaseStatus,
   ClinicalCase,
   CreateCaseInput,
   UpdateCaseInput,
-} from "@/features/cases/types/case.types";
-import { assertCaseWriteAllowed } from "@/features/cases/utils/case-permissions";
-import { checkResponse } from "@/lib/api-response";
+} from "../types/case.types";
+import {
+  getCasePermissions,
+  type CasePermissions,
+} from "../utils/case-permissions";
 
-const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
-  withCredentials: true,
-  timeout: 15_000,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
+function validate<T>(schema: z.ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value);
+  if (!result.success)
+    throw new ApiError("invalid", "Check the case fields and try again.", 422);
+  return result.data;
+}
 
-const caseSchema = z.object({
-  id: z.string().trim().min(1),
-  caseReference: z.string().trim().min(1),
-  status: z.enum([
-    "draft",
-    "ready_for_analysis",
-    "processing",
-    "completed",
-    "failed",
-    "archived",
-  ]),
-});
+function casePath(id: string) {
+  if (!caseIdSchema.safeParse(id).success) {
+    throw new ApiError("invalid", "This case is unavailable.", 404);
+  }
+  return `/cases/${id}`;
+}
 
-const caseListSchema = z.object({
-  items: z.array(caseSchema),
-  total: z.number(),
-  page: z.number(),
-  pageSize: z.number(),
-  totalPages: z.number(),
-});
+function record(
+  response: AxiosResponse<unknown>,
+  code: number,
+  id?: string,
+): ClinicalCase {
+  const result = caseRecordSchema.safeParse(response.data);
+  if (
+    response.status !== code ||
+    !result.success ||
+    (id && result.data.id !== id)
+  ) {
+    throw new ApiError(
+      "invalid",
+      "The server did not return the expected case.",
+    );
+  }
+  return result.data;
+}
 
-const readCase = (payload: unknown): ClinicalCase =>
-  checkResponse<ClinicalCase>(
-    payload,
-    caseSchema,
-    "The server did not return a valid case record.",
+async function getCase(id: string, signal?: AbortSignal) {
+  return record(
+    await apiClient.get<unknown>(casePath(id), { signal }),
+    200,
+    id,
   );
+}
 
-const casePath = (caseId: string) => `/cases/${encodeURIComponent(caseId)}`;
+async function checkAction(
+  id: string,
+  permission: keyof Omit<CasePermissions, "message">,
+  version?: string,
+) {
+  const current = await getCase(id);
+  if (
+    !getCasePermissions(current)[permission] ||
+    (version && version !== current.updatedAt)
+  ) {
+    throw new ApiError(
+      "http",
+      "The case has changed. Reopen it before continuing.",
+      409,
+    );
+  }
+  return current;
+}
+
+function metadata(input: CreateCaseInput | UpdateCaseInput) {
+  // Whitelist the five case fields. Omission preserves notes on PUT, null clears them.
+  const fields = validate(newCaseSchema, input);
+  if (fields.clinicalNotes?.trim() === "") fields.clinicalNotes = null;
+  return fields;
+}
+
+function confirm(condition: boolean) {
+  if (!condition)
+    throw new ApiError("invalid", "The server did not confirm this change.");
+}
 
 export const casesApi = {
-  async getCases(query: CaseListQuery): Promise<CaseListResponse> {
-    const response = await apiClient.get<unknown>("/cases", { params: query });
-    return checkResponse<CaseListResponse>(
-      response.data,
-      caseListSchema,
-      "The server did not return a valid case list.",
-    );
-  },
-
-  async getCase(caseId: string): Promise<ClinicalCase> {
-    const response = await apiClient.get<unknown>(casePath(caseId));
-    return readCase(response.data);
-  },
-
-  async createCase(input: CreateCaseInput): Promise<ClinicalCase> {
-    const response = await apiClient.post<unknown>("/cases", input);
-    return readCase(response.data);
-  },
-
-  async createRevision(caseId: string): Promise<ClinicalCase> {
-    const current = await this.getCase(caseId);
-    assertCaseWriteAllowed(current, "create_revision");
-    const response = await apiClient.post<unknown>(
-      `${casePath(caseId)}/revisions`,
-    );
-    return readCase(response.data);
-  },
-
-  /** The only status a doctor can request. The server moves a case to the others. */
-  async setWorkflowStatus(
-    caseId: string,
-    status: Extract<CaseStatus, "ready_for_analysis">,
-  ): Promise<ClinicalCase> {
-    const response = await apiClient.patch<unknown>(
-      `${casePath(caseId)}/status`,
-      { status },
-    );
-    return readCase(response.data);
-  },
-
-  async updateCase(
-    caseId: string,
-    input: UpdateCaseInput,
-  ): Promise<ClinicalCase> {
-    const current = await this.getCase(caseId);
-    assertCaseWriteAllowed(current, "case_information");
-    const response = await apiClient.put<unknown>(casePath(caseId), input);
-    return readCase(response.data);
-  },
-
-  async archiveCase(
-    caseId: string,
-    input: ArchiveCaseInput,
-  ): Promise<ClinicalCase> {
-    const current = await this.getCase(caseId);
-    if (current.status === "processing") {
-      throw new Error("A processing case cannot be archived.");
+  getCase,
+  async getCases(
+    query: CaseListQuery,
+    signal?: AbortSignal,
+  ): Promise<CaseListResponse> {
+    const params = validate(caseQuerySchema, query);
+    const response = await apiClient.get<unknown>("/cases", { params, signal });
+    const result = caseListSchema.safeParse(response.data);
+    if (
+      response.status !== 200 ||
+      !result.success ||
+      result.data.page !== params.page ||
+      result.data.pageSize !== params.pageSize
+    ) {
+      throw new ApiError(
+        "invalid",
+        "The server did not return the requested case list.",
+      );
     }
-    const response = await apiClient.post<unknown>(
-      `${casePath(caseId)}/archive`,
-      input,
-    );
-    return readCase(response.data);
+    return result.data;
   },
 
-  async restoreCase(caseId: string): Promise<ClinicalCase> {
-    const current = await this.getCase(caseId);
-    assertCaseWriteAllowed(current, "restore_case");
-    const response = await apiClient.post<unknown>(
-      `${casePath(caseId)}/restore`,
+  async createCase(input: CreateCaseInput) {
+    const created = record(
+      await apiClient.post<unknown>("/cases", metadata(input)),
+      201,
     );
-    return readCase(response.data);
+    confirm(created.status === "draft" && !created.revisionOfCaseId);
+    return created;
   },
 
-  async deleteDraftCase(caseId: string): Promise<void> {
-    const current = await this.getCase(caseId);
-    if (current.status !== "draft") {
-      throw new Error("Only draft cases can be deleted.");
-    }
-    await apiClient.delete(casePath(caseId));
+  async updateCase(id: string, input: UpdateCaseInput, version?: string) {
+    const fields = metadata(input);
+    const original = await checkAction(id, "canEditCaseInformation", version);
+    const saved = record(
+      await apiClient.put<unknown>(casePath(id), fields),
+      200,
+      id,
+    );
+    confirm(saved.caseReference === original.caseReference);
+    return saved;
+  },
+
+  async archiveCase(id: string, input: ArchiveCaseInput) {
+    const body = validate(archiveCaseSchema, input);
+    await checkAction(id, "canArchiveCase");
+    const archived = record(
+      await apiClient.post<unknown>(casePath(id) + "/archive", body),
+      200,
+      id,
+    );
+    confirm(archived.status === "archived");
+    return archived;
+  },
+
+  async restoreCase(id: string) {
+    await checkAction(id, "canRestoreCase");
+    const restored = record(
+      await apiClient.post<unknown>(casePath(id) + "/restore"),
+      200,
+      id,
+    );
+    confirm(restored.status !== "archived");
+    return restored;
+  },
+
+  async createRevision(id: string) {
+    const original = await checkAction(id, "canCreateRevision");
+    const draft = record(
+      await apiClient.post<unknown>(casePath(id) + "/revisions"),
+      201,
+    );
+    confirm(
+      draft.id !== id &&
+        draft.caseReference !== original.caseReference &&
+        draft.status === "draft" &&
+        draft.revisionOfCaseId === id,
+    );
+    return draft;
+  },
+
+  async setWorkflowStatus(id: string, status: "ready_for_analysis") {
+    if (status !== "ready_for_analysis")
+      throw new ApiError("invalid", "Unsupported status.", 422);
+    const saved = record(
+      await apiClient.patch<unknown>(casePath(id) + "/status", { status }),
+      200,
+      id,
+    );
+    confirm(saved.status === status);
+    return saved;
   },
 };

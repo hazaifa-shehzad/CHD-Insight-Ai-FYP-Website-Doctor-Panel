@@ -13,6 +13,8 @@ export function updateCaseQuery(
     patch.search !== undefined ||
     patch.status !== undefined ||
     patch.priority !== undefined ||
+    patch.sortBy !== undefined ||
+    patch.sortDirection !== undefined ||
     patch.pageSize !== undefined;
 
   return {

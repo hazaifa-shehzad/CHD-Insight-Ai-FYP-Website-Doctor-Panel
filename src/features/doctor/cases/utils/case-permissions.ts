@@ -7,6 +7,7 @@ export type CaseWriteArea =
   | "supporting_documents"
   | "retry_analysis"
   | "create_revision"
+  | "archive_case"
   | "restore_case";
 
 export interface CasePermissions {
@@ -16,6 +17,7 @@ export interface CasePermissions {
   canChangeSupportingDocuments: boolean;
   canRetryAnalysis: boolean;
   canCreateRevision: boolean;
+  canArchiveCase: boolean;
   canRestoreCase: boolean;
   message: string;
 }
@@ -35,6 +37,7 @@ export function getCasePermissions(
     canChangeSupportingDocuments: true,
     canRetryAnalysis: false,
     canCreateRevision: false,
+    canArchiveCase: true,
     canRestoreCase: false,
   };
 
@@ -48,7 +51,7 @@ export function getCasePermissions(
       return {
         ...editable,
         message:
-          "Inputs can be edited. Any change will recalculate analysis readiness.",
+          "Case information can be edited. Changes to the study date or facility require a new readiness check.",
       };
     case "processing":
       return {
@@ -60,32 +63,35 @@ export function getCasePermissions(
       return {
         ...denyWrites(),
         canCreateRevision: true,
+        canArchiveCase: true,
         message:
-          "Finalized analysis inputs and prediction are immutable. Create a revised analysis to make corrections.",
+          "Finalized analysis inputs and prediction are immutable. Create a new draft revision to make corrections.",
       };
     case "failed": {
       const resolution = clinicalCase.failureResolution;
-      const correctionAllowed = resolution?.allowInputCorrection ?? false;
       return {
-        canEditCaseInformation: correctionAllowed,
-        canEditClinicalData: correctionAllowed,
-        canChangeUltrasoundImages: correctionAllowed,
-        canChangeSupportingDocuments: correctionAllowed,
+        canEditCaseInformation: true,
+        canEditClinicalData: true,
+        canChangeUltrasoundImages: true,
+        canChangeSupportingDocuments: true,
         canRetryAnalysis: resolution?.allowRetry ?? false,
-        canCreateRevision: false,
+        canCreateRevision: true,
+        canArchiveCase: true,
         canRestoreCase: false,
         message:
-          resolution?.message ??
-          "This failure has no authorized correction or retry action.",
+          "Inputs can be corrected. Analysis actions depend on the failure.",
       };
     }
     case "archived":
       return {
         ...denyWrites(),
-        canRestoreCase: clinicalCase.canRestore ?? false,
+        canCreateRevision: true,
+        canRestoreCase: clinicalCase.canRestore === true,
         message:
           "Archived cases are read-only. An authorized restore is required before editing.",
       };
+    default:
+      return { ...denyWrites(), message: "Case actions are unavailable." };
   }
 }
 
@@ -97,6 +103,7 @@ function denyWrites() {
     canChangeSupportingDocuments: false,
     canRetryAnalysis: false,
     canCreateRevision: false,
+    canArchiveCase: false,
     canRestoreCase: false,
   };
 }
@@ -111,6 +118,7 @@ const permissionByArea: Record<
   supporting_documents: "canChangeSupportingDocuments",
   retry_analysis: "canRetryAnalysis",
   create_revision: "canCreateRevision",
+  archive_case: "canArchiveCase",
   restore_case: "canRestoreCase",
 };
 

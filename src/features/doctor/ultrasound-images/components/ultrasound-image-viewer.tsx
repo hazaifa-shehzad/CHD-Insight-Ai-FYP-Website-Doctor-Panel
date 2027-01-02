@@ -2,22 +2,25 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { LuRotateCcw, LuX, LuZoomIn, LuZoomOut } from "react-icons/lu";
-import { UltrasoundImagePreview } from "@/features/ultrasound-images/components/ultrasound-image-preview";
-import type { UltrasoundImageRecord } from "@/features/ultrasound-images/types/ultrasound-image.types";
+import { WorkspaceVisible } from "@/auth/components/doctor-access-gate";
+import { StoredImagePreview } from "@/features/ultrasound-images/components/ultrasound-image-preview";
+import type { StoredImage } from "@/features/ultrasound-images/types/ultrasound-image.types";
 
 interface UltrasoundImageViewerProps {
-  image: UltrasoundImageRecord | null;
-  open: boolean;
+  image: StoredImage | null;
+  title: string;
   onOpenChange: (open: boolean) => void;
 }
 
 export function UltrasoundImageViewer({
   image,
-  open,
+  title,
   onOpenChange,
 }: UltrasoundImageViewerProps) {
+  // The dialog sits outside the page, so it must also close itself during an access check.
+  const visible = useContext(WorkspaceVisible);
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
   const reduceMotion = useReducedMotion();
@@ -29,7 +32,7 @@ export function UltrasoundImageViewer({
 
   return (
     <Dialog.Root
-      open={open}
+      open={Boolean(image) && visible}
       onOpenChange={(nextOpen) => {
         if (!nextOpen) reset();
         onOpenChange(nextOpen);
@@ -46,11 +49,11 @@ export function UltrasoundImageViewer({
             <div className="flex items-center justify-between gap-4 border-b border-border px-4 py-3">
               <div className="min-w-0">
                 <Dialog.Title className="truncate text-sm font-semibold text-foreground">
-                  {image?.displayName ?? "Ultrasound image"}
+                  {title}
                 </Dialog.Title>
                 <Dialog.Description className="mt-0.5 text-xs text-muted-foreground">
-                  {image
-                    ? `${image.width} × ${image.height}px`
+                  {image?.width && image.height
+                    ? `${image.width} × ${image.height} px`
                     : "Image preview"}
                 </Dialog.Description>
               </div>
@@ -71,11 +74,10 @@ export function UltrasoundImageViewer({
                   className="relative aspect-[4/3] w-full max-w-5xl transition-transform duration-200 motion-reduce:transition-none"
                   style={{ transform: `scale(${zoom}) rotate(${rotation}deg)` }}
                 >
-                  <UltrasoundImagePreview
-                    src={image.url}
-                    alt={image.displayName}
+                  <StoredImagePreview
+                    image={image}
+                    alt={title}
                     className="h-full rounded-lg"
-                    priority
                   />
                 </div>
               ) : null}

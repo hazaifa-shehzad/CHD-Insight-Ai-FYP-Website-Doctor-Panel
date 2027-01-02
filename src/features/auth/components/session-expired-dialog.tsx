@@ -53,18 +53,16 @@ export function SessionExpiredDialog({
             <div className="flex items-start gap-4">
               <div className="min-w-0">
                 <AlertDialog.Title className="text-xl font-semibold tracking-tight">
-                  Your session has expired
+                  Sign in again to continue
                 </AlertDialog.Title>
                 <AlertDialog.Description className="mt-2 text-sm leading-6 text-muted-foreground">
-                  For security, your clinical session ended after a period of
-                  inactivity. Sign in again to continue working.
+                  Your clinical session could not be restored.
                 </AlertDialog.Description>
               </div>
             </div>
 
             <div className="mt-6 border border-border bg-muted/40 p-3 text-sm leading-6 text-muted-foreground">
-              Unsaved server-side changes may need to be submitted again after
-              authentication.
+              Check the latest saved changes after signing in.
             </div>
 
             <div className="mt-6">

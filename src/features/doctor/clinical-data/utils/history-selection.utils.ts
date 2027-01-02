@@ -1,13 +1,10 @@
-const NONE_RECORDED = "none_recorded";
-
-export function toggleHistorySelection(current: readonly string[], nextValue: string): string[] {
-  if (nextValue === NONE_RECORDED) return current.includes(NONE_RECORDED) ? [] : [NONE_RECORDED];
-  const withoutNone = current.filter((value) => value !== NONE_RECORDED);
-  return withoutNone.includes(nextValue)
-    ? withoutNone.filter((value) => value !== nextValue)
-    : [...withoutNone, nextValue];
-}
-
-export function normalizeHistorySelection(values: readonly string[]): string[] {
-  return values.includes(NONE_RECORDED) ? [NONE_RECORDED] : [...new Set(values)];
+export function toggleHistorySelection(
+  current: readonly string[],
+  next: string,
+): string[] {
+  if (next === "none") return current.includes(next) ? [] : [next];
+  const positive = current.filter((item) => item !== "none");
+  return positive.includes(next)
+    ? positive.filter((item) => item !== next)
+    : [...positive, next];
 }

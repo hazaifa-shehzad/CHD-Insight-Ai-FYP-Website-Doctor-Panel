@@ -1,4 +1,4 @@
-import axios from "axios";
+import { apiClient } from "@/lib/api-client";
 import { z } from "zod";
 
 import { DASHBOARD_API_ENDPOINT } from "@/features/doctor/dashboard/constants/dashboard.constants";
@@ -42,10 +42,9 @@ export async function getDoctorDashboard({
   range,
   signal,
 }: DashboardQueryParams): Promise<DoctorDashboardData> {
-  const response = await axios.get<unknown>(DASHBOARD_API_ENDPOINT, {
+  const response = await apiClient.get<unknown>(DASHBOARD_API_ENDPOINT, {
     params: { range },
     signal,
-    withCredentials: true,
   });
 
   return checkResponse<DashboardApiResponse>(
