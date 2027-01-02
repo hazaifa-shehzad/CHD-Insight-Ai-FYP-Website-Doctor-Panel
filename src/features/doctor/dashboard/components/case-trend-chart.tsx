@@ -15,6 +15,10 @@ import {
 
 import { CHART_COLORS } from "@/features/doctor/dashboard/constants/dashboard.constants";
 import type { CaseTrendPoint } from "@/features/doctor/dashboard/types/dashboard.types";
+import {
+  formatFullUtcDay,
+  formatUtcDay,
+} from "@/features/doctor/dashboard/utils/dashboard.utils";
 
 interface CaseTrendChartProps {
   data: CaseTrendPoint[];
@@ -22,8 +26,8 @@ interface CaseTrendChartProps {
 
 const seriesLabels: Record<string, string> = {
   totalCases: "Total cases",
-  chdCases: "CHD cases",
-  nonChdCases: "Non-CHD cases",
+  chdCases: "CHD predictions",
+  nonChdCases: "Non-CHD predictions",
 };
 
 export function CaseTrendChart({ data }: CaseTrendChartProps) {
@@ -39,15 +43,15 @@ export function CaseTrendChart({ data }: CaseTrendChartProps) {
       aria-labelledby="case-trend-heading"
     >
       <div className="mb-5">
-        <h2
-          id="case-trend-heading"
-          className="text-lg font-semibold"
-        >
+        <h2 id="case-trend-heading" className="text-lg font-semibold">
           Case trend
         </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Cases by the day they were created (UTC)
+        </p>
       </div>
 
-      {data.length === 0 ? (
+      {data.every((day) => day.totalCases === 0) ? (
         <div className="flex h-80 items-center justify-center rounded-lg bg-muted px-6 text-center text-sm text-muted-foreground">
           No case trend data is available for this period.
         </div>
@@ -55,19 +59,17 @@ export function CaseTrendChart({ data }: CaseTrendChartProps) {
         <div
           className="h-80 w-full xl:h-auto xl:min-h-80 xl:flex-1"
           role="img"
-          aria-label="Line chart showing total, CHD, and non-CHD case trends"
+          aria-label={`Line chart of new cases per day, from ${formatFullUtcDay(data[0].date)} to ${formatFullUtcDay(data[data.length - 1].date)}, with the AI prediction of these cases`}
         >
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
               data={data}
               margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
             >
-              <CartesianGrid
-                stroke={CHART_COLORS.grid}
-                vertical={false}
-              />
+              <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
               <XAxis
-                dataKey="label"
+                dataKey="date"
+                tickFormatter={formatUtcDay}
                 axisLine={false}
                 tickLine={false}
                 tick={{ fill: CHART_COLORS.text, fontSize: 12 }}
@@ -88,6 +90,7 @@ export function CaseTrendChart({ data }: CaseTrendChartProps) {
                   color: "var(--foreground)",
                 }}
                 labelStyle={{ fontWeight: 600 }}
+                labelFormatter={(day: unknown) => formatFullUtcDay(String(day))}
                 formatter={(value: unknown, name: unknown) => [
                   String(value),
                   seriesLabels[String(name)] ?? String(name),

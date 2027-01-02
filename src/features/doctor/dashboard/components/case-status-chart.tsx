@@ -1,8 +1,19 @@
-import type { ChartDistributionPoint } from "@/features/doctor/dashboard/types/dashboard.types";
+import { CASE_STATUS_LABELS } from "@/features/doctor/dashboard/constants/dashboard.constants";
+import type { CaseStatusPoint } from "@/features/doctor/dashboard/types/dashboard.types";
+import { formatCount } from "@/features/doctor/dashboard/utils/dashboard.utils";
 
 interface CaseStatusChartProps {
-  data: ChartDistributionPoint[];
+  data: CaseStatusPoint[];
 }
+
+const order: CaseStatusPoint["key"][] = [
+  "draft",
+  "ready_for_analysis",
+  "processing",
+  "completed",
+  "failed",
+  "archived",
+];
 
 /** One bar per workflow step. The label and the count sit on the row. */
 export function CaseStatusChart({ data }: CaseStatusChartProps) {
@@ -22,23 +33,25 @@ export function CaseStatusChart({ data }: CaseStatusChartProps) {
         </p>
       ) : (
         <ul className="mt-4 space-y-3">
-          {data.map((item) => (
-            <li
-              key={item.key}
-              className="grid grid-cols-[8.5rem_minmax(0,1fr)_2rem] items-center gap-3 text-sm"
-            >
-              <span>{item.label}</span>
-              <span aria-hidden="true" className="h-2.5 rounded-sm bg-muted">
-                <span
-                  className="block h-full rounded-sm bg-[var(--chart-other)]"
-                  style={{ width: `${(item.value / largest) * 100}%` }}
-                />
-              </span>
-              <span className="text-right font-semibold tabular-nums">
-                {item.value}
-              </span>
-            </li>
-          ))}
+          {data
+            .toSorted((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
+            .map((item) => (
+              <li
+                key={item.key}
+                className="grid grid-cols-[8.5rem_minmax(0,1fr)_minmax(2rem,auto)] items-center gap-3 text-sm"
+              >
+                <span>{CASE_STATUS_LABELS[item.key]}</span>
+                <span aria-hidden="true" className="h-2.5 rounded-sm bg-muted">
+                  <span
+                    className="block h-full rounded-sm bg-[var(--chart-other)]"
+                    style={{ width: `${(item.value / largest) * 100}%` }}
+                  />
+                </span>
+                <span className="text-right font-semibold tabular-nums">
+                  {formatCount(item.value)}
+                </span>
+              </li>
+            ))}
         </ul>
       )}
     </section>

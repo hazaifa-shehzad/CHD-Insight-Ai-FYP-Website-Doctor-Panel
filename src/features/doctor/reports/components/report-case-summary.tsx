@@ -39,6 +39,10 @@ export function ReportCaseSummary({ data }: { data: ReportCaseSummaryData }) {
           </div>
         ))}
       </dl>
+      <p className="mt-4 text-sm text-muted-foreground">
+        The doctor&apos;s name shown here is the current account name. The PDF
+        keeps the name from the day it was made.
+      </p>
     </section>
   );
 }

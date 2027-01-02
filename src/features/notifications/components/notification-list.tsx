@@ -9,6 +9,7 @@ interface NotificationListProps {
   onOpen: (notification: Notification) => void;
   onMarkRead: (notification: Notification) => void;
   compact?: boolean;
+  filtered?: boolean;
   markingNotificationId?: string;
 }
 
@@ -17,10 +18,11 @@ export function NotificationList({
   onOpen,
   onMarkRead,
   compact = false,
+  filtered = false,
   markingNotificationId,
 }: NotificationListProps) {
   if (notifications.length === 0) {
-    return <NotificationEmptyState compact={compact} />;
+    return <NotificationEmptyState compact={compact} filtered={filtered} />;
   }
 
   return (

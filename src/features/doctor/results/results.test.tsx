@@ -380,7 +380,7 @@ describe("links and lists", () => {
     [
       { predictionResult: "analysis_failed", status: "failed" },
       "Analysis failed",
-      `/doctor/cases/${caseId}`,
+      `/doctor/analyses/${uid(101)}/processing`,
     ],
   ] as const)(
     "history opens the exact analysis for %j",
@@ -392,7 +392,7 @@ describe("links and lists", () => {
         </>,
       );
       expect(screen.getByText(label)).toBeTruthy();
-      expect(screen.getByRole("link").getAttribute("href")).toBe(href);
+      expect(screen.getAllByRole("link")[0].getAttribute("href")).toBe(href);
     },
   );
 

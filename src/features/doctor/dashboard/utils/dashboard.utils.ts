@@ -9,9 +9,17 @@ import type {
   RecentCase,
 } from "@/features/doctor/dashboard/types/dashboard.types";
 
-const numberFormatter = new Intl.NumberFormat("en-US", {
-  notation: "compact",
-  maximumFractionDigits: 1,
+const numberFormatter = new Intl.NumberFormat("en-US");
+
+// The server counts in UTC days. Another time zone would move them by one day.
+const dayFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+const fullDayFormatter = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeZone: "UTC",
 });
 
 const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
@@ -19,8 +27,18 @@ const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
   timeStyle: "short",
 });
 
-export function formatCompactNumber(value: number): string {
+/** The exact count, never rounded to "1.2K". */
+export function formatCount(value: number): string {
   return numberFormatter.format(value);
+}
+
+export function formatUtcDay(day: string): string {
+  return dayFormatter.format(new Date(`${day}T00:00:00Z`));
+}
+
+/** With the year, because a period of 12 months holds the same day twice. */
+export function formatFullUtcDay(day: string): string {
+  return fullDayFormatter.format(new Date(`${day}T00:00:00Z`));
 }
 
 export function formatDateTime(value: string): string {
@@ -48,10 +66,9 @@ export function formatCaseStatusLabel(status: CaseStatus): string {
   return CASE_STATUS_LABELS[status];
 }
 
-export function getChangeDirection(changePercentage: number):
-  | "increase"
-  | "decrease"
-  | "unchanged" {
+export function getChangeDirection(
+  changePercentage: number,
+): "increase" | "decrease" | "unchanged" {
   if (changePercentage > 0) {
     return "increase";
   }

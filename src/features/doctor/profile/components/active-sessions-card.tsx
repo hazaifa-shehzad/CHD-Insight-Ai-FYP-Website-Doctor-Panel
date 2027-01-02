@@ -12,7 +12,7 @@ export function ActiveSessionsCard({ sessions }: ActiveSessionsCardProps) {
   const [selectedSession, setSelectedSession] = useState<ActiveSession | null>(null);
   return (
     <section className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6" aria-labelledby="active-sessions-title">
-      <div className="flex gap-3"><div><h2 id="active-sessions-title" className="text-xl font-semibold text-card-foreground">Active sessions</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Review devices with access to your account and revoke sessions you no longer recognize.</p></div></div>
+      <div className="flex gap-3"><div><h2 id="active-sessions-title" className="text-xl font-semibold text-card-foreground">Active sessions</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Review devices with access to your account and end sessions you do not recognize.</p></div></div>
       <div className="mt-6 divide-y divide-border rounded-lg border border-border">
         {sessions.map((session) => {
           const DeviceIcon = session.deviceName.toLowerCase().includes("tablet") ? FiSmartphone : FiMonitor;

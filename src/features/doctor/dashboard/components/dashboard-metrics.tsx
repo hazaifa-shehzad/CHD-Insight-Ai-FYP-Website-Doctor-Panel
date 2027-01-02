@@ -8,7 +8,7 @@ import type {
   DashboardMetrics as DashboardMetricsData,
 } from "@/features/doctor/dashboard/types/dashboard.types";
 import {
-  formatCompactNumber,
+  formatCount,
   getChangeDirection,
 } from "@/features/doctor/dashboard/utils/dashboard.utils";
 
@@ -20,8 +20,8 @@ interface DashboardMetricsProps {
 export function DashboardMetrics({ metrics }: DashboardMetricsProps) {
   const items: { title: string; metric: DashboardMetric }[] = [
     { title: "Total cases", metric: metrics.totalCases },
-    { title: "CHD cases", metric: metrics.chdCases },
-    { title: "Non-CHD cases", metric: metrics.nonChdCases },
+    { title: "CHD predictions", metric: metrics.chdCases },
+    { title: "Non-CHD predictions", metric: metrics.nonChdCases },
     { title: "Pending cases", metric: metrics.pendingCases },
   ];
 
@@ -56,7 +56,7 @@ function Metric({ title, metric }: { title: string; metric: DashboardMetric }) {
         <CountUp
           end={metric.value}
           duration={reduceMotion ? 0 : 0.9}
-          formattingFn={formatCompactNumber}
+          formattingFn={formatCount}
           preserveValue
         />
       </dd>

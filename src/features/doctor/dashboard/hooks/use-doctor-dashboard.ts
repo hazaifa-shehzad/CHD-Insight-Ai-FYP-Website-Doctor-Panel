@@ -15,6 +15,7 @@ export function useDoctorDashboard(range: DashboardTimeRange) {
     gcTime: 10 * 60_000,
     retry: 1,
     placeholderData: keepPreviousData,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
+    networkMode: "always",
   });
 }

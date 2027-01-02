@@ -116,3 +116,51 @@ Exact next action when F8 is authorized — follow audit §33, starting with the
 **Open:** restart the backend on port 8000, answer audit section 16, and do manual acceptance in F13.
 
 **Exact next step:** start F10 from audit section 18, with `src/features/doctor/feedback` and `be:app/services/feedback_service.py`.
+
+## F10 - complete - 2 January 2027
+
+**Current phase:** F10 is finished. F11 has not started. The full report is `F10_DOCTOR_FEEDBACK_AUDIT.md`.
+
+**Completed:** feedback is tied to one exact analysis and one saved version. Save, update, clear, read-only and "not available" states. An unclear reply is settled by reading the saved feedback, never by sending again.
+
+**Files changed:** `src/features/doctor/feedback`, the feedback route, `result-actions.tsx` and one older test. `case-completed-tab.tsx` was removed. Backend: feedback schema, service and route, one new test file and `docs/frontend_integration.md`. F10 is not committed.
+
+**Decisions:** feedback stays limited to the newest completed analysis. `PUT` has optional `analysisId` and `expectedUpdatedAt`, and answers 409 when they are stale or the case is archived. No migration.
+
+**Tests:** frontend 677 passed in 22 files; TypeScript and lint 0 errors; build succeeded; 77 related backend tests passed; 34 browser checks passed on an isolated backend with simulated model output.
+
+**Open:** restart the backend on port 8000, answer audit section 16, and do manual acceptance in F13.
+
+**Exact next step:** start F11 from audit section 18, with `src/features/doctor/dashboard` and `src/features/notifications`.
+
+## F11 - complete - 2 January 2027
+
+**Current phase:** F11 is finished. F12 has not started. The full report is `F11_DASHBOARD_NOTIFICATIONS_AUDIT.md`.
+
+**Completed:** exact dashboard numbers, complete trend days, honest AI service status, exact notification links, one server count for bell, menu and page.
+
+**Files changed:** `src/features/doctor/dashboard` and `src/features/notifications`. Backend: dashboard and notification services and schemas, the notification repository, the analysis worker (it now stores the analysis ID in the notification), one new test file and `docs/frontend_integration.md`. F10 and F11 are not committed.
+
+**Decisions:** counting rules are unchanged. Days are UTC. Unsupported notification types are hidden from the filter, and no new events were added. No migration.
+
+**Tests:** frontend 725 passed in 24 files; TypeScript and lint 0 errors; build succeeded; 81 related backend tests passed; 34 browser checks passed on an isolated backend with simulated model output.
+
+**Open:** restart the backend on port 8000, answer audit section 16, and do manual acceptance in F13.
+
+**Exact next step:** start F12 from audit section 18, with `src/features/doctor/profile` and `src/features/doctor/history`.
+
+## F12 - complete - 2 January 2027
+
+**Current phase:** F12 is finished. F13 has not started. The full report is `F12_PROFILE_HISTORY_INTEGRATION_AUDIT.md`.
+
+**Completed:** profile editing with the server's rules, password change, sessions, history with server search and exact analysis links, a list of all attempts of a case, and safe links for older notifications. All reachable Doctor modules are in the integration matrix.
+
+**Files changed:** `src/features/doctor/profile`, `src/features/doctor/history`, with small changes in analyses, cases, reports, notifications and the top bar. Backend: profile schema and service, `user_service.py`, one new test file and `docs/frontend_integration.md`. F10, F11 and F12 are not committed.
+
+**Decisions:** `PATCH /doctor/profile` changes only the fields that are sent. Study dates stay calendar days. No password rule, migration or dependency was added.
+
+**Tests:** frontend 767 passed in 27 files; TypeScript and lint 0 errors; build succeeded; 125 related backend tests passed; 58 browser checks passed on an isolated backend with simulated model output.
+
+**Open:** restart the backend on port 8000, answer audit sections 21 and 22, and do manual acceptance in F13.
+
+**Exact next step:** start F13 from audit section 23.

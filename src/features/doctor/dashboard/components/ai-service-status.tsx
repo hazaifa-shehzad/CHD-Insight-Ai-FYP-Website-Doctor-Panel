@@ -7,6 +7,8 @@ import { formatDateTime } from "@/features/doctor/dashboard/utils/dashboard.util
 
 interface AiServiceStatusProps {
   service: AiServiceStatusData;
+  /** False when the newest check got no answer, so the service may have changed. */
+  isCurrent: boolean;
   isRefreshing: boolean;
   onRefresh: () => void;
 }
@@ -22,10 +24,13 @@ const statusConfig: Record<
 
 export function AiServiceStatus({
   service,
+  isCurrent,
   isRefreshing,
   onRefresh,
 }: AiServiceStatusProps) {
-  const config = statusConfig[service.status];
+  const config = isCurrent
+    ? statusConfig[service.status]
+    : { label: "Unknown", dot: "bg-muted-foreground" };
 
   return (
     <section
@@ -66,7 +71,7 @@ export function AiServiceStatus({
         <Item label="Model">{service.modelVersion ?? "Not reported"}</Item>
         <Item label="Latency">
           {service.latencyMs === null
-            ? "Unavailable"
+            ? "Not measured"
             : `${service.latencyMs} ms`}
         </Item>
         <Item label="Last checked">

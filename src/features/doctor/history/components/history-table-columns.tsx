@@ -2,9 +2,12 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
-import { FiArrowDown, FiArrowUp, FiExternalLink, FiMenu } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiMenu } from "react-icons/fi";
 
-import { getAnalysisResultHref } from "@/features/analyses/utils/analysis-status.utils";
+import {
+  getAnalysisResultHref,
+  getAnalysisStatusHref,
+} from "@/features/analyses/utils/analysis-status.utils";
 import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
 import {
   getCasePriorityBadgeClasses,
@@ -29,6 +32,25 @@ const RESULT_LABELS: Record<PredictionResult, string> = {
 
 const hasPrediction = ({ predictionResult }: CaseHistoryItem) =>
   predictionResult === "chd" || predictionResult === "non_chd";
+
+/** The row's own analysis, never the newest one at the time of the click. */
+function getRowAction(item: CaseHistoryItem) {
+  const { analysisId } = item;
+  if (!analysisId)
+    return { label: "Open case", href: CASE_ROUTES.details(item.id) };
+  if (hasPrediction(item))
+    return { label: "Open result", href: getAnalysisResultHref(analysisId) };
+  return {
+    label:
+      item.predictionResult === "in_progress"
+        ? "View progress"
+        : "View analysis",
+    href: getAnalysisStatusHref(analysisId),
+  };
+}
+
+const actionLink =
+  "font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 interface HistoryColumnOptions {
   sortBy: HistorySortField;
@@ -89,7 +111,7 @@ export const createHistoryTableColumns = ({
       />
     ),
     cell: ({ row }) => (
-      <div className="min-w-44">
+      <div className="w-44 wrap-anywhere sm:w-auto sm:min-w-44">
         <Link
           className="font-semibold text-primary hover:underline"
           href={CASE_ROUTES.details(row.original.id)}
@@ -100,7 +122,7 @@ export const createHistoryTableColumns = ({
           {row.original.referringClinician} · {row.original.facility}
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Clinical data {row.original.clinicalCompletion}% complete
+          Clinical data {Math.round(row.original.clinicalCompletion)}% complete
         </p>
       </div>
     ),
@@ -137,7 +159,7 @@ export const createHistoryTableColumns = ({
   },
   {
     id: "result",
-    header: "AI result",
+    header: "Latest analysis",
     cell: ({ row }) => {
       const item = row.original;
       if (!hasPrediction(item)) {
@@ -164,7 +186,7 @@ export const createHistoryTableColumns = ({
     header: () => (
       <SortButton
         field="updatedAt"
-        label="Dates"
+        label="Updated"
         onSort={onSort}
         sortBy={sortBy}
         sortDirection={sortDirection}
@@ -184,19 +206,36 @@ export const createHistoryTableColumns = ({
     header: () => <span className="sr-only">Actions</span>,
     cell: ({ row }) => {
       const item = row.original;
-      const href =
-        // The same analysis that this row's result came from.
-        hasPrediction(item) && item.analysisId
-          ? getAnalysisResultHref(item.analysisId)
-          : CASE_ROUTES.details(item.id);
+      const action = getRowAction(item);
+      const caseHref = CASE_ROUTES.details(item.id);
       return (
-        <Link
-          aria-label={`Open ${item.caseReference}`}
-          className="inline-flex size-9 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          href={href}
-        >
-          <FiExternalLink aria-hidden="true" />
-        </Link>
+        <div className="flex flex-col items-start gap-1.5 whitespace-nowrap">
+          <Link
+            aria-label={`${action.label}: ${item.caseReference}`}
+            className={actionLink}
+            href={action.href}
+          >
+            {action.label}
+          </Link>
+          {item.analysisId ? (
+            <span className="flex gap-3 text-xs">
+              <Link
+                aria-label={`All analyses of ${item.caseReference}`}
+                className={actionLink}
+                href={`${caseHref}/analysis`}
+              >
+                All analyses
+              </Link>
+              <Link
+                aria-label={`Reports of ${item.caseReference}`}
+                className={actionLink}
+                href={`${caseHref}/reports`}
+              >
+                Reports
+              </Link>
+            </span>
+          ) : null}
+        </div>
       );
     },
   },

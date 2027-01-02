@@ -14,6 +14,10 @@ import { useLogout } from "@/auth/hooks/use-logout";
 import { MobileNotificationDrawer } from "@/features/notifications/components/mobile-notification-drawer";
 import { NotificationDropdown } from "@/features/notifications/components/notification-dropdown";
 import { useDoctorProfile } from "@/features/doctor/profile/hooks/use-doctor-profile";
+import {
+  getDoctorDisplayName,
+  getDoctorInitials,
+} from "@/features/doctor/profile/utils/profile.utils";
 
 interface PageContext {
   title: string;
@@ -80,10 +84,10 @@ function DoctorProfileMenu() {
   const logout = useLogout();
   const profile = profileQuery.data?.profile;
   const displayName = profile
-    ? `${profile.firstName} ${profile.lastName}`
+    ? getDoctorDisplayName(profile)
     : "Doctor";
   const initials = profile
-    ? `${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`.toUpperCase()
+    ? getDoctorInitials(profile)
     : "DR";
 
   return (

@@ -11,9 +11,10 @@ interface GestationalAgeChartProps {
   onCaseSelect: (caseId: string) => void;
 }
 
-const FIRST_WEEK = 16;
-const LAST_WEEK = 40;
-const TICKS = [16, 20, 24, 28, 32, 36, 40];
+// The weeks that the clinical form accepts.
+const FIRST_WEEK = 10;
+const LAST_WEEK = 42;
+const TICKS = [10, 14, 18, 22, 26, 30, 34, 38, 42];
 
 const dots: Record<CasePrediction, string> = {
   chd: "bg-primary",
@@ -22,22 +23,21 @@ const dots: Record<CasePrediction, string> = {
 };
 
 const place = (week: number) =>
-  ((Math.min(LAST_WEEK, Math.max(FIRST_WEEK, week)) - FIRST_WEEK) /
-    (LAST_WEEK - FIRST_WEEK)) *
-  100;
+  ((week - FIRST_WEEK) / (LAST_WEEK - FIRST_WEEK)) * 100;
 
-/** Every recent case as a dot on the week of pregnancy it was scanned. */
+/** Every recent case as a dot on its recorded week of pregnancy. */
 export function GestationalAgeChart({
   cases,
   onCaseSelect,
 }: GestationalAgeChartProps) {
   const stack = new Map<number, number>();
   const points = cases.flatMap(({ gestationalAgeWeeks: week, ...item }) => {
-    if (week === null) return [];
+    if (week === null || week < FIRST_WEEK || week > LAST_WEEK) return [];
     const level = stack.get(week) ?? 0;
     stack.set(week, level + 1);
     return [{ ...item, week, level }];
   });
+  const left = cases.length - points.length;
   const height = Math.max(3, ...stack.values()) * 26;
   const results = ["chd", "non-chd", "pending"] as const;
 
@@ -99,6 +99,16 @@ export function GestationalAgeChart({
           ))}
         </div>
       </div>
+      {left > 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          {left} recent {left === 1 ? "case is" : "cases are"} not shown,
+          because no single week from {FIRST_WEEK} to {LAST_WEEK} is recorded.
+        </p>
+      ) : points.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          No cases were created in this period.
+        </p>
+      ) : null}
     </section>
   );
 }

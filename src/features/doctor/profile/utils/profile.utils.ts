@@ -1,12 +1,42 @@
-import type { ActiveSession, DoctorProfile, UpdateProfileInput } from "@/features/doctor/profile/types/profile.types";
-import type { ProfileFormValues } from "@/features/doctor/profile/schemas/profile.schema";
+import {
+  PROFILE_FIELDS,
+  type ProfileChanges,
+  type ProfileFormValues,
+} from "@/features/doctor/profile/schemas/profile.schema";
+import type {
+  ActiveSession,
+  DoctorProfile,
+} from "@/features/doctor/profile/types/profile.types";
+import { ApiError } from "@/lib/api-error";
 
-export const getDoctorDisplayName = (profile: DoctorProfile): string => `${profile.firstName} ${profile.lastName}`.trim();
-export const getDoctorInitials = (profile: DoctorProfile): string => [profile.firstName, profile.lastName].map((part) => part.trim().charAt(0).toUpperCase()).join("").slice(0, 2);
-export const formatProfileDate = (value: string): string => new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(new Date(value));
-export const formatSessionActivity = (value: string): string => new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-export const getSessionDescription = (session: ActiveSession): string => `${session.browser} on ${session.operatingSystem}`;
-export const toProfileFormValues = (profile: DoctorProfile): ProfileFormValues => ({
+type Named = Pick<DoctorProfile, "firstName" | "lastName">;
+
+export const getDoctorDisplayName = (profile: Named): string =>
+  `${profile.firstName} ${profile.lastName}`.trim();
+
+export const getDoctorInitials = (profile: Named): string =>
+  [profile.firstName, profile.lastName]
+    // The first whole character, also outside the basic alphabet.
+    .map((part) => ([...part.trim()][0] ?? "").toUpperCase())
+    .join("");
+
+export const formatProfileDate = (value: string): string =>
+  new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(
+    new Date(value),
+  );
+
+export const formatSessionActivity = (value: string): string =>
+  new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+
+export const getSessionDescription = (session: ActiveSession): string =>
+  `${session.browser} on ${session.operatingSystem}`;
+
+export const toProfileFormValues = (
+  profile: DoctorProfile,
+): ProfileFormValues => ({
   firstName: profile.firstName,
   lastName: profile.lastName,
   title: profile.title,
@@ -15,12 +45,40 @@ export const toProfileFormValues = (profile: DoctorProfile): ProfileFormValues =
   institution: profile.institution,
   phoneNumber: profile.phoneNumber,
 });
-export const toUpdateProfileInput = (values: ProfileFormValues): UpdateProfileInput => ({
-  firstName: values.firstName.trim(),
-  lastName: values.lastName.trim(),
-  title: values.title.trim(),
-  specialization: values.specialization.trim(),
-  medicalLicenseNumber: values.medicalLicenseNumber.trim(),
-  institution: values.institution.trim(),
-  phoneNumber: values.phoneNumber.trim(),
-});
+
+/** The edited fields as the server stores them. Untouched fields are left out. */
+export function getProfileChanges(
+  edits: ProfileChanges,
+  saved: ProfileFormValues,
+): ProfileChanges {
+  const changes: ProfileChanges = {};
+  for (const field of PROFILE_FIELDS) {
+    const edit = edits[field];
+    if (edit === undefined) continue;
+    const value =
+      field === "firstName" || field === "lastName"
+        ? edit.trim().replace(/\s+/g, " ")
+        : edit.trim();
+    if (value !== saved[field]) changes[field] = value;
+  }
+  return changes;
+}
+
+export const hasProfileChanges = (
+  profile: DoctorProfile,
+  changes: ProfileChanges,
+): boolean =>
+  PROFILE_FIELDS.every(
+    (field) =>
+      changes[field] === undefined || changes[field] === profile[field],
+  );
+
+export function profileWriteError(error: unknown): string {
+  if (!(error instanceof ApiError))
+    return "Your profile was not saved. Your changes are still here.";
+  if (error.status === 422)
+    return "The server did not accept these values, so nothing was saved. Check the fields and try again.";
+  if (error.status === 429 && error.retryAfterSeconds)
+    return `${error.message} Wait ${error.retryAfterSeconds} seconds.`;
+  return error.message;
+}

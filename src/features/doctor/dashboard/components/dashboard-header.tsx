@@ -34,11 +34,7 @@ export function DashboardHeader({
         </p>
       </div>
       <div className="flex items-center gap-2">
-        <DashboardTimeFilter
-          value={range}
-          onChange={onRangeChange}
-          disabled={isRefreshing}
-        />
+        <DashboardTimeFilter value={range} onChange={onRangeChange} />
         <button
           type="button"
           onClick={onRefresh}

@@ -4,11 +4,6 @@ import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { FiCheck, FiChevronRight } from "react-icons/fi";
 
-import type { CaseStatus } from "@/features/cases/types/case.types";
-import {
-  getCaseStatusBadgeClasses,
-  getCaseStatusLabel,
-} from "@/features/cases/utils/case-status.utils";
 import { NotificationIcon } from "@/features/notifications/components/notification-icon";
 import type { Notification } from "@/features/notifications/types/notification.types";
 import { getNotificationRoute } from "@/features/notifications/utils/get-notification-route";
@@ -26,20 +21,6 @@ interface NotificationItemProps {
   isMarkingRead?: boolean;
 }
 
-function getNotificationCaseStatus(
-  notification: Notification,
-): CaseStatus | null {
-  if (notification.type === "analysis_failed") return "failed";
-  if (
-    notification.type === "analysis_completed" ||
-    notification.type === "feedback_requested" ||
-    notification.type === "report_ready"
-  ) {
-    return "completed";
-  }
-  return null;
-}
-
 export function NotificationItem({
   notification,
   onOpen,
@@ -49,7 +30,6 @@ export function NotificationItem({
 }: NotificationItemProps) {
   const reduce = useReducedMotion();
   const unread = isNotificationUnread(notification);
-  const caseStatus = getNotificationCaseStatus(notification);
 
   return (
     <motion.article
@@ -83,17 +63,10 @@ export function NotificationItem({
                   />
                 ) : null}
               </div>
-              {notification.metadata.caseReference && caseStatus ? (
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
-                  <span>{notification.metadata.caseReference}</span>
-                  <span
-                    className={`inline-flex rounded-md px-1.5 py-0.5 text-xs ${getCaseStatusBadgeClasses(
-                      caseStatus,
-                    )}`}
-                  >
-                    {getCaseStatusLabel(caseStatus)}
-                  </span>
-                </div>
+              {notification.metadata.caseReference ? (
+                <p className="mt-1 truncate text-sm font-semibold text-foreground">
+                  {notification.metadata.caseReference}
+                </p>
               ) : null}
               <p
                 className={`mt-1 text-sm leading-5 text-muted-foreground ${

@@ -2,14 +2,17 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FiRefreshCw } from "react-icons/fi";
 import { toast } from "sonner";
 
+import { doctorSession } from "@/auth/doctor-session";
 import { AiServiceStatus } from "@/features/doctor/dashboard/components/ai-service-status";
 import { CaseStatusChart } from "@/features/doctor/dashboard/components/case-status-chart";
 import { DashboardHeader } from "@/features/doctor/dashboard/components/dashboard-header";
 import { DashboardMetrics } from "@/features/doctor/dashboard/components/dashboard-metrics";
+import { DashboardTimeFilter } from "@/features/doctor/dashboard/components/dashboard-time-filter";
 import { DoctorDashboardSkeleton } from "@/features/doctor/dashboard/components/doctor-dashboard-skeleton";
 import { GestationalAgeChart } from "@/features/doctor/dashboard/components/gestational-age-chart";
 import { PredictionDistributionChart } from "@/features/doctor/dashboard/components/prediction-distribution-chart";
@@ -18,7 +21,11 @@ import { RecentCasesTable } from "@/features/doctor/dashboard/components/recent-
 import { DASHBOARD_ROUTES } from "@/features/doctor/dashboard/constants/dashboard.constants";
 import { useDoctorDashboard } from "@/features/doctor/dashboard/hooks/use-doctor-dashboard";
 import type { DashboardTimeRange } from "@/features/doctor/dashboard/types/dashboard.types";
-import { getCaseDetailRoute } from "@/features/doctor/dashboard/utils/dashboard.utils";
+import {
+  formatDateTime,
+  getCaseDetailRoute,
+} from "@/features/doctor/dashboard/utils/dashboard.utils";
+import { useUnreadNotificationCount } from "@/features/notifications/hooks/use-unread-notification-count";
 
 function ChartLoadingState() {
   return (
@@ -39,8 +46,26 @@ export function DoctorDashboardScreen() {
   const [range, setRange] = useState<DashboardTimeRange>("30d");
   const dashboardQuery = useDoctorDashboard(range);
 
+  const client = useQueryClient();
+  const { refetch } = dashboardQuery;
+
+  // A new notification means that an analysis ended or a report is ready.
+  const unread = useUnreadNotificationCount().data;
+  const seen = useRef(unread);
+  useEffect(() => {
+    if (
+      unread !== undefined &&
+      seen.current !== undefined &&
+      unread > seen.current
+    )
+      void refetch();
+    seen.current = unread;
+  }, [unread, refetch]);
+
   const handleRefresh = useCallback(async () => {
-    const result = await dashboardQuery.refetch();
+    const account = doctorSession(client).accountSignal;
+    const result = await refetch();
+    if (account.aborted) return;
 
     if (result.isSuccess) {
       toast.success("Dashboard data refreshed.");
@@ -48,7 +73,7 @@ export function DoctorDashboardScreen() {
     }
 
     toast.error("Dashboard data could not be refreshed.");
-  }, [dashboardQuery]);
+  }, [client, refetch]);
 
   const handleCaseSelect = useCallback(
     (caseId: string) => router.push(getCaseDetailRoute(caseId)),
@@ -78,7 +103,7 @@ export function DoctorDashboardScreen() {
     );
   }
 
-  if (dashboardQuery.isError || !dashboardQuery.data) {
+  if (!dashboardQuery.data) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center bg-background py-12 text-foreground">
         <section
@@ -92,14 +117,18 @@ export function DoctorDashboardScreen() {
             We could not load the clinical dashboard. Check your connection and
             try again.
           </p>
-          <button
-            type="button"
-            onClick={() => void dashboardQuery.refetch()}
-            className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            <FiRefreshCw aria-hidden="true" className="size-4" />
-            Try again
-          </button>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <DashboardTimeFilter value={range} onChange={setRange} />
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              disabled={dashboardQuery.isFetching}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <FiRefreshCw aria-hidden="true" className="size-4" />
+              Try again
+            </button>
+          </div>
         </section>
       </div>
     );
@@ -118,29 +147,45 @@ export function DoctorDashboardScreen() {
         onRefresh={() => void handleRefresh()}
       />
 
-      <DashboardMetrics metrics={dashboard.metrics} />
+      {dashboardQuery.isError ? (
+        <p
+          role="alert"
+          className="rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm"
+        >
+          The dashboard could not be updated. These numbers are from{" "}
+          {formatDateTime(dashboard.lastUpdatedAt)}.
+        </p>
+      ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.8fr)_minmax(20rem,1fr)]">
-        <CaseTrendChart data={dashboard.caseTrend} />
-        <div className="grid content-start gap-6 md:grid-cols-2 xl:grid-cols-1">
-          <PredictionDistributionChart
-            data={dashboard.predictionDistribution}
-          />
-          <CaseStatusChart data={dashboard.caseStatus} />
+      {/* While another period loads, the numbers still belong to the earlier one. */}
+      <div
+        aria-busy={dashboardQuery.isPlaceholderData}
+        className={`space-y-6 transition-opacity ${dashboardQuery.isPlaceholderData ? "opacity-50" : ""}`}
+      >
+        <DashboardMetrics metrics={dashboard.metrics} />
+
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.8fr)_minmax(20rem,1fr)]">
+          <CaseTrendChart data={dashboard.caseTrend} />
+          <div className="grid content-start gap-6 md:grid-cols-2 xl:grid-cols-1">
+            <PredictionDistributionChart
+              data={dashboard.predictionDistribution}
+            />
+            <CaseStatusChart data={dashboard.caseStatus} />
+          </div>
         </div>
+
+        <GestationalAgeChart
+          cases={dashboard.recentCases}
+          onCaseSelect={handleCaseSelect}
+        />
+
+        <RecentCasesTable
+          key={range}
+          cases={dashboard.recentCases}
+          onCaseSelect={handleCaseSelect}
+          onViewAll={handleViewCases}
+        />
       </div>
-
-      <GestationalAgeChart
-        cases={dashboard.recentCases}
-        onCaseSelect={handleCaseSelect}
-      />
-
-      <RecentCasesTable
-        key={range}
-        cases={dashboard.recentCases}
-        onCaseSelect={handleCaseSelect}
-        onViewAll={handleViewCases}
-      />
 
       <div className="grid gap-6 xl:grid-cols-2">
         <QuickActions
@@ -150,6 +195,7 @@ export function DoctorDashboardScreen() {
         />
         <AiServiceStatus
           service={dashboard.aiService}
+          isCurrent={!dashboardQuery.isError}
           isRefreshing={dashboardQuery.isRefetching}
           onRefresh={() => void handleRefresh()}
         />

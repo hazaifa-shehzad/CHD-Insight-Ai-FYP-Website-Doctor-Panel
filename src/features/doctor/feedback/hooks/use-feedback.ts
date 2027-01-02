@@ -11,6 +11,8 @@ export const feedbackQueryKeys = {
 export const useFeedback = (caseId: string) =>
   useQuery({
     queryKey: feedbackQueryKeys.detail(caseId),
-    queryFn: () => getFeedback(caseId),
-    enabled: caseId.length > 0,
+    queryFn: ({ signal }) => getFeedback(caseId, signal),
+    staleTime: 0,
+    retry: false,
+    networkMode: "always",
   });

@@ -3,7 +3,7 @@ import {
   PREDICTION_LABELS,
 } from "@/features/doctor/dashboard/constants/dashboard.constants";
 import type { PredictionDistributionPoint } from "@/features/doctor/dashboard/types/dashboard.types";
-import { formatCompactNumber } from "@/features/doctor/dashboard/utils/dashboard.utils";
+import { formatCount } from "@/features/doctor/dashboard/utils/dashboard.utils";
 
 interface PredictionDistributionChartProps {
   data: PredictionDistributionPoint[];
@@ -21,7 +21,12 @@ const classes: Record<
 export function PredictionDistributionChart({
   data,
 }: PredictionDistributionChartProps) {
-  const total = data.reduce((sum, item) => sum + item.value, 0);
+  // The server leaves out a class that it counted zero times.
+  const points = (["CHD", "Non_CHD"] as const).map((key) => ({
+    key,
+    value: data.find((item) => item.key === key)?.value ?? 0,
+  }));
+  const total = points.reduce((sum, item) => sum + item.value, 0);
   const share = (value: number) => (total === 0 ? 0 : (value / total) * 100);
 
   return (
@@ -35,7 +40,10 @@ export function PredictionDistributionChart({
       >
         Prediction distribution
       </h2>
-      {data.length === 0 ? (
+      <p className="mt-1 text-sm text-muted-foreground">
+        Newest completed analysis of each case
+      </p>
+      {total === 0 ? (
         <p className="mt-4 rounded-lg bg-muted px-4 py-8 text-center text-sm text-muted-foreground">
           No prediction data is available for this period.
         </p>
@@ -45,7 +53,7 @@ export function PredictionDistributionChart({
             aria-hidden="true"
             className="mt-4 flex h-6 gap-0.5 overflow-hidden rounded-md"
           >
-            {data.map((item) => (
+            {points.map((item) => (
               <span
                 key={item.key}
                 title={`${classes[item.key].label}: ${share(item.value).toFixed(1)}%`}
@@ -58,7 +66,7 @@ export function PredictionDistributionChart({
             ))}
           </div>
           <ul className="mt-4 space-y-2.5">
-            {data.map((item) => (
+            {points.map((item) => (
               <li
                 key={item.key}
                 className="grid grid-cols-[minmax(0,1fr)_auto_3.75rem] items-center gap-3 text-sm"
@@ -74,7 +82,7 @@ export function PredictionDistributionChart({
                   <span className="truncate">{classes[item.key].label}</span>
                 </span>
                 <span className="tabular-nums text-muted-foreground">
-                  {formatCompactNumber(item.value)}
+                  {formatCount(item.value)}
                 </span>
                 <span className="text-right font-semibold tabular-nums">
                   {share(item.value).toFixed(1)}%

@@ -35,4 +35,4 @@ export const CLINICAL_LABEL_OPTIONS: readonly ClinicalLabelOption[] = [
   { value: "uncertain", label: "Uncertain / pending review" },
 ] as const;
 
-export const FEEDBACK_COMMENT_MAX_LENGTH = 1200;
+export const FEEDBACK_COMMENT_MAX_LENGTH = 5000;

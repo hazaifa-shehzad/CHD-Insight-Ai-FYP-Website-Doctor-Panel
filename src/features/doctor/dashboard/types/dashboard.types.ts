@@ -24,16 +24,15 @@ export interface DashboardMetrics {
 }
 
 export interface CaseTrendPoint {
+  /** A day in UTC, such as 2026-01-31. */
   date: string;
-  label: string;
   totalCases: number;
   chdCases: number;
   nonChdCases: number;
 }
 
-export interface ChartDistributionPoint {
-  key: string;
-  label: string;
+export interface CaseStatusPoint {
+  key: CaseStatus;
   value: number;
 }
 
@@ -50,6 +49,8 @@ export interface RecentCase {
   submittedAt: string;
   prediction: CasePrediction;
   predictionScore?: number | null;
+  /** The analysis that the prediction and the score belong to. */
+  analysisId?: string | null;
   status: CaseStatus;
 }
 
@@ -66,7 +67,7 @@ export interface DoctorDashboardData {
   metrics: DashboardMetrics;
   caseTrend: CaseTrendPoint[];
   predictionDistribution: PredictionDistributionPoint[];
-  caseStatus: ChartDistributionPoint[];
+  caseStatus: CaseStatusPoint[];
   recentCases: RecentCase[];
   aiService: AiServiceStatusData;
 }

@@ -26,7 +26,10 @@ export function ResultActions({ analysisId, caseId }: ResultActionsProps) {
       </h2>
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
         <AnalysisReportAction key={analysisId} analysisId={analysisId} />
-        <Link href={`${caseHref}/feedback`} className={buttonStyles.secondary}>
+        <Link
+          href={`${caseHref}/feedback?analysis=${encodeURIComponent(analysisId)}`}
+          className={buttonStyles.secondary}
+        >
           <FiMessageSquare aria-hidden="true" /> Submit feedback
         </Link>
         <Link href={caseHref} className={`${buttonStyles.quiet} lg:ml-auto`}>

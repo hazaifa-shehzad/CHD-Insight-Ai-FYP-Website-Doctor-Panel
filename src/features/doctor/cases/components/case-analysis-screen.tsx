@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { isProcessingAnalysisStatus } from "@/features/analyses/utils/analysis-status.utils";
 import { useCaseAnalyses } from "@/features/analyses/hooks/use-latest-completed-analysis";
+import { AnalysisAttempts } from "@/features/analyses/components/analysis-attempts";
 import { AnalysisProcessingScreen } from "@/features/analyses/components/analysis-processing-screen";
 import { FiAlertCircle, FiRefreshCw } from "react-icons/fi";
 
@@ -80,6 +81,9 @@ export function CaseAnalysisScreen({ caseId }: { caseId: string }) {
             Review current inputs
           </Link>
         )}
+        {attempts.data.length > 1 && (
+          <AnalysisAttempts attempts={attempts.data} />
+        )}
       </div>
     );
   }
@@ -94,20 +98,15 @@ export function CaseAnalysisScreen({ caseId }: { caseId: string }) {
   }
 
   return (
-    <section className="rounded-xl border bg-card p-6">
-      <h1 className="font-semibold">
-        {clinicalCase.status === "archived"
-          ? "Archived case. Analysis inputs are locked."
-          : "No matching analysis was found."}
-      </h1>
-      {latest && (
-        <Link
-          className="underline"
-          href={"/doctor/analyses/" + latest.id + "/processing"}
-        >
-          View latest attempt
-        </Link>
-      )}
-    </section>
+    <div className="space-y-4">
+      <section className="rounded-xl border bg-card p-6">
+        <h1 className="font-semibold">
+          {clinicalCase.status === "archived"
+            ? "Archived case. Analysis inputs are locked."
+            : "No matching analysis was found."}
+        </h1>
+      </section>
+      {latest && <AnalysisAttempts attempts={attempts.data} />}
+    </div>
   );
 }

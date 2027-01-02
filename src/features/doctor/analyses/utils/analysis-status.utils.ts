@@ -15,3 +15,8 @@ export function isProcessingAnalysisStatus(status: AnalysisStatus): boolean {
 export function getAnalysisResultHref(analysisId: string): string {
   return `/doctor/analyses/${encodeURIComponent(analysisId)}/results`;
 }
+
+/** Progress, failure or completion of exactly this attempt. */
+export function getAnalysisStatusHref(analysisId: string): string {
+  return `/doctor/analyses/${encodeURIComponent(analysisId)}/processing`;
+}

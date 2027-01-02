@@ -150,7 +150,18 @@ const writes: Array<[string, () => Promise<unknown>]> = [
   ["image removal", () => ultrasoundImagesApi.remove(caseId, "i1")],
   ["document upload", () => caseFilesApi.uploadSupportingDocument(document)],
   ["report", () => reportsApi.generate({ analysisId: attemptId })],
-  ["feedback", () => submitFeedback({ caseId, status: "consistent" })],
+  [
+    "feedback",
+    () =>
+      submitFeedback({
+        caseId,
+        analysisId: attemptId,
+        expectedUpdatedAt: null,
+        status: "consistent",
+        clinicalLabel: null,
+        comments: null,
+      }),
+  ],
   ["profile", () => updateDoctorProfile(profile)],
   [
     "password",
@@ -395,8 +406,17 @@ describe("history", () => {
         {
           id: caseId,
           caseReference: "CHD-0A1B",
-          predictionResult: "no_result",
+          studyDate: "2026-01-01",
+          referringClinician: "Dr Test",
+          facility: "Test hospital",
+          priority: "routine",
+          clinicalCompletion: 0,
+          status: "draft",
+          predictionResult: "not_analysed",
+          modelVersion: null,
           analysisId: null,
+          createdAt: "2026-01-01T00:00:00+00:00",
+          updatedAt: "2026-01-01T00:00:00+00:00",
         },
       ],
       page: 1,
