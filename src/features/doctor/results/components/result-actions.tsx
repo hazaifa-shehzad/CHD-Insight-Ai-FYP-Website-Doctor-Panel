@@ -1,30 +1,17 @@
-"use client";
-
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  FiArrowLeft,
-  FiFileText,
-  FiMessageSquare,
-  FiSearch,
-} from "react-icons/fi";
+import { FiArrowLeft, FiMessageSquare } from "react-icons/fi";
 
 import { buttonStyles } from "@/components/ui/button-styles";
-import { GenerateReportButton } from "@/features/doctor/reports/components/generate-report-button";
+import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
+import { AnalysisReportAction } from "@/features/reports/components/analysis-report-action";
 
 interface ResultActionsProps {
   analysisId: string;
-  caseHref?: string;
-  reportAvailable: boolean;
+  caseId: string;
 }
 
-export function ResultActions({
-  analysisId,
-  caseHref,
-  reportAvailable,
-}: ResultActionsProps) {
-  const router = useRouter();
-  const caseId = caseHref?.split("/").filter(Boolean).pop();
+export function ResultActions({ analysisId, caseId }: ResultActionsProps) {
+  const caseHref = CASE_ROUTES.details(caseId);
 
   return (
     <section
@@ -38,43 +25,13 @@ export function ResultActions({
         What to do next
       </h2>
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
-        <Link
-          href={`/doctor/analyses/${encodeURIComponent(analysisId)}/explainability`}
-          className={buttonStyles.primary}
-        >
-          <FiSearch aria-hidden="true" /> View explainability
+        <AnalysisReportAction key={analysisId} analysisId={analysisId} />
+        <Link href={`${caseHref}/feedback`} className={buttonStyles.secondary}>
+          <FiMessageSquare aria-hidden="true" /> Submit feedback
         </Link>
-        {reportAvailable ? (
-          <Link href="/doctor/reports" className={buttonStyles.secondary}>
-            <FiFileText aria-hidden="true" /> View generated report
-          </Link>
-        ) : (
-          <GenerateReportButton
-            analysisId={analysisId}
-            className={`${buttonStyles.secondary} w-full sm:w-auto`}
-            onGenerated={(report) =>
-              router.push(
-                `/doctor/reports/${encodeURIComponent(report.reportId)}`,
-              )
-            }
-          />
-        )}
-        {caseId ? (
-          <Link
-            href={`/doctor/cases/${encodeURIComponent(caseId)}/feedback`}
-            className={buttonStyles.secondary}
-          >
-            <FiMessageSquare aria-hidden="true" /> Submit feedback
-          </Link>
-        ) : null}
-        {caseHref ? (
-          <Link
-            href={caseHref}
-            className={`${buttonStyles.quiet} lg:ml-auto`}
-          >
-            <FiArrowLeft aria-hidden="true" /> Return to case
-          </Link>
-        ) : null}
+        <Link href={caseHref} className={`${buttonStyles.quiet} lg:ml-auto`}>
+          <FiArrowLeft aria-hidden="true" /> Return to case
+        </Link>
       </div>
     </section>
   );

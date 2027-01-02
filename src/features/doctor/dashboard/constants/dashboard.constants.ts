@@ -34,9 +34,9 @@ export const CHART_COLORS = {
 } as const;
 
 export const PREDICTION_LABELS: Record<CasePrediction, string> = {
-  chd: "CHD detected",
+  chd: "CHD",
   "non-chd": "Non-CHD",
-  pending: "Pending",
+  pending: "No result",
 };
 
 export const CASE_STATUS_LABELS: Record<CaseStatus, string> = {

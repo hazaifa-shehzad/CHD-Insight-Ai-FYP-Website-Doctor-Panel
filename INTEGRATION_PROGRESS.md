@@ -54,3 +54,65 @@ Baseline 355 passed. An initial TypeScript check identified a widened notes key 
 **Blockers:** none for F7 code. A real analysis needs an internally approved clinical record and the active model. The image limit is 8 in blueprint v1.2 and 20 in the backend, so it needs confirmation.
 
 **Exact next step:** start F7 by comparing `be:app/api/v1/routes/analyses.py` and `be:app/services/analysis_service.py` with `src/features/doctor/analyses`. Audit section 31 has the handover.
+
+## F7 - in progress
+
+Clean checkpoints 9e327ab and c10c4d0. Verified registered routes in the application OpenAPI and read F6 section 31, source, model contracts and prior audits. Confirmed timestamp, stale review, made-up stages, retry identity, case resume and result validation defects. Preserve internal approval and all existing model decisions. Add an optional HTTP review precondition checked under the existing case lock. No migration. Use existing direct start for editable cases, current server eligibility, exact attempt IDs and snapshots.
+
+Baseline npm.cmd test -- --reporter=dot timed out in runtime-mocks (490 passed). Repeated with --testTimeout=30000 and all 491 passed. Serial PostgreSQL suite including authorized reference in progress. Only this log changed so far. Next implement the review precondition and verify stale submission while still ready.
+
+### F7 checkpoint - worker and portal
+
+Before edits, serial pytest with CHD_TEST_MODEL=1 passed 307 tests. After changes, 308 passed including the new stale review and duplicate conflict regression, 164.59s. Both runs used fresh, verified temporary PostgreSQL 18 clusters and chd_insight_ai_test. Artifact verification and smoke test passed using Settings with private env loading disabled. Eight images, 97 features, max difference 2.81926381e-07 and decision within the existing tolerances.
+
+Backend changes in main, analysis route/service and test_worker_lifecycle. X-Analysis-Review binds ready inputs to the locked POST without a migration or new body fields. Portal changes in analyses, case analysis route and navigation, results and server-answers tests. Added scoped reads, acknowledgement reset, one POST, reconciliation, version-based resume, new retry ID, real progress and result identity checks. Next finish compile, isolated browser with test-only worker fault and real retry, focused tests, lint and builds. No approval policy change.
+
+### F7 checkpoint - live verification
+
+Isolated production build and TypeScript passed. First Chrome run reached the real result, then timed out waiting for a redirect. F3 correctly shows a closed workspace on signed-out reload. Updated the test to expire the session during polling and check the separate signed-out notice on reload. Second run passed 15 browser checkpoints and independent SQL/storage assertions after starting the existing worker against a temporarily unavailable uploaded test copy, restoring it and submitting one Doctor retry. No private files used. The focused frontend run passed 210 tests in three files including the new analysis-api and analysis-monitor suites. Next review remaining cache and retry edge cases, run final frontend checks, restore normal build settings and finish audit.
+
+### F7 checkpoint - final checks underway
+
+Added cross-screen submit guard, Retry-After cooldown, refreshed saved form on review change, image cache invalidation, stale active case resume and four edge tests. Isolated build passed. Running the full suite concurrently with build yielded 546/548. One older network test supplied an invalid ID and stopped before Axios. Changed only that fixture in src/lib/api-client.test.ts to a UUID. The F6 upload metadata assertion timed out under load. Its code is unchanged. Next run the suite separately, verify final browser build, lint, type check and rebuild with normal settings.
+
+### F7 complete - 2 January 2027
+
+Implemented and verified for the authorized academic research workflow. The exact file list, contracts, limitations and evidence are in F7_AI_ANALYSIS_INTEGRATION_AUDIT.md, sections 6–10 and 24–34. Two new frontend test suites and one audit created, 34 frontend files including this log modified, four backend files modified. No commit, push, migration, model or policy change.
+
+Final frontend 548/548 tests in 19 files with two workers. TypeScript passed, ESLint zero errors and five existing warnings, isolated and normal production builds passed. Backend 308/308 including real research inference. All 15 live browser checkpoints passed again on the final isolated build, with running OpenAPI, SQL, private test storage and snapshot assertions. The expected failure was induced by temporarily parking one uploaded test copy. Retry completed on CPU. Temporary instances stopped and normal build restored.
+
+Operational dependency — restart FastAPI with the F7 changes so the portal receives X-Analysis-Review, and verify the active registered release and single worker. Ordinary Doctor forms remain subject to independent internal source verification. Owner and Hashir decisions in audit §31 remain open. No change to the running user servers.
+
+Exact next action when F8 is authorized — follow audit §33, starting with the completed-attempt gate in src/features/doctor/results/hooks/use-analysis-result.ts. Preserve immutable analysis identity, server decision and research limitations. F13 acceptance remains deferred.
+
+## F8 - complete - 2 January 2027
+
+**Current phase:** F8 is finished. F9 has not started. The full report is `F8_PREDICTION_RESULTS_AUDIT.md`.
+
+**Completed:** exact result per analysis with class, score, threshold, model, time and saved inputs; separate messages for running, failed, missing and unverified results; results of archived cases; exact links from history; real scores and class names on the dashboard; explainability links hidden.
+
+**Files changed:** mainly `src/features/doctor/results`, with small changes in `dashboard`, `history`, `reports`, `analyses`, `cases` and the routes. Backend: one new test file, no application code. Full list in audit section 3.
+
+**Decisions:** the server's class is shown and never worked out. The score is not called confidence or probability. An older result never replaces a newer failed attempt. Saved inputs are never replaced by current ones.
+
+**Tests:** frontend 589 passed in 20 files; TypeScript and lint 0 errors; build succeeded; 61 related backend tests passed; 29 browser checks passed on an isolated backend with simulated model output. Real CHD inference is F7's evidence. Real Non-CHD inference is not verified.
+
+**Open:** Hashir's answers (audit section 13) and manual acceptance in F13.
+
+**Exact next step:** start F9 from audit section 15, with `src/features/doctor/reports` and `be:app/api/v1/routes/reports.py`.
+
+## F9 - complete - 2 January 2027
+
+**Current phase:** F9 is finished. F10 has not started. The full report is `F9_PDF_REPORTS_AUDIT.md`.
+
+**Completed:** PDF generation, reuse, exact report links, list, details, secure download and regeneration. An unclear reply is settled by reading the saved reports, never by sending again. The PDF layout was corrected and checked as images.
+
+**Files changed:** `src/features/doctor/reports`, with small changes in `results`, `case-files`, the routes and three older tests. Backend: `pdf_generator.py`, `report_service.py`, `schemas/report.py`, `report_repository.py`, one new test file and `docs/frontend_integration.md`. F7, F8 and F9 are not committed.
+
+**Decisions:** `GET /reports` has optional `caseId` and `analysisId` filters. New PDFs contain saved analysis records only, without Doctor feedback or diagnoses. Old PDFs are not touched. The versioning policy is unchanged.
+
+**Tests:** frontend 639 passed in 21 files; TypeScript and lint 0 errors; build succeeded; 63 related backend tests passed; 37 browser checks passed on an isolated backend with simulated model output.
+
+**Open:** restart the backend on port 8000, answer audit section 16, and do manual acceptance in F13.
+
+**Exact next step:** start F10 from audit section 18, with `src/features/doctor/feedback` and `be:app/services/feedback_service.py`.

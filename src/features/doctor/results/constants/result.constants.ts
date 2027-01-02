@@ -6,14 +6,14 @@ export const RESULT_QUERY_KEYS = {
 };
 
 export const PREDICTION_LABELS: Record<PredictionLabel, string> = {
-  CHD: "CHD pattern detected",
-  NON_CHD: "No CHD pattern detected",
+  CHD: "CHD",
+  NON_CHD: "Non-CHD",
 };
 
 export const PREDICTION_DESCRIPTIONS: Record<PredictionLabel, string> = {
-  CHD: "The model identified a pattern associated with congenital heart disease in the images and clinical data of this case.",
+  CHD: "The model score reached the decision threshold for congenital heart disease. This does not confirm the disease and says nothing about its type or severity.",
   NON_CHD:
-    "The model did not identify a congenital heart disease pattern above its configured decision threshold.",
+    "The model score was below the decision threshold for congenital heart disease. This does not rule out the disease.",
 };
 
 export const RESULT_DISCLAIMER =

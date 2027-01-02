@@ -19,10 +19,6 @@ import {
 import { parseObservation } from "./utils/number-limits";
 import { toggleHistorySelection } from "./utils/history-selection.utils";
 import {
-  getClinicalSummaryItems,
-  getClinicalNotes,
-} from "../reports/utils/report.utils";
-import {
   formatClinicalValue,
   formatSavedField,
 } from "./utils/clinical-display.utils";
@@ -167,12 +163,8 @@ describe("validated clinical contract", () => {
       physicalActivity: 0,
       clinicalNotes: "one_word",
     };
-    const items = Object.fromEntries(getClinicalSummaryItems(values));
-    expect(items["Pregnancy history"]).toContain(
-      "Vaginal births · Not recorded",
-    );
-    expect(items["Maternal age"]).toBe("27, Not recorded, 27");
-    expect(getClinicalNotes(values)).toEqual(["one_word"]);
+    expect(formatSavedField(values, "vaginalBirths")).toBe("Not recorded");
+    expect(formatSavedField(values, "ageYears")).toBe("27, Not recorded, 27");
     expect(formatSavedField(values, "physicalActivity")).toBe("Source code 0");
   });
   it("sends sparse changes without resetting eligibility or copying notes to a second payload", () => {

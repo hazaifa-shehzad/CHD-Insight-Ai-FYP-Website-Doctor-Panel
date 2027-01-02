@@ -11,19 +11,10 @@ import { useUltrasoundImages } from "@/features/ultrasound-images/hooks/use-ultr
 import { isImageEligibleForAnalysis } from "@/features/doctor/ultrasound-images/utils/is-image-eligible-for-analysis";
 
 export type CaseStepState =
-  | "current"
-  | "completed"
-  | "incomplete"
-  | "error"
-  | "locked";
+  "current" | "completed" | "incomplete" | "error" | "locked";
 
 type StepId =
-  | "information"
-  | "clinical"
-  | "uploads"
-  | "review"
-  | "analysis"
-  | "result";
+  "information" | "clinical" | "uploads" | "review" | "analysis" | "result";
 
 interface WorkflowStep {
   id: StepId;
@@ -74,7 +65,11 @@ function WorkflowNavigation({ steps }: { steps: ReadonlyArray<WorkflowStep> }) {
                 className={`relative grid size-9 shrink-0 place-items-center rounded-full border-2 text-sm font-bold transition-colors ${markStyles[step.state]}`}
               >
                 {step.state === "completed" ? (
-                  <FiCheck aria-hidden="true" className="size-4" strokeWidth={3} />
+                  <FiCheck
+                    aria-hidden="true"
+                    className="size-4"
+                    strokeWidth={3}
+                  />
                 ) : step.state === "error" ? (
                   <FiAlertCircle aria-hidden="true" className="size-4" />
                 ) : (
@@ -224,9 +219,11 @@ export function CaseStepNavigation({
         )?.id ?? "information"));
   const clinicalComplete = clinicalQuery.data?.data?.status === "complete";
   const status = caseQuery.data?.status;
-  const uploadsComplete = (imagesQuery.data?.filter(isImageEligibleForAnalysis).length ?? 0) > 0;
+  const uploadsComplete =
+    !!imagesQuery.data?.length &&
+    imagesQuery.data.every(isImageEligibleForAnalysis);
   const reviewComplete = status === "processing" || status === "completed";
-  const analysisComplete = status === "processing" || status === "completed";
+  const analysisComplete = status === "completed";
   const resultComplete = status === "completed";
 
   const getState = (id: StepId): CaseStepState => {
@@ -235,7 +232,8 @@ export function CaseStepNavigation({
     if (id === "clinical" && clinicalQuery.isError) return "error";
     if (id === "uploads" && imagesQuery.isError) return "error";
     if (id === "analysis" && status === "failed") return "error";
-    if (id === "information") return caseQuery.data ? "completed" : "incomplete";
+    if (id === "information")
+      return caseQuery.data ? "completed" : "incomplete";
     if (id === "clinical")
       return clinicalComplete
         ? "completed"
@@ -248,11 +246,16 @@ export function CaseStepNavigation({
         : clinicalComplete
           ? "incomplete"
           : "locked";
-    if (id === "review") return clinicalComplete ? (reviewComplete ? "completed" : "incomplete") : "locked";
+    if (id === "review")
+      return reviewComplete
+        ? "completed"
+        : caseQuery.data
+          ? "incomplete"
+          : "locked";
     if (id === "analysis")
       return analysisComplete
         ? "completed"
-        : reviewComplete
+        : reviewComplete || status === "ready_for_analysis"
           ? "incomplete"
           : "locked";
     return resultComplete ? "completed" : "locked";

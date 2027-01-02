@@ -10,7 +10,7 @@ export function ReportModelInformation({
     ["Model", data.modelName],
     ["Model version", data.modelVersion],
     ["Clinical preprocessing", data.clinicalPreprocessingVersion],
-    ["Image preprocessing", data.imagePreprocessingVersion ?? "Not available"],
+    ["Image preprocessing", data.imagePreprocessingVersion || "Not recorded"],
     ["Report version", `v${data.reportVersion}`],
     ["Generated", formatReportDate(data.generatedAt)],
   ];
@@ -31,11 +31,11 @@ export function ReportModelInformation({
       </div>
       <dl className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
         {items.map(([label, value]) => (
-          <div key={label}>
+          <div key={label} className="min-w-0">
             <dt className="text-sm font-semibold text-muted-foreground">
               {label}
             </dt>
-            <dd className="mt-1 text-sm font-medium text-foreground">
+            <dd className="mt-1 text-sm font-medium text-foreground wrap-anywhere">
               {value}
             </dd>
           </div>

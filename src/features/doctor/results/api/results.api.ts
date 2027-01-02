@@ -1,50 +1,66 @@
 import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
 import { z } from "zod";
 import type { AnalysisResult } from "@/features/results/types/result.types";
 
-const resultSchema = z.object({
-  id: z.string().min(1),
-  analysisId: z.string().min(1),
-  caseId: z.string().min(1),
+export const resultSchema = z.object({
+  id: z.uuid(),
+  analysisId: z.uuid(),
+  caseId: z.uuid(),
   caseReference: z.string().min(1),
   prediction: z.enum(["CHD", "NON_CHD"]),
-  confidence: z.number().min(0).max(1).optional(),
+  predictionScore: z.number().min(0).max(1),
+  selectedThreshold: z.number().min(0).max(1),
+  evaluatedBranch: z.literal("fold2"),
+  clinicalUse: z.literal("RESEARCH_ONLY_NOT_VALIDATED_FOR_DIAGNOSIS"),
+  disclaimer: z.string().trim().min(1),
   model: z.object({
     name: z.string().min(1),
     version: z.string().min(1),
     preprocessingVersion: z.string().min(1),
     classMappingVersion: z.string().optional(),
-    deployedAt: z.string().datetime().optional(),
-    supportedClasses: z.array(z.string()),
+    deployedAt: z.iso.datetime({ offset: true }).optional(),
+    supportedClasses: z
+      .array(z.enum(["CHD", "NON_CHD"]))
+      .length(2)
+      .refine((v) => new Set(v).size === 2),
     evaluationNote: z.string().optional(),
   }),
   analysis: z.object({
-    requestedAt: z.string().datetime(),
-    completedAt: z.string().datetime(),
+    requestedAt: z.iso.datetime({ offset: true }),
+    completedAt: z.iso.datetime({ offset: true }),
     durationMs: z.number().int().nonnegative(),
-    requestedBy: z.string().min(1),
-    inputSnapshotId: z.string().min(1),
+    requestedBy: z.uuid(),
+    inputSnapshotId: z.uuid(),
   }),
-  explanationSummary: z.string().optional(),
+
   reportAvailable: z.boolean(),
   // A result marked as a demonstration must never be shown as a patient result.
   isDemonstration: z.literal(false).optional(),
 });
 
-function unwrapApiData(payload: unknown): unknown {
-  if (typeof payload === "object" && payload !== null && "data" in payload) {
-    return (payload as { data: unknown }).data;
-  }
-
-  return payload;
-}
-
 export const resultsApi = {
   /** Fails unless the server returns a complete result. Nothing is filled in here. */
-  async getResult(analysisId: string): Promise<AnalysisResult> {
+  async getResult(
+    analysisId: string,
+    signal?: AbortSignal,
+  ): Promise<AnalysisResult> {
     const response = await apiClient.get<unknown>(
-      `/analyses/${encodeURIComponent(analysisId)}/result`,
+      `/analyses/${z.uuid().parse(analysisId)}/result`,
+      { signal },
     );
-    return resultSchema.parse(unwrapApiData(response.data));
+    const parsed = resultSchema.safeParse(response.data);
+    if (
+      response.status !== 200 ||
+      !parsed.success ||
+      parsed.data.analysisId !== analysisId ||
+      (parsed.data.prediction === "CHD") !==
+        parsed.data.predictionScore >= parsed.data.selectedThreshold
+    )
+      throw new ApiError(
+        "invalid",
+        "The stored research result could not be verified.",
+      );
+    return parsed.data;
   },
 };

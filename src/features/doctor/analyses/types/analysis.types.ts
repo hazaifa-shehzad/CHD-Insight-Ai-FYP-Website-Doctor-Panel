@@ -1,122 +1,21 @@
-export type AnalysisStatus =
-  | "DRAFT"
-  | "READY"
-  | "QUEUED"
-  | "VALIDATING"
-  | "PREPROCESSING"
-  | "IMAGE_ANALYSIS"
-  | "CLINICAL_ANALYSIS"
-  | "FUSION"
-  | "EXPLAINABILITY"
-  | "COMPLETED"
-  | "FAILED"
-  | "CANCELLED";
+import type { z } from "zod";
+import type * as schemas from "../schemas/analysis.schema";
 
-export type ReadinessItemStatus = "COMPLETE" | "INCOMPLETE" | "WARNING";
-
-export interface Analysis {
-  id: string;
-  caseId: string;
-  caseReference: string;
-  status: AnalysisStatus;
-  progress: number;
-  currentStep: string;
-  message: string;
-  canRetry: boolean;
-  createdAt: string;
-  updatedAt: string;
-  startedAt?: string;
-  completedAt?: string;
-  errorCode?: string;
-  errorMessage?: string;
-  version?: number;
-  inputSnapshot?: AnalysisInputSnapshot;
-}
-
-export interface AnalysisInputSnapshot {
-  id: string;
-  capturedAt: string;
-  clinicalValues: import("@/features/clinical-data/types/clinical-data.types").ClinicalDataDraftValues;
-  ultrasoundImageIds: string[];
-  clinicalPreprocessingVersion: string;
-  imagePreprocessingVersion?: string;
-}
-
-export interface AnalysisReadinessItem {
-  id: string;
-  label: string;
-  description: string;
-  status: ReadinessItemStatus;
+export type Analysis = z.infer<typeof schemas.analysisSchema>;
+export type AnalysisStatus = Analysis["status"];
+export type AnalysisReadiness = z.infer<
+  typeof schemas.analysisReadinessSchema
+> & { reviewVersion?: string };
+export type AnalysisReadinessItem = AnalysisReadiness["items"][number] & {
   actionHref?: string;
-  actionLabel?: string;
-}
-
-export interface ClinicalReviewField {
-  id: string;
-  label: string;
-  value: string;
-  unit?: string;
-  category?: string;
-}
-
-export interface ClinicalReviewSummary {
-  completedFields: number;
-  requiredFields: number;
-  lastUpdatedAt: string;
-  fields: ClinicalReviewField[];
-}
-
-export interface UltrasoundReviewImage {
-  id: string;
-  filename: string;
-  viewLabel: string;
-  fileSizeBytes: number;
-  width?: number;
-  height?: number;
-  cardiacView?: string;
-  technicalValidationStatus?: string;
-  clinicalValidationStatus?: string;
-  deIdentificationConfirmed?: boolean;
-  qualityConfirmed?: boolean;
-}
-
-export interface ImageReviewSummary {
-  acceptedImages: number;
-  requiredImages: number;
-  lastUpdatedAt: string;
-  images: UltrasoundReviewImage[];
-}
-
-export interface AnalysisReadiness {
-  caseId: string;
-  caseReference: string;
-  ready: boolean;
-  checkedAt: string;
-  items: AnalysisReadinessItem[];
-  blockers: string[];
-  warnings: string[];
-  clinical: ClinicalReviewSummary;
-  images: ImageReviewSummary;
-  eligibility: {
-    singletonPregnancyConfirmed: boolean | null;
-    prenatalFetalCardiacExamConfirmed: boolean | null;
-  };
-}
-
-export interface StartAnalysisInput {
-  caseId: string;
-  acknowledgementAccepted: true;
-  singletonPregnancyConfirmed: true;
-  prenatalFetalCardiacExamConfirmed: true;
-}
-
-export interface RetryAnalysisInput {
-  analysisId: string;
-  reason?: string;
-}
-
-export interface AnalysisStatusMeta {
-  label: string;
-  description: string;
-  tone: "neutral" | "info" | "success" | "warning" | "danger";
-}
+};
+export type ClinicalReviewSummary = AnalysisReadiness["clinical"];
+export type ClinicalReviewField = ClinicalReviewSummary["fields"][number];
+export type ImageReviewSummary = AnalysisReadiness["images"];
+export type UltrasoundReviewImage = ImageReviewSummary["images"][number];
+export type StartAnalysisInput = z.infer<
+  typeof schemas.startAnalysisInputSchema
+>;
+export type RetryAnalysisInput = z.infer<
+  typeof schemas.retryAnalysisInputSchema
+>;

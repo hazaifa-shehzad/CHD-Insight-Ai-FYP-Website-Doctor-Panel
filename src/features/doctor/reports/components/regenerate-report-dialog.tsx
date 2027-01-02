@@ -1,25 +1,41 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { HiArrowPath, HiXMark } from "react-icons/hi2";
 import { toast } from "sonner";
 
-import { useRegenerateReport } from "../hooks/use-regenerate-report";
+import { WorkspaceVisible } from "@/auth/components/doctor-access-gate";
+import {
+  RegenerationNotSaved,
+  UnconfirmedRegeneration,
+  useRegenerateReport,
+} from "../hooks/use-regenerate-report";
 import type { Report } from "../types/report.types";
+import { reportWriteError } from "../utils/report.utils";
 
 interface RegenerateReportDialogProps {
-  reportId: string;
-  onRegenerated?: (report: Report) => void;
+  report: Pick<Report, "id" | "analysisId">;
+  onRegenerated: (reportId: string) => void;
 }
 
 export function RegenerateReportDialog({
-  reportId,
+  report,
   onRegenerated,
 }: RegenerateReportDialogProps) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const regenerate = useRegenerateReport();
+  const visible = useContext(WorkspaceVisible);
+  const regenerate = useRegenerateReport(report);
+  const sending = useRef(false);
+  const unconfirmed = regenerate.error instanceof UnconfirmedRegeneration;
+  const problem = unconfirmed
+    ? "The outcome is unknown. A new version may have been made. Check before you send another request."
+    : regenerate.error instanceof RegenerationNotSaved
+      ? "No new version was saved. You can try again."
+      : regenerate.error
+        ? reportWriteError(regenerate.error)
+        : null;
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -30,22 +46,28 @@ export function RegenerateReportDialog({
       return;
     }
 
+    if (sending.current) return;
+    sending.current = true;
     try {
-      const report = await regenerate.mutateAsync({
-        reportId,
-        reason: normalizedReason,
-      });
-      toast.success("Report regenerated successfully");
+      const created = await regenerate.mutateAsync(normalizedReason);
+      toast.success(`Report version ${created.reportVersion} created`);
       setReason("");
       setOpen(false);
-      onRegenerated?.(report);
+      onRegenerated(created.id);
     } catch {
-      toast.error("The report could not be regenerated");
+      // The dialog shows the reason and stays open.
+    } finally {
+      sending.current = false;
     }
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root
+      open={open && visible}
+      onOpenChange={(next) => {
+        if (!regenerate.isPending) setOpen(next);
+      }}
+    >
       <Dialog.Trigger asChild>
         <button
           type="button"
@@ -61,11 +83,11 @@ export function RegenerateReportDialog({
           <div className="flex items-start justify-between gap-4">
             <div>
               <Dialog.Title className="text-lg font-semibold text-foreground">
-                Regenerate clinical report
+                Regenerate report
               </Dialog.Title>
               <Dialog.Description className="mt-2 text-sm leading-6 text-muted-foreground">
-                A new version will be created from the same finalized analysis.
-                The original report and prediction remain unchanged.
+                A new PDF version is made from the same completed analysis and
+                its saved data. Earlier versions are kept unchanged.
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
@@ -98,12 +120,18 @@ export function RegenerateReportDialog({
                 maxLength={300}
                 required
                 className="mt-2 w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                placeholder="For example: updated clinical measurements were added."
+                placeholder="For example: the stored PDF could not be opened."
               />
               <p className="mt-1 text-right text-xs text-muted-foreground">
                 {reason.length}/300
               </p>
             </div>
+
+            {problem ? (
+              <p role="alert" className="text-sm leading-6 text-destructive">
+                {problem}
+              </p>
+            ) : null}
 
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Dialog.Close asChild>
@@ -121,7 +149,11 @@ export function RegenerateReportDialog({
                 className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <HiArrowPath aria-hidden="true" className="size-4" />
-                {regenerate.isPending ? "Regenerating…" : "Regenerate report"}
+                {regenerate.isPending
+                  ? "Working…"
+                  : unconfirmed
+                    ? "Check for the new version"
+                    : "Regenerate report"}
               </button>
             </div>
           </form>

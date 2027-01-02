@@ -8,8 +8,12 @@ import { useCase } from "@/features/cases/hooks/use-case";
 import { getCasePermissions } from "@/features/cases/utils/case-permissions";
 import { ClinicalDataScreen } from "@/features/doctor/clinical-data/components/clinical-data-screen";
 import { ExplainabilityScreen } from "@/features/doctor/explainability/components/explainability-screen";
-import { CaseLatestAnalysis } from "@/features/doctor/results/components/case-result-screen";
 import { ReportDetailsScreen } from "@/features/doctor/reports/components/report-details-screen";
+import {
+  getReportHref,
+  readReportFilters,
+  writeReportFilters,
+} from "@/features/doctor/reports/utils/report.utils";
 import { UltrasoundImagesScreen } from "@/features/doctor/ultrasound-images/components/ultrasound-images-screen";
 
 export function RoutedClinicalDataScreen({ caseId }: { caseId: string }) {
@@ -72,20 +76,24 @@ export function RoutedExplainabilityScreen({
   );
 }
 
-export function RoutedCaseExplainabilityScreen({ caseId }: { caseId: string }) {
-  return (
-    <CaseLatestAnalysis caseId={caseId}>
-      {(analysisId) => <RoutedExplainabilityScreen analysisId={analysisId} />}
-    </CaseLatestAnalysis>
-  );
-}
-
 export function RoutedReportDetailsScreen({ reportId }: { reportId: string }) {
   const router = useRouter();
+  const params = new URLSearchParams(useSearchParams());
+  const caseId = params.get("case");
+  const query = caseId
+    ? `?case=${encodeURIComponent(caseId)}`
+    : writeReportFilters(readReportFilters(params));
   return (
     <ReportDetailsScreen
       reportId={reportId}
-      onBack={() => router.push("/doctor/reports")}
+      onBack={() =>
+        router.push(
+          caseId
+            ? `${CASE_ROUTES.details(caseId)}/reports`
+            : `/doctor/reports${query}`,
+        )
+      }
+      onOpenReport={(id) => router.push(getReportHref(id) + query)}
     />
   );
 }

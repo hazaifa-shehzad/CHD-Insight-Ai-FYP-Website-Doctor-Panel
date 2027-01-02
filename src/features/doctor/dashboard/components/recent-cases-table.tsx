@@ -27,7 +27,7 @@ import type {
 } from "@/features/doctor/dashboard/types/dashboard.types";
 import {
   formatCaseStatusLabel,
-  formatConfidence,
+  formatCaseScore,
   formatPregnancyWeek,
   formatDateTime,
   formatPredictionLabel,
@@ -121,11 +121,11 @@ export function RecentCasesTable({
         header: "Prediction",
         cell: ({ getValue }) => <PredictionBadge prediction={getValue()} />,
       }),
-      columnHelper.accessor("confidence", {
-        header: "Confidence",
+      columnHelper.accessor("predictionScore", {
+        header: "Model score",
         cell: ({ row }) => (
           <span className="font-medium text-card-foreground">
-            {formatConfidence(row.original)}
+            {formatCaseScore(row.original)}
           </span>
         ),
       }),
@@ -336,9 +336,9 @@ export function RecentCasesTable({
                   </div>
                   <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
                     <div>
-                      <dt className="text-muted-foreground">Confidence</dt>
+                      <dt className="text-muted-foreground">Model score</dt>
                       <dd className="mt-1 font-semibold text-card-foreground">
-                        {formatConfidence(item)}
+                        {formatCaseScore(item)}
                       </dd>
                     </div>
                     <div>

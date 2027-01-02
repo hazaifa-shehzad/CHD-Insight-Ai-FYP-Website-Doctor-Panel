@@ -1,7 +1,12 @@
 "use client";
 
 import { SavedClinicalReview } from "@/features/clinical-data/components/clinical-eligibility";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useEffect } from "react";
+import { isProcessingAnalysisStatus } from "../utils/analysis-status.utils";
+import { useCaseAnalyses } from "../hooks/use-latest-completed-analysis";
+import { analysisError } from "../hooks/use-start-analysis";
+import { useClinicalData } from "@/features/clinical-data/hooks/use-clinical-data";
 import { motion, useReducedMotion } from "motion/react";
 import { FiAlertCircle, FiRefreshCw } from "react-icons/fi";
 import { AnalysisSkeleton } from "@/features/analyses/components/analysis-skeleton";
@@ -13,25 +18,26 @@ import { CasePageHeader } from "@/features/cases/components/case-page-header";
 
 interface AnalysisScreenProps {
   caseId: string;
-  processingHref?: (analysisId: string) => string;
   clinicalEditHref?: string;
   imagesEditHref?: string;
 }
 
-function getErrorMessage(error: unknown): string | undefined {
-  return error instanceof Error ? error.message : undefined;
-}
-
 export function AnalysisScreen({
   caseId,
-  processingHref,
   clinicalEditHref,
   imagesEditHref,
 }: AnalysisScreenProps) {
-  const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
   const readinessQuery = useAnalysisReadiness(caseId);
-  const startMutation = useStartAnalysis();
+  const startMutation = useStartAnalysis(caseId, readinessQuery.data);
+  const attempts = useCaseAnalyses(caseId);
+  const form = useClinicalData(caseId);
+  const latest = attempts.data?.[0];
+  const version = readinessQuery.data?.reviewVersion;
+  const refreshForm = form.refetch;
+  useEffect(() => {
+    if (version) void refreshForm({ cancelRefetch: false });
+  }, [version, refreshForm]);
 
   if (readinessQuery.isLoading) {
     return <AnalysisSkeleton />;
@@ -55,8 +61,7 @@ export function AnalysisScreen({
                 Case readiness could not be checked
               </h1>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Confirm that the case is available, then refresh the readiness
-                check.
+                {analysisError(readinessQuery.error)}
               </p>
               <button
                 type="button"
@@ -78,14 +83,7 @@ export function AnalysisScreen({
   async function handleStartAnalysis(
     confirmation: AnalysisEligibilityConfirmation,
   ) {
-    const analysis = await startMutation.mutateAsync({
-      caseId,
-      ...confirmation,
-    });
-    router.push(
-      processingHref?.(analysis.id) ??
-        `/doctor/analyses/${encodeURIComponent(analysis.id)}/processing`,
-    );
+    await startMutation.submit({ caseId, ...confirmation });
   }
 
   return (
@@ -102,11 +100,58 @@ export function AnalysisScreen({
       />
 
       <SavedClinicalReview caseId={caseId} />
+      <div className="flex flex-wrap items-center gap-4">
+        <button
+          type="button"
+          className="underline"
+          disabled={readinessQuery.isFetching || startMutation.busy}
+          onClick={() => {
+            void readinessQuery.refetch();
+            void attempts.refetch();
+            void form.refetch();
+          }}
+        >
+          Refresh review
+        </button>
+        {latest && !attempts.isError && (
+          <Link
+            className="font-semibold underline"
+            href={
+              "/doctor/analyses/" +
+              latest.id +
+              (latest.status === "COMPLETED" ? "/results" : "/processing")
+            }
+          >
+            View latest attempt ({latest.status})
+          </Link>
+        )}
+        {startMutation.uncertain && (
+          <a
+            className="underline"
+            href={"/doctor/cases/" + caseId + "/analysis"}
+          >
+            Check latest case analyses
+          </a>
+        )}
+      </div>
       <CaseReviewScreen
         readiness={readiness}
         onStartAnalysis={handleStartAnalysis}
-        isStarting={startMutation.isPending}
-        startErrorMessage={getErrorMessage(startMutation.error)}
+        isStarting={startMutation.busy && !startMutation.uncertain}
+        disabled={
+          startMutation.uncertain ||
+          startMutation.coolingDown ||
+          readinessQuery.isFetching ||
+          !attempts.isSuccess ||
+          attempts.isFetching ||
+          (!!latest && isProcessingAnalysisStatus(latest.status)) ||
+          !form.isSuccess ||
+          !form.data.data ||
+          form.isFetching
+        }
+        startErrorMessage={
+          startMutation.error ?? analysisError(attempts.error ?? form.error)
+        }
         clinicalEditHref={
           clinicalEditHref ??
           `/doctor/cases/${encodeURIComponent(caseId)}/clinical-data`

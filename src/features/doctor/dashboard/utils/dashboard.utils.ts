@@ -2,6 +2,7 @@ import {
   CASE_STATUS_LABELS,
   PREDICTION_LABELS,
 } from "@/features/doctor/dashboard/constants/dashboard.constants";
+import { formatModelScore } from "@/features/results/utils/result.utils";
 import type {
   CasePrediction,
   CaseStatus,
@@ -26,12 +27,13 @@ export function formatDateTime(value: string): string {
   return dateTimeFormatter.format(new Date(value));
 }
 
-export function formatConfidence({
-  confidence,
-  prediction,
-}: Pick<RecentCase, "confidence" | "prediction">): string {
-  if (typeof confidence === "number") return `${Math.round(confidence * 100)}%`;
-  return prediction === "pending" ? "Pending" : "Not given";
+/** The model's own number. It is not a percentage and not a confidence. */
+export function formatCaseScore({
+  predictionScore,
+}: Pick<RecentCase, "predictionScore">): string {
+  return typeof predictionScore === "number"
+    ? formatModelScore(predictionScore)
+    : "No result";
 }
 
 export function formatPregnancyWeek(weeks: number | null): string {

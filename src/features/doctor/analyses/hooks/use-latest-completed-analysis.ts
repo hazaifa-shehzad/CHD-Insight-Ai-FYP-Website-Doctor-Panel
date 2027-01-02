@@ -1,18 +1,15 @@
 "use client";
-
 import { useQuery } from "@tanstack/react-query";
+import { analysesApi } from "../api/analyses.api";
+import { ANALYSIS_QUERY_KEYS } from "../constants/analysis.constants";
 
-import { analysesApi } from "@/features/analyses/api/analyses.api";
-import { ANALYSIS_QUERY_KEYS } from "@/features/analyses/constants/analysis.constants";
-
-/** The newest analysis the server marked as completed, or null when there is none. */
-export function useLatestCompletedAnalysis(caseId: string) {
+export function useCaseAnalyses(caseId: string) {
   return useQuery({
-    queryKey: [...ANALYSIS_QUERY_KEYS.all, "case", caseId],
-    queryFn: () => analysesApi.listByCase(caseId),
-    select: (analyses) =>
-      analyses
-        .filter(({ status }) => status === "COMPLETED")
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null,
+    queryKey: ANALYSIS_QUERY_KEYS.byCase(caseId),
+    queryFn: ({ signal }) => analysesApi.listByCase(caseId, signal),
+    staleTime: 0,
+    retry: false,
+    networkMode: "always",
+    refetchOnWindowFocus: true,
   });
 }

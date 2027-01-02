@@ -1,5 +1,7 @@
 "use client";
 
+import { useContext } from "react";
+import { WorkspaceVisible } from "@/auth/components/doctor-access-gate";
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion, useReducedMotion } from "motion/react";
 import { FiLoader, FiX } from "react-icons/fi";
@@ -26,10 +28,16 @@ export function AnalysisConfirmationDialog({
   isSubmitting = false,
   caseReference,
 }: AnalysisConfirmationDialogProps) {
+  const visible = useContext(WorkspaceVisible);
   const shouldReduceMotion = useReducedMotion();
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root
+      open={open && visible}
+      onOpenChange={(next) => {
+        if (!isSubmitting) onOpenChange(next);
+      }}
+    >
       <Dialog.Portal>
         <Dialog.Overlay asChild>
           <motion.div
@@ -70,13 +78,13 @@ export function AnalysisConfirmationDialog({
               <strong className="font-semibold text-foreground">
                 {caseReference}
               </strong>{" "}
-              will be sent with the clinical data and images you just checked.
-              You can&apos;t change them after this.
+              will use the approved research record and verified ultrasound
+              images. These inputs are locked during processing.
             </Dialog.Description>
 
             <p className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-[0.9375rem] leading-6 text-amber-900">
-              This output supports clinical review. It is not a confirmed
-              diagnosis and must not replace professional medical judgement.
+              Academic research only. This model has not been clinically
+              validated for diagnosis.
             </p>
 
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -96,7 +104,10 @@ export function AnalysisConfirmationDialog({
                 className={`${buttonStyles.primary} h-12`}
               >
                 {isSubmitting ? (
-                  <FiLoader className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                  <FiLoader
+                    className="size-4 animate-spin motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
                 ) : null}
                 {isSubmitting ? "Starting…" : "Run analysis"}
               </button>

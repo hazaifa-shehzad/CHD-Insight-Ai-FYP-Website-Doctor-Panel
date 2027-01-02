@@ -2,9 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { startAnalysisInputSchema } from "../schemas/analysis.schema";
 import { FiArrowLeft } from "react-icons/fi";
 import { buttonStyles } from "@/components/ui/button-styles";
-import { AnalysisConfirmationDialog, type AnalysisEligibilityConfirmation } from "@/features/analyses/components/analysis-confirmation-dialog";
+import {
+  AnalysisConfirmationDialog,
+  type AnalysisEligibilityConfirmation,
+} from "@/features/analyses/components/analysis-confirmation-dialog";
 import { ReadinessChecklist } from "@/features/analyses/components/readiness-checklist";
 import { RunAnalysisButton } from "@/features/analyses/components/run-analysis-button";
 import type { AnalysisReadiness } from "@/features/analyses/types/analysis.types";
@@ -13,11 +17,15 @@ import { CaseActionBar } from "@/features/cases/components/case-action-bar";
 interface AnalysisReadinessCardProps {
   readiness: AnalysisReadiness;
   onStart: (confirmation: AnalysisEligibilityConfirmation) => Promise<void>;
+  disabled?: boolean;
   isStarting?: boolean;
   errorMessage?: string;
   backHref?: string;
 }
 
+const confirmationSchema = startAnalysisInputSchema.omit({ caseId: true });
+const answer = (value: boolean | null) =>
+  value === null ? "Unanswered" : value ? "Yes" : "No";
 const STATEMENTS = [
   {
     key: "singletonPregnancyConfirmed",
@@ -38,6 +46,7 @@ const STATEMENTS = [
 export function AnalysisReadinessCard({
   readiness,
   onStart,
+  disabled,
   isStarting = false,
   errorMessage,
   backHref,
@@ -51,9 +60,13 @@ export function AnalysisReadinessCard({
   const statementsLeft = Object.values(eligibility).filter(
     (isConfirmed) => !isConfirmed,
   ).length;
-  const canRunAnalysis = readiness.ready && statementsLeft === 0;
-  // The acknowledgement check is the three statements below, so it isn't repeated.
-  const checks = readiness.items.filter((item) => item.id !== "consent");
+  const canRunAnalysis =
+    readiness.ready &&
+    !!readiness.reviewVersion &&
+    statementsLeft === 0 &&
+    !isStarting &&
+    !disabled;
+  const checks = readiness.items;
 
   const hint = !readiness.ready
     ? "Fix the items that need attention before you run the analysis."
@@ -62,15 +75,11 @@ export function AnalysisReadinessCard({
       : "Everything is ready.";
 
   async function handleConfirm() {
+    if (!canRunAnalysis) return;
     try {
-      await onStart({
-        singletonPregnancyConfirmed: true,
-        prenatalFetalCardiacExamConfirmed: true,
-        acknowledgementAccepted: true,
-      });
+      await onStart(confirmationSchema.parse(eligibility));
+    } finally {
       setConfirmationOpen(false);
-    } catch {
-      setConfirmationOpen(true);
     }
   }
 
@@ -98,13 +107,23 @@ export function AnalysisReadinessCard({
               <p className="font-semibold">Fix these first</p>
               <ul className="mt-1 list-disc space-y-1 pl-5">
                 {readiness.blockers.map((blocker) => (
-                  <li key={blocker}>{blocker}</li>
+                  <li key={blocker}>
+                    {blocker}{" "}
+                    {blocker.includes("approved source-format CARDIUM") &&
+                      "A saved form still needs separate research verification. Only an authorized research operator can approve the source record."}
+                  </li>
                 ))}
               </ul>
             </div>
           ) : null}
 
-          <fieldset disabled={isStarting}>
+          <p className="mb-3 text-sm text-muted-foreground">
+            Saved eligibility · Singleton pregnancy{" "}
+            {answer(readiness.eligibility.singletonPregnancyConfirmed)} ·
+            Prenatal fetal cardiac examination{" "}
+            {answer(readiness.eligibility.prenatalFetalCardiacExamConfirmed)}
+          </p>
+          <fieldset disabled={disabled || isStarting || !readiness.ready}>
             <legend className="font-semibold text-foreground">
               Tick each statement to confirm it
             </legend>
@@ -171,7 +190,7 @@ export function AnalysisReadinessCard({
       </CaseActionBar>
 
       <AnalysisConfirmationDialog
-        open={confirmationOpen}
+        open={confirmationOpen && (!disabled || isStarting)}
         onOpenChange={setConfirmationOpen}
         onConfirm={handleConfirm}
         isSubmitting={isStarting}

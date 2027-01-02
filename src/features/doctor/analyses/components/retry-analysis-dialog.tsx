@@ -1,5 +1,7 @@
 "use client";
 
+import { useContext } from "react";
+import { WorkspaceVisible } from "@/auth/components/doctor-access-gate";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useForm } from "react-hook-form";
 import { motion, useReducedMotion } from "motion/react";
@@ -25,6 +27,7 @@ export function RetryAnalysisDialog({
   onConfirm,
   isSubmitting = false,
 }: RetryAnalysisDialogProps) {
+  const visible = useContext(WorkspaceVisible);
   const shouldReduceMotion = useReducedMotion();
   const {
     register,
@@ -57,7 +60,7 @@ export function RetryAnalysisDialog({
     } catch {
       setError("reason", {
         type: "server",
-        message: "The analysis could not be restarted. Please try again.",
+        message: "Check the latest case analyses before proceeding.",
       });
     }
   }
@@ -72,7 +75,7 @@ export function RetryAnalysisDialog({
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
+    <Dialog.Root open={open && visible} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay asChild>
           <motion.div
@@ -110,7 +113,9 @@ export function RetryAnalysisDialog({
               Retry analysis
             </Dialog.Title>
             <Dialog.Description className="mt-2 text-sm leading-6 text-muted-foreground">
-              The existing failed record will remain available for traceability. A safe retry will restart processing with the saved input snapshot.
+              The existing failed record will remain available for traceability.
+              A safe retry will restart processing with the saved input
+              snapshot.
             </Dialog.Description>
 
             <form onSubmit={handleSubmit(submit)} className="mt-5 space-y-5">
@@ -119,7 +124,8 @@ export function RetryAnalysisDialog({
                   htmlFor="retry-reason"
                   className="text-sm font-medium text-foreground"
                 >
-                  Retry note <span className="text-muted-foreground">(optional)</span>
+                  Retry note{" "}
+                  <span className="text-muted-foreground">(optional)</span>
                 </label>
                 <textarea
                   id="retry-reason"
@@ -127,12 +133,18 @@ export function RetryAnalysisDialog({
                   maxLength={500}
                   placeholder="Add useful context for the audit record."
                   aria-invalid={Boolean(errors.reason)}
-                  aria-describedby={errors.reason ? "retry-reason-error" : undefined}
+                  aria-describedby={
+                    errors.reason ? "retry-reason-error" : undefined
+                  }
                   className="mt-2 w-full resize-y rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30"
                   {...register("reason")}
                 />
                 {errors.reason ? (
-                  <p id="retry-reason-error" className="mt-1.5 text-sm text-destructive" role="alert">
+                  <p
+                    id="retry-reason-error"
+                    className="mt-1.5 text-sm text-destructive"
+                    role="alert"
+                  >
                     {errors.reason.message}
                   </p>
                 ) : null}
@@ -154,7 +166,10 @@ export function RetryAnalysisDialog({
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isSubmitting ? (
-                    <FiLoader className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                    <FiLoader
+                      className="size-4 animate-spin motion-reduce:animate-none"
+                      aria-hidden="true"
+                    />
                   ) : (
                     <FiRefreshCw className="size-4" aria-hidden="true" />
                   )}

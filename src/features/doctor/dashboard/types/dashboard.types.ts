@@ -37,13 +37,19 @@ export interface ChartDistributionPoint {
   value: number;
 }
 
+/** The class names as the server stores them. */
+export interface PredictionDistributionPoint {
+  key: "CHD" | "Non_CHD";
+  value: number;
+}
+
 export interface RecentCase {
   id: string;
   caseReference: string;
   gestationalAgeWeeks: number | null;
   submittedAt: string;
   prediction: CasePrediction;
-  confidence?: number | null;
+  predictionScore?: number | null;
   status: CaseStatus;
 }
 
@@ -59,7 +65,7 @@ export interface DoctorDashboardData {
   lastUpdatedAt: string;
   metrics: DashboardMetrics;
   caseTrend: CaseTrendPoint[];
-  predictionDistribution: ChartDistributionPoint[];
+  predictionDistribution: PredictionDistributionPoint[];
   caseStatus: ChartDistributionPoint[];
   recentCases: RecentCase[];
   aiService: AiServiceStatusData;

@@ -13,17 +13,15 @@ interface ReportPreviewProps {
 export function ReportPreview({ report }: ReportPreviewProps) {
   return (
     <article
-      aria-label={`Clinical report for ${report.caseId}`}
+      aria-label={`Report for ${report.caseReference}`}
       className="space-y-5"
     >
       <div className="grid gap-5 xl:grid-cols-2">
+        <ReportPredictionSummary report={report} />
         <ReportCaseSummary data={report.caseSummary} />
-        <ReportClinicalSummary data={report.clinicalSummary} />
       </div>
-      <div className="grid gap-5 xl:grid-cols-2">
-        <ReportPredictionSummary data={report.predictionSummary} />
-        <ReportExplainabilitySummary data={report.explainabilitySummary} />
-      </div>
+      <ReportClinicalSummary data={report.clinicalSummary} />
+      <ReportExplainabilitySummary data={report.explainabilitySummary} />
       <ReportModelInformation data={report.modelInformation} />
       <ReportDisclaimer text={report.disclaimer} />
     </article>

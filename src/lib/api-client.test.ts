@@ -270,10 +270,11 @@ describe("transport failures", () => {
   });
 
   it("never supplies a prediction on network failure", async () => {
+    const analysisId = "20000000-0000-4000-8000-000000000001";
     server.use(
-      http.get(base + "/analyses/a/result", () => HttpResponse.error()),
+      http.get(`${base}/analyses/${analysisId}/result`, () => HttpResponse.error()),
     );
-    await expect(resultsApi.getResult("a")).rejects.toMatchObject({
+    await expect(resultsApi.getResult(analysisId)).rejects.toMatchObject({
       kind: "network",
     });
   });
@@ -327,21 +328,22 @@ describe("file transport", () => {
   });
 
   it("requests a credentialed PDF blob and rejects an invalid download", async () => {
-    const blob = new Blob(["test"], { type: "application/pdf" });
+    const id = "00000000-0000-4000-8000-000000000001";
+    const blob = new Blob(["%PDF-1.4 test %%EOF"], { type: "application/pdf" });
     apiClient.defaults.adapter = async (config) => ({
       ...(await capture(config)),
       data: blob,
     });
-    expect((await reportsApi.download("r")).blob).toBe(blob);
+    expect((await reportsApi.download(id)).blob).toBe(blob);
     expect(capture.mock.calls[0][0]).toMatchObject({
       responseType: "blob",
       withCredentials: true,
-      url: "/reports/r/download",
+      url: `/reports/${id}/download`,
     });
     apiClient.defaults.adapter = async (config) => ({
       ...(await capture(config)),
       data: new Blob(["test"], { type: "text/html" }),
     });
-    await expect(reportsApi.download("r")).rejects.toThrow("report PDF");
+    await expect(reportsApi.download(id)).rejects.toThrow("verified");
   });
 });

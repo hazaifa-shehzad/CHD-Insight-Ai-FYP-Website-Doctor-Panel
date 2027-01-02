@@ -73,8 +73,8 @@ export function ImageReview({ caseId, images, editHref }: ImageReviewProps) {
             Ultrasound images
           </h2>
           <p className="mt-1 text-[0.9375rem] leading-6 text-muted-foreground">
-            {images.acceptedImages} of {images.images.length} ready for
-            analysis.
+            {images.acceptedImages} accepted of {images.requiredImages}{" "}
+            required. {images.images.length} current uploads.
           </p>
         </div>
         {editHref ? (
@@ -113,7 +113,7 @@ export function ImageReview({ caseId, images, editHref }: ImageReviewProps) {
                 {problems.length === 0 ? (
                   <p className="mt-0.5 flex items-center gap-1.5 text-[0.9375rem] leading-6 text-emerald-800">
                     <FiCheck className="size-4 shrink-0" aria-hidden="true" />
-                    Checked and confirmed
+                    Technical check passed. Clinician confirmation recorded.
                   </p>
                 ) : (
                   <ul className="mt-0.5 text-[0.9375rem] leading-6 text-amber-900">

@@ -23,13 +23,22 @@ const dashboardSchema = z.object({
       pendingCases: metricSchema,
     }),
     caseTrend: z.array(z.object({ totalCases: z.number() })),
-    predictionDistribution: z.array(pointSchema),
+    predictionDistribution: z.array(
+      pointSchema.extend({ key: z.enum(["CHD", "Non_CHD"]) }),
+    ),
     caseStatus: z.array(pointSchema),
     recentCases: z.array(
-      z.object({
-        id: z.string().min(1),
-        prediction: z.enum(["chd", "non-chd", "pending"]),
-      }),
+      z
+        .object({
+          id: z.string().min(1),
+          prediction: z.enum(["chd", "non-chd", "pending"]),
+          predictionScore: z.number().min(0).max(1).nullish(),
+        })
+        .refine(
+          // A class and its score come from the same saved result.
+          ({ prediction, predictionScore }) =>
+            (prediction === "pending") === (predictionScore == null),
+        ),
     ),
     aiService: z.object({
       status: z.enum(["operational", "degraded", "offline"]),

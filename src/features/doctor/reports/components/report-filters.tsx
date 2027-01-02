@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { HiMagnifyingGlass, HiXMark } from "react-icons/hi2";
 
 import {
@@ -21,8 +22,23 @@ export function ReportFilters({
   onChange,
   modelVersions,
 }: ReportFiltersProps) {
+  const [search, setSearch] = useState(value.search);
+  const [shownSearch, setShownSearch] = useState(value.search);
+  if (shownSearch !== value.search) {
+    setShownSearch(value.search);
+    if (search.trim() !== value.search) setSearch(value.search);
+  }
+  useEffect(() => {
+    if (search.trim() === value.search) return;
+    const timer = setTimeout(
+      () => onChange({ ...value, search: search.trim() }),
+      300,
+    );
+    return () => clearTimeout(timer);
+  }, [search, value, onChange]);
+
   const hasActiveFilters =
-    value.search.length > 0 ||
+    search.length > 0 ||
     value.status !== DEFAULT_REPORT_FILTERS.status ||
     value.dateRange !== DEFAULT_REPORT_FILTERS.dateRange ||
     value.result !== DEFAULT_REPORT_FILTERS.result ||
@@ -42,11 +58,10 @@ export function ReportFilters({
         />
         <input
           type="search"
-          value={value.search}
-          onChange={(event) =>
-            onChange({ ...value, search: event.target.value })
-          }
-          placeholder="Search report ID or case reference"
+          value={search}
+          maxLength={200}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search by case reference"
           className="min-h-10 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
         />
       </label>
@@ -149,7 +164,10 @@ export function ReportFilters({
 
       <button
         type="button"
-        onClick={() => onChange({ ...DEFAULT_REPORT_FILTERS })}
+        onClick={() => {
+          setSearch("");
+          onChange({ ...DEFAULT_REPORT_FILTERS });
+        }}
         disabled={!hasActiveFilters}
         className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
       >

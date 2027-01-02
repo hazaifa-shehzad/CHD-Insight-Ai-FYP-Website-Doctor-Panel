@@ -10,18 +10,25 @@ import { checkResponse } from "@/lib/api-response";
 
 const historySchema = z.object({
   items: z.array(
-    z.object({
-      id: z.string().min(1),
-      caseReference: z.string().min(1),
-      predictionResult: z.enum([
-        "chd",
-        "non_chd",
-        "not_analysed",
-        "in_progress",
-        "analysis_failed",
-        "no_result",
-      ]),
-    }),
+    z
+      .object({
+        id: z.string().min(1),
+        caseReference: z.string().min(1),
+        predictionResult: z.enum([
+          "chd",
+          "non_chd",
+          "not_analysed",
+          "in_progress",
+          "analysis_failed",
+          "no_result",
+        ]),
+        analysisId: z.uuid().nullable(),
+      })
+      .refine(
+        // A class always belongs to one analysis.
+        ({ predictionResult, analysisId }) =>
+          !["chd", "non_chd"].includes(predictionResult) || analysisId !== null,
+      ),
   ),
   page: z.number(),
   pageSize: z.number(),

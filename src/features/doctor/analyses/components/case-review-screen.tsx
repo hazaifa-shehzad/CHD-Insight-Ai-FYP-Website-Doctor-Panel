@@ -9,6 +9,7 @@ interface CaseReviewScreenProps {
   onStartAnalysis: (
     confirmation: AnalysisEligibilityConfirmation,
   ) => Promise<void>;
+  disabled?: boolean;
   isStarting?: boolean;
   startErrorMessage?: string;
   clinicalEditHref?: string;
@@ -18,6 +19,7 @@ interface CaseReviewScreenProps {
 export function CaseReviewScreen({
   readiness,
   onStartAnalysis,
+  disabled,
   isStarting = false,
   startErrorMessage,
   clinicalEditHref,
@@ -37,6 +39,7 @@ export function CaseReviewScreen({
         />
       </div>
       <AnalysisReadinessCard
+        key={readiness.reviewVersion ?? readiness.checkedAt}
         readiness={{
           ...readiness,
           // File names are long codes, so name images as the cards above do.
@@ -53,11 +56,12 @@ export function CaseReviewScreen({
             actionHref:
               (item.id === "clinical-data" && clinicalEditHref) ||
               (item.id === "ultrasound-images" && imagesEditHref) ||
-              item.actionHref,
+              undefined,
           })),
         }}
         backHref={imagesEditHref}
         onStart={onStartAnalysis}
+        disabled={disabled}
         isStarting={isStarting}
         errorMessage={startErrorMessage}
       />

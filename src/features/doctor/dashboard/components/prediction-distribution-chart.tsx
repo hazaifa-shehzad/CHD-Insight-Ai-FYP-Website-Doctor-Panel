@@ -1,15 +1,20 @@
-import { CHART_COLORS } from "@/features/doctor/dashboard/constants/dashboard.constants";
-import type { ChartDistributionPoint } from "@/features/doctor/dashboard/types/dashboard.types";
+import {
+  CHART_COLORS,
+  PREDICTION_LABELS,
+} from "@/features/doctor/dashboard/constants/dashboard.constants";
+import type { PredictionDistributionPoint } from "@/features/doctor/dashboard/types/dashboard.types";
 import { formatCompactNumber } from "@/features/doctor/dashboard/utils/dashboard.utils";
 
 interface PredictionDistributionChartProps {
-  data: ChartDistributionPoint[];
+  data: PredictionDistributionPoint[];
 }
 
-const colorByKey: Record<string, string> = {
-  chd: CHART_COLORS.chd,
-  "non-chd": CHART_COLORS.nonChd,
-  pending: CHART_COLORS.pending,
+const classes: Record<
+  PredictionDistributionPoint["key"],
+  { label: string; color: string }
+> = {
+  CHD: { label: PREDICTION_LABELS.chd, color: CHART_COLORS.chd },
+  Non_CHD: { label: PREDICTION_LABELS["non-chd"], color: CHART_COLORS.nonChd },
 };
 
 /** One bar cut into shares, with the exact numbers underneath. */
@@ -43,11 +48,11 @@ export function PredictionDistributionChart({
             {data.map((item) => (
               <span
                 key={item.key}
-                title={`${item.label}: ${share(item.value).toFixed(1)}%`}
+                title={`${classes[item.key].label}: ${share(item.value).toFixed(1)}%`}
                 className="h-full transition-[width] duration-700 ease-out motion-reduce:transition-none"
                 style={{
                   width: `${share(item.value)}%`,
-                  background: colorByKey[item.key] ?? CHART_COLORS.total,
+                  background: classes[item.key].color,
                 }}
               />
             ))}
@@ -63,10 +68,10 @@ export function PredictionDistributionChart({
                     aria-hidden="true"
                     className="size-2.5 shrink-0 rounded-full"
                     style={{
-                      background: colorByKey[item.key] ?? CHART_COLORS.total,
+                      background: classes[item.key].color,
                     }}
                   />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate">{classes[item.key].label}</span>
                 </span>
                 <span className="tabular-nums text-muted-foreground">
                   {formatCompactNumber(item.value)}

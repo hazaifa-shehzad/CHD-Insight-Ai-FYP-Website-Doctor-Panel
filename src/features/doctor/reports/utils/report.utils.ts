@@ -1,6 +1,15 @@
-import { formatSavedField } from "@/features/clinical-data/utils/clinical-display.utils";
-import type { ClinicalDataDraftValues } from "@/features/clinical-data/types/clinical-data.types";
-import type { ReportStatus } from "../types/report.types";
+import { uncertainWrite } from "@/features/cases/utils/case-errors";
+import { ApiError } from "@/lib/api-error";
+import {
+  DEFAULT_REPORT_FILTERS,
+  REPORT_DATE_RANGE_OPTIONS,
+  REPORT_SORT_OPTIONS,
+  REPORT_STATUS_OPTIONS,
+} from "../constants/report.constants";
+import type { ReportFilters, ReportStatus } from "../types/report.types";
+
+export const getReportHref = (reportId: string) =>
+  `/doctor/reports/${encodeURIComponent(reportId)}`;
 
 export const formatReportDate = (isoDate: string | null): string =>
   isoDate
@@ -36,43 +45,80 @@ export const getReportStatusClassName = (status: ReportStatus): string => {
   return classes[status];
 };
 
-/** The clinical values shown in a report. */
-export function getClinicalSummaryItems(
-  values: ClinicalDataDraftValues,
-): Array<[string, string]> {
-  const value = (key: keyof ClinicalDataDraftValues) =>
-    formatSavedField(values, key);
-  return [
-    ["Maternal age", value("ageYears")],
-    ["Gestational age", value("gestationalAgeWeeks")],
-    [
-      "Pregnancy history",
-      `Pregnancies · ${value("pregnancies")} | Vaginal births · ${value("vaginalBirths")} | Cesarean sections · ${value("cesareanSections")}`,
-    ],
-    [
-      "Lifestyle",
-      `Tobacco · ${value("tobaccoUse")} | Alcohol · ${value("alcoholUse")} | Activity · ${value("physicalActivity")}`,
-    ],
-    [
-      "Risk factors",
-      `Chromosomal abnormality · ${value("chromosomalAbnormality")} | Thromboembolic risk · ${value("thromboembolicRisk")} | Psychosocial risk · ${value("psychosocialRisk")}`,
-    ],
-    ["Hereditary history", value("hereditaryHistory")],
-  ];
+const filterNames = [
+  "search",
+  "status",
+  "dateRange",
+  "result",
+  "modelVersion",
+  "sort",
+  "page",
+] as const;
+
+/** Reads the list filters from the address. Anything unknown becomes the default. */
+export function readReportFilters(params: URLSearchParams): ReportFilters {
+  const defaults = DEFAULT_REPORT_FILTERS;
+  const pick = <T extends string>(
+    name: string,
+    options: ReadonlyArray<{ value: T }>,
+    fallback: T,
+  ) =>
+    options.find(({ value }) => value === params.get(name))?.value ?? fallback;
+  const page = Number(params.get("page"));
+  return {
+    search: (params.get("search") ?? "").trim().slice(0, 200),
+    status: pick("status", REPORT_STATUS_OPTIONS, defaults.status),
+    dateRange: pick("dateRange", REPORT_DATE_RANGE_OPTIONS, defaults.dateRange),
+    result: pick(
+      "result",
+      [{ value: "CHD" }, { value: "NON_CHD" }],
+      defaults.result,
+    ),
+    modelVersion: (params.get("modelVersion") || defaults.modelVersion).slice(
+      0,
+      100,
+    ),
+    sort: pick("sort", REPORT_SORT_OPTIONS, defaults.sort),
+    page: Number.isInteger(page) && page > 0 && page <= 1_000 ? page : 1,
+    pageSize: defaults.pageSize,
+  };
 }
 
-export function getClinicalNotes(values: ClinicalDataDraftValues): string[] {
-  const notes: string[] = [];
-  if (values.pathologicalHistory?.length)
-    notes.push(
-      "Pathological history · " +
-        formatSavedField(values, "pathologicalHistory"),
-    );
-  if (values.pharmacologicalHistory?.length)
-    notes.push(
-      "Pharmacological history · " +
-        formatSavedField(values, "pharmacologicalHistory"),
-    );
-  if (values.clinicalNotes?.trim()) notes.push(values.clinicalNotes);
-  return notes;
+/** The address query for these filters, with a leading "?" when it is not empty. */
+export function writeReportFilters(
+  filters: ReportFilters,
+  current = new URLSearchParams(),
+): string {
+  const params = new URLSearchParams(current);
+  for (const name of filterNames) {
+    if (filters[name] === DEFAULT_REPORT_FILTERS[name]) params.delete(name);
+    else params.set(name, String(filters[name]));
+  }
+  const query = params.toString();
+  return query && `?${query}`;
+}
+
+const unavailable =
+  "This report does not exist, or you do not have access to it.";
+
+export function reportWriteError(error: unknown): string {
+  if (uncertainWrite(error)) return "No report was saved. You can try again.";
+  if (error instanceof ApiError) {
+    if (error.status === 403 || error.status === 404) return unavailable;
+    if (error.status === 409)
+      return "A report can only be made from a completed analysis. Refresh the page and check the analysis.";
+    return error.message;
+  }
+  return "The request could not be completed.";
+}
+
+export function reportDownloadError(error: unknown): string {
+  if (!(error instanceof ApiError))
+    return "The request could not be completed.";
+  if (error.kind === "invalid")
+    return "The server did not send a complete PDF, so nothing was saved.";
+  if (error.status === 403 || error.status === 404) return unavailable;
+  if ((error.status ?? 0) >= 500)
+    return "The stored PDF is unavailable. Try again. If this continues, open the report and regenerate it.";
+  return error.message;
 }

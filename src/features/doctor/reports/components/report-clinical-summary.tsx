@@ -1,61 +1,50 @@
+import { CLINICAL_FIELD_SCHEMA } from "@/features/clinical-data/constants/clinical-fields.constants";
+import { formatSavedField } from "@/features/clinical-data/utils/clinical-display.utils";
 import type { ReportClinicalSummaryData } from "../types/report.types";
-import { getClinicalNotes, getClinicalSummaryItems } from "../utils/report.utils";
 
 interface ReportClinicalSummaryProps {
   data: ReportClinicalSummaryData;
 }
 
+/** The saved inputs of the analysis, never the case as it is now. */
 export function ReportClinicalSummary({ data }: ReportClinicalSummaryProps) {
-  const items = getClinicalSummaryItems(data.values);
-  const notes = getClinicalNotes(data.values);
+  const recorded = CLINICAL_FIELD_SCHEMA.filter(
+    ({ key }) => formatSavedField(data.values, key) !== "Not recorded",
+  );
 
   return (
     <section
       aria-labelledby="report-clinical-title"
       className="rounded-xl border border-border bg-card p-5 shadow-sm"
     >
-      <div className="flex items-center gap-3">
-        <div>
-          <h2
-            id="report-clinical-title"
-            className="text-lg font-semibold text-foreground"
-          >
-            Clinical summary
-          </h2>
-        </div>
-      </div>
-      <dl className="mt-5 grid gap-4 sm:grid-cols-2">
-        {items.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-sm font-semibold text-muted-foreground">
-              {label}
-            </dt>
-            <dd className="mt-1 text-sm font-medium text-foreground">
-              {value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <div className="mt-5 rounded-lg border border-border bg-muted/35 p-4">
-        <h3 className="text-sm font-semibold text-foreground">
-          Relevant history and notes
-        </h3>
-        <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
-          {notes.length ? (
-            notes.map((note) => (
-              <li key={note} className="flex gap-2">
-                <span
-                  aria-hidden="true"
-                  className="mt-2 size-1.5 shrink-0 rounded-full bg-primary"
-                />
-                <span>{note}</span>
-              </li>
-            ))
-          ) : (
-            <li>No relevant notes were recorded in the analysis snapshot.</li>
-          )}
-        </ul>
-      </div>
+      <h2
+        id="report-clinical-title"
+        className="text-lg font-semibold text-foreground"
+      >
+        Clinical data used
+      </h2>
+      <p className="mt-1 text-sm leading-6 text-muted-foreground">
+        Saved when the analysis was requested. Units and category meanings are
+        not fully verified.
+      </p>
+      {recorded.length ? (
+        <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+          {recorded.map(({ key, label }) => (
+            <div key={key} className="min-w-0">
+              <dt className="text-sm font-semibold text-muted-foreground">
+                {label}
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-foreground wrap-anywhere">
+                {formatSavedField(data.values, key)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="mt-5 text-sm text-muted-foreground">
+          No clinical values were recorded.
+        </p>
+      )}
     </section>
   );
 }

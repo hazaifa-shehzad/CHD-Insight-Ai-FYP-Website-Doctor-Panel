@@ -8,6 +8,10 @@ export type ReportStatusFilter = "all" | ReportStatus;
 export type ReportResultFilter = "all" | "CHD" | "NON_CHD";
 
 export interface ReportFilters {
+  /** Only the reports of this case. */
+  caseId?: string;
+  /** Only the reports of this analysis. */
+  analysisId?: string;
   search: string;
   status: ReportStatusFilter;
   dateRange: ReportDateRange;
@@ -32,7 +36,6 @@ export interface ReportListItem {
   reportVersion: number;
   /** Null while the report is still being made. */
   generatedAt: string | null;
-  generatedBy: string;
 }
 
 export interface ReportCaseSummary {
@@ -55,19 +58,20 @@ export interface ReportClinicalSummaryData {
 
 export interface ReportPredictionSummaryData {
   label: "CHD" | "Non-CHD";
-  confidence?: number;
+  predictionScore: number;
+  selectedThreshold: number;
   recommendedAction: string;
 }
 
 export interface ReportExplainabilitySummaryData {
-  narrative?: string;
+  narrative?: string | null;
 }
 
 export interface ReportModelInformationData {
   modelName: string;
   modelVersion: string;
   clinicalPreprocessingVersion: string;
-  imagePreprocessingVersion?: string;
+  imagePreprocessingVersion?: string | null;
   reportVersion: number;
   generatedAt: string;
 }
@@ -78,6 +82,7 @@ export interface Report extends ReportListItem {
   predictionSummary: ReportPredictionSummaryData;
   explainabilitySummary: ReportExplainabilitySummaryData;
   modelInformation: ReportModelInformationData;
+  generatedAt: string;
   disclaimer: string;
 }
 
@@ -95,6 +100,7 @@ export interface GenerateReportInput {
 }
 export interface RegenerateReportInput {
   reportId: string;
+  analysisId: string;
   reason: string;
 }
 export interface DownloadedReport {

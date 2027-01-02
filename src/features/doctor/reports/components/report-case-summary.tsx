@@ -8,7 +8,7 @@ export function ReportCaseSummary({ data }: { data: ReportCaseSummaryData }) {
     ["Analysis version", `v${data.analysisVersion}`],
     ["Analysis completed", formatReportDate(data.analysisCompletedAt)],
     ["Study date", formatReportStudyDate(data.studyDate)],
-    ["Authorized doctor", data.authorizedDoctor],
+    ["Responsible doctor", data.authorizedDoctor],
     ["Referring clinician", data.referringClinician],
     ["Facility", data.facility],
   ];
@@ -29,11 +29,11 @@ export function ReportCaseSummary({ data }: { data: ReportCaseSummaryData }) {
       </div>
       <dl className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
         {items.map(([label, value]) => (
-          <div key={label}>
+          <div key={label} className="min-w-0">
             <dt className="text-sm font-semibold text-muted-foreground">
               {label}
             </dt>
-            <dd className="mt-1 text-sm font-medium text-foreground">
+            <dd className="mt-1 text-sm font-medium text-foreground wrap-anywhere">
               {value}
             </dd>
           </div>

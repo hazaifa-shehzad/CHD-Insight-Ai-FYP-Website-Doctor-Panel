@@ -1,29 +1,36 @@
 "use client";
 
 import Link from "next/link";
+import { isProcessingAnalysisStatus } from "@/features/analyses/utils/analysis-status.utils";
+import { useCaseAnalyses } from "@/features/analyses/hooks/use-latest-completed-analysis";
+import { AnalysisProcessingScreen } from "@/features/analyses/components/analysis-processing-screen";
 import { FiAlertCircle, FiRefreshCw } from "react-icons/fi";
 
 import { buttonStyles } from "@/components/ui/button-styles";
 import { AnalysisScreen } from "@/features/analyses/components/analysis-screen";
 import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
 import { useCase } from "@/features/cases/hooks/use-case";
-import { getCasePermissions } from "@/features/cases/utils/case-permissions";
 
 const actionClassName = buttonStyles.primary;
 
 export function CaseAnalysisScreen({ caseId }: { caseId: string }) {
   const caseQuery = useCase(caseId);
+  const attempts = useCaseAnalyses(caseId);
 
-  if (caseQuery.isPending) {
+  if (caseQuery.isPending || attempts.isPending) {
     return (
-      <div aria-label="Loading case analyses" className="space-y-4" role="status">
+      <div
+        aria-label="Loading case analyses"
+        className="space-y-4"
+        role="status"
+      >
         <div className="h-28 animate-pulse rounded-xl bg-muted" />
         <div className="h-72 animate-pulse rounded-xl bg-muted" />
       </div>
     );
   }
 
-  if (caseQuery.isError || !caseQuery.data) {
+  if (attempts.isError || caseQuery.isError || !caseQuery.data) {
     return (
       <section
         className="rounded-xl border border-destructive/25 bg-destructive/5 p-6 text-center"
@@ -36,7 +43,10 @@ export function CaseAnalysisScreen({ caseId }: { caseId: string }) {
         <h1 className="mt-3 font-semibold">Analyses could not be loaded</h1>
         <button
           className={`${buttonStyles.secondary} mt-4`}
-          onClick={() => void caseQuery.refetch()}
+          onClick={() => {
+            void caseQuery.refetch();
+            void attempts.refetch();
+          }}
           type="button"
         >
           <FiRefreshCw aria-hidden="true" />
@@ -47,10 +57,33 @@ export function CaseAnalysisScreen({ caseId }: { caseId: string }) {
   }
 
   const clinicalCase = caseQuery.data;
-  const permissions = getCasePermissions(clinicalCase);
-  const base = CASE_ROUTES.details(caseId);
-
-  if (clinicalCase.status === "ready_for_analysis") {
+  const latest = attempts.data[0];
+  if (
+    latest &&
+    clinicalCase.status !== "archived" &&
+    (isProcessingAnalysisStatus(latest.status) ||
+      ["processing", "completed", "failed"].includes(clinicalCase.status))
+  ) {
+    return (
+      <div className="space-y-4">
+        <AnalysisProcessingScreen
+          key={latest.id}
+          caseId={caseId}
+          analysisId={latest.id}
+          caseHref={CASE_ROUTES.details(caseId)}
+        />
+        {clinicalCase.status === "failed" && (
+          <Link
+            href={CASE_ROUTES.workflow.review(caseId)}
+            className={actionClassName}
+          >
+            Review current inputs
+          </Link>
+        )}
+      </div>
+    );
+  }
+  if (["draft", "ready_for_analysis"].includes(clinicalCase.status)) {
     return (
       <AnalysisScreen
         caseId={caseId}
@@ -60,93 +93,21 @@ export function CaseAnalysisScreen({ caseId }: { caseId: string }) {
     );
   }
 
-  if (clinicalCase.status === "processing") {
-    return (
-      <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
-        <h1 className="mt-1 text-2xl font-semibold">Analysis is processing</h1>
-        <p className="mt-2 leading-7 text-muted-foreground">
-          The clinical data and images are locked while the analysis runs.
-          Refresh to see the latest status.
-        </p>
-        <button
-          className={`${buttonStyles.secondary} mt-5`}
-          onClick={() => void caseQuery.refetch()}
-          type="button"
-        >
-          <FiRefreshCw aria-hidden="true" />
-          Refresh status
-        </button>
-      </section>
-    );
-  }
-
-  if (clinicalCase.status === "failed") {
-    return (
-      <section
-        className="rounded-xl border border-destructive/25 bg-destructive/5 p-6"
-        role="alert"
-      >
-        <p className="text-sm font-semibold text-destructive">Analysis failed</p>
-        <h1 className="mt-1 text-2xl font-semibold">Review failure</h1>
-        <p className="mt-2 leading-7 text-muted-foreground">
-          {clinicalCase.failureResolution?.message ??
-            "The failure requires authorized clinical review."}
-        </p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          {permissions.canEditClinicalData ? (
-            <Link
-              className={actionClassName}
-              href={CASE_ROUTES.workflow.clinicalData(caseId)}
-            >
-              Correct inputs
-            </Link>
-          ) : null}
-          {permissions.canRetryAnalysis ? (
-            <Link
-              className={buttonStyles.secondary}
-              href={CASE_ROUTES.workflow.review(caseId)}
-            >
-              Review and retry
-            </Link>
-          ) : null}
-        </div>
-      </section>
-    );
-  }
-
-  if (clinicalCase.status === "completed") {
-    return (
-      <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
-        <h1 className="mt-1 text-2xl font-semibold">
-          The analysis is complete
-        </h1>
-        <p className="mt-2 leading-7 text-muted-foreground">
-          The result is saved in this case, with the data it was based on.
-          Neither can be changed.
-        </p>
-        <Link className={`${actionClassName} mt-5`} href={`${base}/result`}>
-          View result
-        </Link>
-      </section>
-    );
-  }
-
   return (
-    <section className="rounded-xl border border-dashed border-border bg-card px-6 py-14 text-center">
-      <h1 className="font-semibold text-foreground">No analysis is available</h1>
-      <p className="mt-2 leading-7 text-muted-foreground">
+    <section className="rounded-xl border bg-card p-6">
+      <h1 className="font-semibold">
         {clinicalCase.status === "archived"
-          ? "Restore this archived case before preparing a new analysis."
-          : "Complete clinical data and uploads before reviewing the case for analysis."}
-      </p>
-      {clinicalCase.status === "draft" ? (
+          ? "Archived case. Analysis inputs are locked."
+          : "No matching analysis was found."}
+      </h1>
+      {latest && (
         <Link
-          className={`${actionClassName} mt-5`}
-          href={CASE_ROUTES.workflow.clinicalData(caseId)}
+          className="underline"
+          href={"/doctor/analyses/" + latest.id + "/processing"}
         >
-          Continue case
+          View latest attempt
         </Link>
-      ) : null}
+      )}
     </section>
   );
 }

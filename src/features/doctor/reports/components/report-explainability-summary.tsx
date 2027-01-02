@@ -5,6 +5,8 @@ export function ReportExplainabilitySummary({
 }: {
   data: ReportExplainabilitySummaryData;
 }) {
+  const narrative = data.narrative?.trim();
+  if (!narrative) return null;
   return (
     <section
       aria-labelledby="report-explainability-title"
@@ -21,8 +23,7 @@ export function ReportExplainabilitySummary({
         </div>
       </div>
       <p className="mt-5 text-sm leading-7 text-muted-foreground">
-        {data.narrative ??
-          "No explainability summary was returned for this analysis."}
+        {narrative}
       </p>
     </section>
   );

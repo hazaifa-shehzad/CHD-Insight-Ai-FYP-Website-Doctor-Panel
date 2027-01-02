@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { FiArrowDown, FiArrowUp, FiExternalLink, FiMenu } from "react-icons/fi";
 
+import { getAnalysisResultHref } from "@/features/analyses/utils/analysis-status.utils";
 import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
 import {
   getCasePriorityBadgeClasses,
@@ -13,8 +14,21 @@ import {
 import type {
   CaseHistoryItem,
   HistorySortField,
+  PredictionResult,
   SortDirection,
 } from "@/features/doctor/history/types/history.types";
+
+const RESULT_LABELS: Record<PredictionResult, string> = {
+  chd: "CHD",
+  non_chd: "Non-CHD",
+  not_analysed: "Not analysed",
+  in_progress: "In progress",
+  analysis_failed: "Analysis failed",
+  no_result: "No result",
+};
+
+const hasPrediction = ({ predictionResult }: CaseHistoryItem) =>
+  predictionResult === "chd" || predictionResult === "non_chd";
 
 interface HistoryColumnOptions {
   sortBy: HistorySortField;
@@ -126,23 +140,17 @@ export const createHistoryTableColumns = ({
     header: "AI result",
     cell: ({ row }) => {
       const item = row.original;
-      const labels = {
-        not_analysed: "Not analysed",
-        in_progress: "In progress",
-        analysis_failed: "Analysis failed",
-        no_result: "No result",
-      } as const;
-      if (item.predictionResult in labels) {
+      if (!hasPrediction(item)) {
         return (
           <span className="text-muted-foreground">
-            {labels[item.predictionResult as keyof typeof labels]}
+            {RESULT_LABELS[item.predictionResult]}
           </span>
         );
       }
       return (
         <div>
           <p className="font-semibold text-foreground">
-            {item.predictionResult === "chd" ? "CHD" : "Non-CHD"}
+            {RESULT_LABELS[item.predictionResult]}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {item.modelVersion}
@@ -177,8 +185,9 @@ export const createHistoryTableColumns = ({
     cell: ({ row }) => {
       const item = row.original;
       const href =
-        item.status === "completed"
-          ? `${CASE_ROUTES.details(item.id)}/result`
+        // The same analysis that this row's result came from.
+        hasPrediction(item) && item.analysisId
+          ? getAnalysisResultHref(item.analysisId)
           : CASE_ROUTES.details(item.id);
       return (
         <Link
