@@ -7,9 +7,20 @@ import type { NotificationsQuery } from "@/features/notifications/types/notifica
 export const notificationQueryKeys = {
   all: ["notifications"] as const,
   lists: () => [...notificationQueryKeys.all, "list"] as const,
-  list: (query: NotificationsQuery) => [...notificationQueryKeys.lists(), query] as const,
+  list: (query: NotificationsQuery) =>
+    [...notificationQueryKeys.lists(), query] as const,
   unreadCount: () => [...notificationQueryKeys.all, "unread-count"] as const,
 };
 
-export const useNotifications = (query: NotificationsQuery) =>
-  useQuery({ queryKey: notificationQueryKeys.list(query), queryFn: () => getNotifications(query), placeholderData: keepPreviousData, refetchInterval: 60_000 });
+/** A closed menu reads nothing. An open one is read again each time. */
+export const useNotifications = (query: NotificationsQuery, enabled = true) =>
+  useQuery({
+    queryKey: notificationQueryKeys.list(query),
+    queryFn: ({ signal }) => getNotifications(query, signal),
+    enabled,
+    staleTime: 0,
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+    networkMode: "always",
+  });

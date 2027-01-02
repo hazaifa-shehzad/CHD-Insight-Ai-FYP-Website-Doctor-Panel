@@ -7,21 +7,20 @@ import {
   getCaseStatusBadgeClasses,
   getCaseStatusLabel,
 } from "@/features/cases/utils/case-status.utils";
+import { PREDICTION_LABELS } from "@/features/results/constants/result.constants";
 import type { ReportListItem } from "../types/report.types";
 import {
   formatReportDate,
+  getReportHref,
   getReportStatusClassName,
   getReportStatusLabel,
 } from "../utils/report.utils";
 import { DownloadReportButton } from "./download-report-button";
 
-interface ReportColumnActions {
-  onView: (reportId: string) => void;
-}
-
-export const getReportColumns = ({
-  onView,
-}: ReportColumnActions): ColumnDef<ReportListItem>[] => [
+/** The details address carries the list query, so "Back" returns to the same list. */
+export const getReportColumns = (
+  detailsQuery: string,
+): ColumnDef<ReportListItem>[] => [
   {
     accessorKey: "reportId",
     header: "Report",
@@ -35,9 +34,9 @@ export const getReportColumns = ({
           >
             {row.original.caseReference}
           </Link>
-          <span>· v{row.original.reportVersion}</span>
+          <span>Version {row.original.reportVersion}</span>
           <span
-            className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${getCaseStatusBadgeClasses(
+            className={`inline-flex rounded-md px-1.5 py-0.5 text-xs font-semibold ${getCaseStatusBadgeClasses(
               row.original.caseStatus,
             )}`}
           >
@@ -49,14 +48,15 @@ export const getReportColumns = ({
   },
   {
     accessorKey: "result",
-    header: "Model result",
+    header: "AI prediction",
     cell: ({ row }) => (
       <div className="max-w-[280px]">
         <p className="truncate font-medium text-foreground">
-          {row.original.result === "NON_CHD" ? "Non-CHD" : "CHD"}
+          {PREDICTION_LABELS[row.original.result]}
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {row.original.analysisId} · analysis v{row.original.analysisVersion}
+          Analysis {row.original.analysisId}, version{" "}
+          {row.original.analysisVersion}
         </p>
       </div>
     ),
@@ -66,7 +66,7 @@ export const getReportColumns = ({
     header: "Report status",
     cell: ({ row }) => (
       <span
-        className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getReportStatusClassName(
+        className={`inline-flex rounded-md px-2 py-1 text-xs font-semibold ${getReportStatusClassName(
           row.original.status,
         )}`}
       >
@@ -80,9 +80,7 @@ export const getReportColumns = ({
     cell: ({ row }) => (
       <div className="whitespace-nowrap text-muted-foreground">
         <p>{formatReportDate(row.original.generatedAt)}</p>
-        <p className="mt-0.5 text-xs">
-          {row.original.generatedBy} · {row.original.modelVersion}
-        </p>
+        <p className="mt-0.5 text-xs">Model {row.original.modelVersion}</p>
       </div>
     ),
   },
@@ -93,17 +91,18 @@ export const getReportColumns = ({
     cell: ({ row }) => (
       <div className="flex items-center justify-end gap-2">
         {row.original.status === "GENERATED" ? (
-          <DownloadReportButton compact reportId={row.original.id} />
+          <>
+            <DownloadReportButton compact reportId={row.original.id} />
+            <Link
+              aria-label={`Preview ${row.original.reportId}`}
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-sm font-semibold text-primary transition hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              href={getReportHref(row.original.id) + detailsQuery}
+            >
+              Preview
+              <HiChevronRight aria-hidden="true" className="size-4" />
+            </Link>
+          </>
         ) : null}
-        <button
-          aria-label={`Preview ${row.original.reportId}`}
-          className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-sm font-semibold text-primary transition hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          onClick={() => onView(row.original.id)}
-          type="button"
-        >
-          Preview
-          <HiChevronRight aria-hidden="true" className="size-4" />
-        </button>
       </div>
     ),
   },

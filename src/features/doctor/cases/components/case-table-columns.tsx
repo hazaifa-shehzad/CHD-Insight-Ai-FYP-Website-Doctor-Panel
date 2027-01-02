@@ -4,12 +4,12 @@ import {
   HiOutlineArchiveBox,
   HiOutlineEye,
   HiOutlinePencilSquare,
-  HiOutlineTrash,
 } from "react-icons/hi2";
 
 import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
 import type { ClinicalCase } from "@/features/cases/types/case.types";
 import {
+  formatStudyDate,
   getCasePriorityBadgeClasses,
   getCaseStatusBadgeClasses,
   getCaseStatusLabel,
@@ -19,22 +19,12 @@ import { getCasePermissions } from "@/features/cases/utils/case-permissions";
 interface CaseTableActions {
   onPreview: (clinicalCase: ClinicalCase) => void;
   onArchive: (clinicalCase: ClinicalCase) => void;
-  onDeleteDraft: (clinicalCase: ClinicalCase) => void;
-}
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("en", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(value));
 }
 
 export function CaseRowActions({
   clinicalCase,
   onPreview,
   onArchive,
-  onDeleteDraft,
 }: CaseTableActions & { clinicalCase: ClinicalCase }) {
   return (
     <div className="flex items-center justify-end gap-1">
@@ -57,18 +47,7 @@ export function CaseRowActions({
           <HiOutlinePencilSquare aria-hidden="true" className="size-4" />
         </Link>
       ) : null}
-      {clinicalCase.status === "draft" ? (
-        <button
-          aria-label={`Delete draft ${clinicalCase.caseReference}`}
-          className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
-          onClick={() => onDeleteDraft(clinicalCase)}
-          title="Delete draft"
-          type="button"
-        >
-          <HiOutlineTrash aria-hidden="true" className="size-4" />
-        </button>
-      ) : clinicalCase.status !== "archived" &&
-        clinicalCase.status !== "processing" ? (
+      {getCasePermissions(clinicalCase).canArchiveCase ? (
         <button
           aria-label={`Archive ${clinicalCase.caseReference}`}
           className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-amber-100 hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600  "
@@ -96,14 +75,18 @@ export function createCaseTableColumns(
             className="font-semibold text-primary underline-offset-4 transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             href={CASE_ROUTES.details(row.original.id)}
           >
-            {row.original.caseReference}
+            <span className="break-all">{row.original.caseReference}</span>
           </Link>
+          <p className="text-xs text-muted-foreground">
+            Images: {row.original.imageCount}
+          </p>
         </div>
       ),
     },
     {
       accessorKey: "referringClinician",
       header: "Referring clinician",
+      enableSorting: false,
       cell: ({ row }) => (
         <div className="min-w-40">
           <p className="font-medium text-foreground">
@@ -120,7 +103,7 @@ export function createCaseTableColumns(
       header: "Study date",
       cell: ({ getValue }) => (
         <span className="whitespace-nowrap text-sm text-foreground">
-          {formatDate(getValue() as string)}
+          {formatStudyDate(getValue() as string)}
         </span>
       ),
     },
@@ -129,7 +112,7 @@ export function createCaseTableColumns(
       header: "Priority",
       cell: ({ row }) => (
         <span
-          className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${getCasePriorityBadgeClasses(
+          className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-semibold capitalize ${getCasePriorityBadgeClasses(
             row.original.priority,
           )}`}
         >
@@ -142,13 +125,18 @@ export function createCaseTableColumns(
       header: "Status",
       cell: ({ row }) => (
         <span
-          className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
+          className={`inline-flex whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
             row.original.status,
           )}`}
         >
           {getCaseStatusLabel(row.original.status)}
         </span>
       ),
+    },
+    {
+      accessorKey: "updatedAt",
+      header: "Updated",
+      cell: ({ row }) => new Date(row.original.updatedAt).toLocaleDateString(),
     },
     {
       id: "actions",

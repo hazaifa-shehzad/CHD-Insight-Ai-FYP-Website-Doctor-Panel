@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 
+import { CaseBoundary } from "@/features/doctor/cases/components/case-boundary";
 import { CaseNavigation } from "@/features/doctor/cases/components/case-navigation";
 
 export default async function CaseWorkflowLayout({
@@ -13,10 +14,12 @@ export default async function CaseWorkflowLayout({
 
   return (
     <div className="min-w-0">
-      <Suspense fallback={null}>
-        <CaseNavigation caseId={caseId} />
-      </Suspense>
-      {children}
+      <CaseBoundary key={caseId} caseId={caseId}>
+        <Suspense fallback={null}>
+          <CaseNavigation caseId={caseId} />
+        </Suspense>
+        {children}
+      </CaseBoundary>
     </div>
   );
 }

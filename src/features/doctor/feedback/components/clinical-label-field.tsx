@@ -14,7 +14,7 @@ export function ClinicalLabelField({ value, onChange, disabled = false, error }:
   return (
     <div className="space-y-2">
       <label htmlFor="clinical-label" className="text-sm font-semibold text-foreground">
-        Final clinical label <span className="font-normal text-muted-foreground">(optional)</span>
+        Your clinical label <span className="font-normal text-muted-foreground">(optional)</span>
       </label>
       <select
         id="clinical-label"
@@ -29,7 +29,7 @@ export function ClinicalLabelField({ value, onChange, disabled = false, error }:
         {CLINICAL_LABEL_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
       <p id="clinical-label-help" className="text-sm text-muted-foreground">
-        Record a label only when it is supported by your approved clinical review process.
+        Your own assessment. It is not recorded as a confirmed diagnosis and does not change the AI result.
       </p>
       {error ? <p id="clinical-label-error" role="alert" className="text-sm text-destructive">{error}</p> : null}
     </div>

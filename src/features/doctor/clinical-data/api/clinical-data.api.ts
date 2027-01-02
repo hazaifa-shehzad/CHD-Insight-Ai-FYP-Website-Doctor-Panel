@@ -1,137 +1,92 @@
-import axios from "axios";
+import { z } from "zod";
+import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
+import { casesApi } from "@/features/cases/api/cases.api";
+import { getCasePermissions } from "@/features/cases/utils/case-permissions";
+import { CLINICAL_FIELD_SCHEMA } from "../constants/clinical-fields.constants";
+import {
+  clinicalValuesSchema,
+  eligibilitySchema,
+  recordSchema,
+} from "../schemas/clinical-data.schema";
 import type {
-  ClinicalDataRecord,
   ClinicalDataResponse,
   SaveClinicalDataPayload,
   SaveClinicalDataResponse,
-} from "@/features/clinical-data/types/clinical-data.types";
-import { calculateFormProgress } from "@/features/clinical-data/utils/calculate-form-progress";
-import { casesApi } from "@/features/cases/api/cases.api";
-import { assertCaseWriteAllowed } from "@/features/cases/utils/case-permissions";
-import { normalizeClinicalData, toCardiumRawClinicalPayload } from "@/features/doctor/clinical-data/utils/clinical-form.utils";
+} from "../types/clinical-data.types";
+import type { ClinicalFieldDefinition } from "../types/clinical-field.types";
 
-const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
-  withCredentials: true,
-  timeout: 20_000,
-});
-
-const MOCK_CLINICAL_DATA_STORAGE_KEY = "chd-insight-ai.mock-clinical-data.v1";
-
-function loadMockStore(): Map<string, ClinicalDataRecord> {
-  if (typeof window === "undefined") return new Map();
-
-  try {
-    const savedRecords = window.localStorage.getItem(
-      MOCK_CLINICAL_DATA_STORAGE_KEY,
-    );
-    if (!savedRecords) return new Map();
-
-    const parsedRecords: unknown = JSON.parse(savedRecords);
-    return Array.isArray(parsedRecords)
-      ? new Map(parsedRecords as Array<[string, ClinicalDataRecord]>)
-      : new Map();
-  } catch {
-    return new Map();
-  }
+function path(caseId: string) {
+  if (!z.uuid().safeParse(caseId).success)
+    throw new ApiError("invalid", "This case is unavailable.", 404);
+  return `/cases/${caseId}/clinical-data`;
 }
 
-function saveMockStore(store: Map<string, ClinicalDataRecord>): void {
-  if (typeof window === "undefined") return;
-
-  try {
-    window.localStorage.setItem(
-      MOCK_CLINICAL_DATA_STORAGE_KEY,
-      JSON.stringify([...store.entries()]),
-    );
-  } catch {
-    // Demo persistence is best-effort; the in-memory store remains usable.
-  }
-}
-
-const mockStore = loadMockStore();
-
-const isMockApiEnabled = (): boolean =>
-  !process.env.NEXT_PUBLIC_API_BASE_URL ||
-  process.env.NEXT_PUBLIC_USE_MOCK_API === "true";
-const isNetworkUnavailable = (error: unknown) =>
-  axios.isAxiosError(error) && !error.response;
-
-const createMockRecord = (
+async function get(
   caseId: string,
-  payload: SaveClinicalDataPayload,
-): ClinicalDataRecord => {
-  const existing = mockStore.get(caseId);
-  const now = new Date().toISOString();
-  const record: ClinicalDataRecord = {
-    id: existing?.id ?? `clinical-${crypto.randomUUID()}`,
-    caseId,
-    values: payload.values,
-    status: payload.mode,
-    completionPercentage: calculateFormProgress(payload.values),
-    createdAt: existing?.createdAt ?? now,
-    updatedAt: now,
-  };
-
-  mockStore.set(caseId, record);
-  saveMockStore(mockStore);
-  return record;
-};
+  signal?: AbortSignal,
+): Promise<ClinicalDataResponse> {
+  const response = await apiClient.get<unknown>(path(caseId), { signal });
+  const result = z
+    .object({ data: recordSchema.nullable() })
+    .safeParse(response.data);
+  if (
+    response.status !== 200 ||
+    !result.success ||
+    (result.data.data && result.data.data.caseId !== caseId)
+  )
+    throw new ApiError("invalid", "The clinical record could not be verified.");
+  return result.data;
+}
 
 export const clinicalDataApi = {
-  async get(caseId: string): Promise<ClinicalDataResponse> {
-    if (isMockApiEnabled()) {
-      return { data: mockStore.get(caseId) ?? null };
-    }
-
-    try {
-      const response = await api.get<ClinicalDataResponse>(
-        `/cases/${caseId}/clinical-data`,
-      );
-      return response.data;
-    } catch (error) {
-      if (!isNetworkUnavailable(error)) throw error;
-      return { data: mockStore.get(caseId) ?? null };
-    }
-  },
-
+  get,
   async save(
     caseId: string,
     payload: SaveClinicalDataPayload,
+    fields: readonly ClinicalFieldDefinition[] = CLINICAL_FIELD_SCHEMA,
+    expectedUpdate?: string | null,
   ): Promise<SaveClinicalDataResponse> {
-    const clinicalCase = await casesApi.getCase(caseId);
-    assertCaseWriteAllowed(clinicalCase, "clinical_data");
-
-    const normalizedValues = normalizeClinicalData(payload.values);
-    const rawPayload = toCardiumRawClinicalPayload(caseId, normalizedValues, new Date().toISOString());
-
-    if (isMockApiEnabled()) {
-      const record = createMockRecord(caseId, { ...payload, values: normalizedValues });
-      return {
-        data: record,
-        message:
-          payload.mode === "draft"
-            ? "Clinical draft saved."
-            : "Clinical data completed.",
-      };
-    }
-
-    try {
-      const response = await api.put<SaveClinicalDataResponse>(
-        `/cases/${caseId}/clinical-data`,
-        { ...payload, values: normalizedValues, rawPayload },
+    // PUT merges a partial values object. Completeness applies to the merged record.
+    const input = z
+      .strictObject({
+        mode: z.enum(["draft", "complete"]),
+        values: clinicalValuesSchema(fields, false),
+        eligibility: eligibilitySchema.partial().optional(),
+      })
+      .safeParse(payload);
+    if (!input.success)
+      throw new ApiError(
+        "invalid",
+        "Check the clinical fields before saving.",
+        422,
       );
-      return response.data;
-    } catch (error) {
-      if (!isNetworkUnavailable(error)) throw error;
-      const record = createMockRecord(caseId, payload);
-      return {
-        data: record,
-        message:
-          payload.mode === "draft"
-            ? "Clinical draft saved."
-            : "Clinical data completed.",
-      };
+    const current = await casesApi.getCase(caseId);
+    if (!getCasePermissions(current).canEditClinicalData)
+      throw new ApiError("http", "This case is now read-only.", 409);
+    if (expectedUpdate !== undefined) {
+      const previous = await get(caseId);
+      if ((previous.data?.updatedAt ?? null) !== expectedUpdate)
+        throw new ApiError(
+          "http",
+          "The saved clinical record changed. Review it before saving.",
+          409,
+        );
     }
+    const response = await apiClient.put<unknown>(path(caseId), input.data);
+    const result = z
+      .object({ data: recordSchema, message: z.string().min(1) })
+      .safeParse(response.data);
+    if (
+      response.status !== 200 ||
+      !result.success ||
+      result.data.data.caseId !== caseId ||
+      result.data.data.status !== payload.mode
+    )
+      throw new ApiError(
+        "invalid",
+        "The server did not confirm the clinical save.",
+      );
+    return { data: result.data.data, message: "Clinical record saved." };
   },
 };

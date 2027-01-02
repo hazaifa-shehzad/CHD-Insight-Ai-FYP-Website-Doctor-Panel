@@ -1,26 +1,66 @@
+import Image from "next/image";
+import Link from "next/link";
+import { FiArrowRight } from "react-icons/fi";
+
+import { buttonStyles } from "@/components/ui/button-styles";
+import { PageHeader } from "@/components/ui/page-header";
+import { Reveal } from "@/components/ui/reveal";
+
 const sections = [
-  ["Purpose", "CHD Insight AI explores how prenatal ultrasound and structured clinical information can support a clearer congenital heart disease review workflow."],
-  ["Current scope", "The current research prototype is limited to CHD or Non-CHD classification."],
-  ["Clinical context", "The product organises submitted evidence and analysis records for review by authorized healthcare users."],
-  ["Project status", "The system remains a research prototype and requires further external and prospective validation."],
+  {
+    title: "Current scope",
+    text: "The current version is limited to CHD or Non-CHD classification.",
+  },
+  {
+    title: "Clinical context",
+    text: "The product organizes submitted evidence and analysis records for review by authorized healthcare users.",
+  },
+  {
+    title: "Project status",
+    text: "The system is for research use and requires further external and prospective validation.",
+  },
 ] as const;
 
 export function AboutScreen() {
   return (
-    <main className="bg-background text-foreground">
-      <section className="border-b border-border/70 py-16 sm:py-20 lg:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">About</p>
-          <h1 className="mt-4 max-w-4xl text-4xl font-semibold tracking-[-0.04em] sm:text-5xl lg:text-6xl">A focused research prototype for prenatal CHD review</h1>
+    <main className="beat-paper text-foreground">
+      <PageHeader
+        title="An AI research platform for prenatal CHD review"
+        description="CHD Insight AI is a Final Year Project at Iqra University Islamabad."
+        aside={
+          <Image
+            src="/brand/mark.webp"
+            alt=""
+            width={560}
+            height={560}
+            priority
+            className="mx-auto hidden h-80 w-auto object-contain lg:block"
+          />
+        }
+      />
+      <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-10 lg:py-[clamp(3rem,11svh,8rem)]">
+        <Reveal className="grid gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
+          <h2 className="text-2xl font-bold tracking-[-0.02em]">Purpose</h2>
+          <p className="max-w-3xl text-2xl font-medium leading-[1.4] tracking-[-0.015em] sm:text-3xl sm:leading-[1.35]">
+            CHD Insight AI explores how prenatal ultrasound and structured
+            clinical information can support a clearer congenital heart disease
+            review workflow.
+          </p>
+        </Reveal>
+        <div className="mt-20 grid gap-12 md:grid-cols-3 lg:mt-[clamp(4rem,11svh,8rem)] lg:gap-16">
+          {sections.map(({ title, text }, index) => (
+            <Reveal key={title} delay={index * 0.08}>
+              <h2 className="text-2xl font-bold tracking-[-0.02em]">
+                {title}
+              </h2>
+              <p className="mt-3 text-lg leading-8">{text}</p>
+            </Reveal>
+          ))}
         </div>
-      </section>
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-        {sections.map(([title, text]) => (
-          <section key={title} className="grid gap-3 border-b border-border py-8 last:border-0 md:grid-cols-[14rem_1fr]">
-            <h2 className="text-xl font-semibold">{title}</h2>
-            <p className="max-w-3xl leading-7 text-muted-foreground">{text}</p>
-          </section>
-        ))}
+        <Link href="/model-scope" className={`${buttonStyles.link} mt-16`}>
+          See the model scope
+          <FiArrowRight aria-hidden="true" />
+        </Link>
       </div>
     </main>
   );

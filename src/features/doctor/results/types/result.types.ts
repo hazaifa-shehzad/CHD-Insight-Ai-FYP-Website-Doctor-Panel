@@ -1,33 +1,6 @@
-export type PredictionLabel = "CHD" | "NON_CHD";
+import type { z } from "zod";
+import type { resultSchema } from "@/features/results/api/results.api";
 
-export interface ModelInformation {
-  name: string;
-  version: string;
-  preprocessingVersion: string;
-  classMappingVersion?: string;
-  deployedAt?: string;
-  supportedClasses: string[];
-  evaluationNote?: string;
-}
-
-export interface AnalysisInformationDetails {
-  requestedAt: string;
-  completedAt: string;
-  durationMs: number;
-  requestedBy: string;
-  inputSnapshotId: string;
-}
-
-export interface AnalysisResult {
-  id: string;
-  analysisId: string;
-  caseId: string;
-  caseReference: string;
-  prediction: PredictionLabel;
-  confidence?: number;
-  model: ModelInformation;
-  analysis: AnalysisInformationDetails;
-  explanationSummary?: string;
-  reportAvailable: boolean;
-  isDemonstration?: boolean;
-}
+/** Exactly what the server must send. There is no confidence and no explanation. */
+export type AnalysisResult = z.infer<typeof resultSchema>;
+export type PredictionLabel = AnalysisResult["prediction"];

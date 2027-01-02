@@ -11,26 +11,28 @@ import {
   type ArchiveCaseFormValues,
 } from "@/features/cases/schemas/case.schema";
 
-interface ArchiveCaseDialogProps {
-  open: boolean;
-  caseReference?: string;
-  onOpenChange: (open: boolean) => void;
-  onConfirm: (reason: string) => Promise<void> | void;
-  isSubmitting?: boolean;
-}
+import { useContext, useRef } from "react";
+import { toast } from "sonner";
+import { WorkspaceVisible } from "@/auth/components/doctor-access-gate";
+import { useArchiveCase } from "../hooks/use-archive-case";
+import type { ClinicalCase } from "../types/case.types";
+import { caseError } from "../utils/case-errors";
 
 export function ArchiveCaseDialog({
-  open,
-  caseReference,
-  onOpenChange,
-  onConfirm,
-  isSubmitting = false,
-}: ArchiveCaseDialogProps) {
+  clinicalCase,
+  onClose,
+}: {
+  clinicalCase: ClinicalCase;
+  onClose: () => void;
+}) {
+  const open = useContext(WorkspaceVisible);
+  const locked = useRef(false);
+  const mutation = useArchiveCase();
+  const isSubmitting = mutation.isPending;
   const prefersReducedMotion = useReducedMotion();
   const {
     register,
     handleSubmit,
-    reset,
     formState: { errors },
   } = useForm<ArchiveCaseFormValues>({
     resolver: zodResolver(archiveCaseSchema),
@@ -39,9 +41,8 @@ export function ArchiveCaseDialog({
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen && !isSubmitting) {
-      reset();
+      onClose();
     }
-    onOpenChange(nextOpen);
   };
 
   return (
@@ -71,7 +72,11 @@ export function ArchiveCaseDialog({
               </span>
               <div className="min-w-0 flex-1">
                 <Dialog.Title className="text-lg font-semibold text-foreground">
-                  Archive {caseReference ?? "case"}?
+                  Archive{" "}
+                  <span className="break-all">
+                    {clinicalCase.caseReference}
+                  </span>
+                  ?
                 </Dialog.Title>
                 <Dialog.Description
                   className="mt-1 text-sm leading-6 text-muted-foreground"
@@ -96,16 +101,30 @@ export function ArchiveCaseDialog({
             <form
               className="mt-5"
               noValidate
-              onSubmit={handleSubmit(async ({ reason }) => {
-                try {
-                  await onConfirm(reason);
-                  reset();
-                  onOpenChange(false);
-                } catch {
-                  return;
-                }
-              })}
+              onSubmit={(event) =>
+                void handleSubmit(({ reason }) => {
+                  if (locked.current) return;
+                  locked.current = true;
+                  mutation.mutate(
+                    { caseId: clinicalCase.id, input: { reason } },
+                    {
+                      onSuccess: () => {
+                        toast.success("Case archived.");
+                        onClose();
+                      },
+                      onError: () => {
+                        locked.current = false;
+                      },
+                    },
+                  );
+                })(event)
+              }
             >
+              {mutation.isError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {caseError(mutation.error, true)}
+                </p>
+              )}
               <label className="grid gap-1.5" htmlFor="archive-reason">
                 <span className="text-sm font-medium text-foreground">
                   Archive reason

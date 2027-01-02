@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
   FiBell,
   FiClock,
   FiFileText,
   FiFolder,
+  FiHeart,
   FiHome,
   FiLogOut,
   FiPlus,
@@ -22,6 +23,7 @@ const navigation = [
   { href: "/doctor/cases", label: "Cases", icon: FiFolder },
   { href: "/doctor/history", label: "History", icon: FiClock },
   { href: "/doctor/reports", label: "Reports", icon: FiFileText },
+  { href: "/doctor/heart-atlas", label: "3D Heart", icon: FiHeart },
   { href: "/doctor/notifications", label: "Notifications", icon: FiBell },
   { href: "/doctor/profile", label: "Profile", icon: FiUser },
 ] as const;
@@ -43,13 +45,16 @@ function NavigationLink({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition ${
+      className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-medium transition-colors ${
         active
-          ? "bg-primary text-primary-foreground shadow-sm"
+          ? "bg-accent font-semibold text-foreground"
           : "text-muted-foreground hover:bg-muted hover:text-foreground"
       }`}
     >
-      <Icon aria-hidden="true" className="size-5 shrink-0" />
+      <Icon
+        aria-hidden="true"
+        className={`size-5 shrink-0 ${active ? "text-beat" : ""}`}
+      />
       <span>{label}</span>
     </Link>
   );
@@ -58,38 +63,53 @@ function NavigationLink({
 export function DoctorShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
+  const contentRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
+
+  // on wide screens the content scrolls in its own column, not in the window
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    contentRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });
+
+    // on a phone the menu is a row: bring the current page into view
+    const menu = menuRef.current;
+    const current = menu?.querySelector<HTMLElement>("[aria-current='page']");
+    if (menu && current) {
+      menu.scrollTo({
+        left: current.offsetLeft - (menu.clientWidth - current.offsetWidth) / 2,
+      });
+    }
   }, [pathname]);
 
   return (
     <div className="min-h-dvh bg-background text-foreground lg:grid lg:h-dvh lg:grid-cols-[260px_minmax(0,1fr)] lg:overflow-hidden">
-      <aside className="hidden min-h-dvh border-r border-border bg-card lg:flex lg:h-dvh lg:flex-col">
+      <aside className="room beat-paper hidden min-h-dvh lg:flex lg:h-dvh lg:flex-col">
         <Link
           href="/doctor/dashboard"
           aria-label="CHD Insight AI doctor workspace"
-          className="flex h-20 items-center overflow-hidden border-b border-border px-6"
+          className="flex h-20 items-center px-6"
         >
           <Image
-            src="/logo.png"
+            src="/brand/logo-light.webp"
             alt="CHD Insight AI"
-            width={192}
-            height={128}
-            className="h-auto w-48 max-w-none"
+            width={720}
+            height={267}
+            priority
+            className="h-14 w-auto"
           />
         </Link>
         <nav
           aria-label="Doctor workspace"
-          className="flex-1 space-y-1 overflow-y-auto p-4"
+          className="flex-1 space-y-1 overflow-y-auto px-4 py-2"
         >
           {navigation.map((item) => (
             <NavigationLink key={item.href} {...item} pathname={pathname} />
           ))}
         </nav>
-        <div className="space-y-2 border-t border-border p-4">
+        <div className="space-y-2 p-4">
           <Link
             href="/doctor/cases/new"
-            className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
           >
             <FiPlus aria-hidden="true" /> New case
           </Link>
@@ -102,12 +122,17 @@ export function DoctorShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <div className="min-w-0 lg:h-dvh lg:overflow-y-auto">
-        <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+      <div
+        ref={contentRef}
+        // relative: hidden labels inside must scroll with it, not stretch the window
+        className="relative min-w-0 lg:h-dvh lg:overflow-y-auto"
+      >
+        <header className="sticky top-0 z-40 border-b border-border bg-card">
           <DoctorTopBar />
           <nav
+            ref={menuRef}
             aria-label="Doctor workspace"
-            className="flex min-w-0 max-w-full gap-2 overflow-x-auto px-4 pb-3 [contain:paint] lg:hidden"
+            className="relative flex min-w-0 max-w-full gap-2 overflow-x-auto px-4 pb-3 [contain:paint] lg:hidden"
           >
             {navigation.map((item) => (
               <Link
@@ -118,8 +143,8 @@ export function DoctorShell({ children }: { children: ReactNode }) {
                 }
                 className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium ${
                   isActivePath(pathname, item.href)
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground"
+                    ? "bg-accent font-semibold text-foreground"
+                    : "text-muted-foreground"
                 }`}
               >
                 {item.label}

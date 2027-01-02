@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { HiMagnifyingGlass, HiXMark } from "react-icons/hi2";
 
 import {
@@ -13,11 +14,31 @@ import type { ReportFilters as ReportFiltersValue } from "../types/report.types"
 interface ReportFiltersProps {
   value: ReportFiltersValue;
   onChange: (filters: ReportFiltersValue) => void;
+  modelVersions: string[];
 }
 
-export function ReportFilters({ value, onChange }: ReportFiltersProps) {
+export function ReportFilters({
+  value,
+  onChange,
+  modelVersions,
+}: ReportFiltersProps) {
+  const [search, setSearch] = useState(value.search);
+  const [shownSearch, setShownSearch] = useState(value.search);
+  if (shownSearch !== value.search) {
+    setShownSearch(value.search);
+    if (search.trim() !== value.search) setSearch(value.search);
+  }
+  useEffect(() => {
+    if (search.trim() === value.search) return;
+    const timer = setTimeout(
+      () => onChange({ ...value, search: search.trim() }),
+      300,
+    );
+    return () => clearTimeout(timer);
+  }, [search, value, onChange]);
+
   const hasActiveFilters =
-    value.search.length > 0 ||
+    search.length > 0 ||
     value.status !== DEFAULT_REPORT_FILTERS.status ||
     value.dateRange !== DEFAULT_REPORT_FILTERS.dateRange ||
     value.result !== DEFAULT_REPORT_FILTERS.result ||
@@ -27,7 +48,7 @@ export function ReportFilters({ value, onChange }: ReportFiltersProps) {
   return (
     <section
       aria-label="Report filters"
-      className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-6"
+      className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-4 xl:[&>:first-child]:col-span-2 2xl:[&>:first-child]:col-span-1 2xl:grid-cols-[minmax(12rem,1.4fr)_repeat(5,minmax(0,1fr))_auto]"
     >
       <label className="relative block">
         <span className="sr-only">Search reports</span>
@@ -37,11 +58,10 @@ export function ReportFilters({ value, onChange }: ReportFiltersProps) {
         />
         <input
           type="search"
-          value={value.search}
-          onChange={(event) =>
-            onChange({ ...value, search: event.target.value })
-          }
-          placeholder="Search report ID or case reference"
+          value={search}
+          maxLength={200}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search by case reference"
           className="min-h-10 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
         />
       </label>
@@ -74,7 +94,11 @@ export function ReportFilters({ value, onChange }: ReportFiltersProps) {
           className="min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <option value="all">All model versions</option>
-          <option value="fusion-v2.4.1">fusion-v2.4.1</option>
+          {modelVersions.map((version) => (
+            <option key={version} value={version}>
+              {version}
+            </option>
+          ))}
         </select>
       </label>
 
@@ -140,7 +164,10 @@ export function ReportFilters({ value, onChange }: ReportFiltersProps) {
 
       <button
         type="button"
-        onClick={() => onChange({ ...DEFAULT_REPORT_FILTERS })}
+        onClick={() => {
+          setSearch("");
+          onChange({ ...DEFAULT_REPORT_FILTERS });
+        }}
         disabled={!hasActiveFilters}
         className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
       >

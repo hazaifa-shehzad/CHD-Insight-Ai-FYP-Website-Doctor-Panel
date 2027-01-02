@@ -6,7 +6,10 @@ import type { AnalysisEligibilityConfirmation } from "@/features/analyses/compon
 
 interface CaseReviewScreenProps {
   readiness: AnalysisReadiness;
-  onStartAnalysis: (confirmation: AnalysisEligibilityConfirmation) => Promise<void>;
+  onStartAnalysis: (
+    confirmation: AnalysisEligibilityConfirmation,
+  ) => Promise<void>;
+  disabled?: boolean;
   isStarting?: boolean;
   startErrorMessage?: string;
   clinicalEditHref?: string;
@@ -16,6 +19,7 @@ interface CaseReviewScreenProps {
 export function CaseReviewScreen({
   readiness,
   onStartAnalysis,
+  disabled,
   isStarting = false,
   startErrorMessage,
   clinicalEditHref,
@@ -23,16 +27,41 @@ export function CaseReviewScreen({
 }: CaseReviewScreenProps) {
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <ClinicalDataReview
           clinical={readiness.clinical}
           editHref={clinicalEditHref}
         />
-        <ImageReview images={readiness.images} editHref={imagesEditHref} />
+        <ImageReview
+          caseId={readiness.caseId}
+          images={readiness.images}
+          editHref={imagesEditHref}
+        />
       </div>
       <AnalysisReadinessCard
-        readiness={readiness}
+        key={readiness.reviewVersion ?? readiness.checkedAt}
+        readiness={{
+          ...readiness,
+          // File names are long codes, so name images as the cards above do.
+          blockers: readiness.blockers.map((blocker) =>
+            readiness.images.images.reduce(
+              (text, image, index) =>
+                text.replace(image.filename, `Image ${index + 1}`),
+              blocker,
+            ),
+          ),
+          // Keep the same edit links as the cards above, so the steps stay visible.
+          items: readiness.items.map((item) => ({
+            ...item,
+            actionHref:
+              (item.id === "clinical-data" && clinicalEditHref) ||
+              (item.id === "ultrasound-images" && imagesEditHref) ||
+              undefined,
+          })),
+        }}
+        backHref={imagesEditHref}
         onStart={onStartAnalysis}
+        disabled={disabled}
         isStarting={isStarting}
         errorMessage={startErrorMessage}
       />

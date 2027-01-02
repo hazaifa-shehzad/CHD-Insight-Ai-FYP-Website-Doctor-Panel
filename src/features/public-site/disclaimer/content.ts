@@ -4,10 +4,9 @@ import type {
 } from "@/features/disclaimer/types/disclaimer.types";
 
 export const disclaimerPageContent = {
-  eyebrow: "Medical and research disclaimer",
-  title: "CHD Insight AI is a research support system, not a medical diagnosis",
+  title: "Research support, not a medical diagnosis",
   description:
-    "The platform communicates experimental research outputs for education, technical evaluation, and specialist review. It is not certified for independent clinical use.",
+    "CHD Insight AI communicates experimental research outputs for education, technical evaluation, and specialist review. It is not certified for independent clinical use.",
   emergencyNotice:
     "For urgent symptoms, pregnancy concerns, or a medical emergency, contact a qualified healthcare professional or local emergency service immediately.",
 } as const;
@@ -30,7 +29,7 @@ export const limitations = [
   {
     title: "Research-stage performance",
     description:
-      "Internal experimental results do not establish safety, effectiveness, or generalisability in real clinical environments.",
+      "Internal experimental results do not establish safety, effectiveness, or generalizability in real clinical environments.",
     action:
       "Require external, multi-centre, prospective, and subgroup validation before clinical deployment claims are considered.",
     severity: "Critical",
@@ -62,7 +61,7 @@ export const limitations = [
   {
     title: "Explainability limitations",
     description:
-      "Attention maps, saliency, and feature attributions show model influence, not clinical causality or validated anatomical segmentation.",
+      "The platform does not explain its results yet. If attention maps, saliency, or feature attributions are added, they will show model influence, not clinical causality or validated anatomical segmentation.",
     action:
       "Present explanations as supporting research evidence and compare them with expert review and error analysis.",
     severity: "Important",
@@ -91,14 +90,14 @@ export const disclaimerSections = [
     title: "Professional responsibility",
     paragraphs: [
       "Healthcare professionals remain responsible for selecting appropriate examinations, reviewing complete patient information, interpreting imaging, communicating uncertainty, and making clinical decisions.",
-      "A model output should be challenged whenever it conflicts with clinical findings, image quality, expert judgement, or the needs of the patient.",
+      "A model output should be challenged whenever it conflicts with clinical findings, image quality, expert judgment, or the needs of the patient.",
     ],
   },
   {
     id: "data-responsibility",
     title: "Data and privacy responsibility",
     paragraphs: [
-      "Only authorised and appropriately governed data may be used in research workflows. Public forms must not be used to transmit identifiable health information, ultrasound files, reports, or confidential case details.",
+      "Only authorized and appropriately governed data may be used in research workflows. Public forms must not be used to transmit identifiable health information, ultrasound files, reports, or confidential case details.",
       "Users are responsible for following applicable consent, privacy, security, institutional, contractual, and dataset requirements.",
     ],
   },
@@ -106,7 +105,7 @@ export const disclaimerSections = [
     id: "regulatory-status",
     title: "Regulatory status",
     paragraphs: [
-      "CHD Insight AI has not been represented as an approved or cleared medical device. Research performance, a demonstration interface, or academic evaluation does not create regulatory authorisation.",
+      "CHD Insight AI has not been represented as an approved or cleared medical device. Research performance, a demonstration interface, or academic evaluation does not create regulatory authorization.",
       "Any future clinical use would require an appropriate quality management process, risk management, cybersecurity controls, clinical evaluation, human factors work, and regulatory assessment for the intended jurisdiction.",
     ],
   },

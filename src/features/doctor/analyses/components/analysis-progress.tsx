@@ -1,5 +1,4 @@
-import { clampAnalysisProgress } from "@/features/analyses/utils/calculate-analysis-progress";
-
+import { clampAnalysisProgress } from "../utils/calculate-analysis-progress";
 interface AnalysisProgressProps {
   progress: number;
   label?: string;
@@ -22,6 +21,7 @@ export function AnalysisProgress({
       <div
         className="h-2.5 overflow-hidden rounded-full bg-muted"
         role="progressbar"
+        aria-label={label}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={safeProgress}

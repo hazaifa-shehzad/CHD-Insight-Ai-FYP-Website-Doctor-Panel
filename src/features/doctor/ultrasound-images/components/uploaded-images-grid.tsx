@@ -1,31 +1,277 @@
 "use client";
-import { useState } from "react";
-import { LuEye, LuReplace, LuTrash2 } from "react-icons/lu";
-import { UltrasoundImagePreview } from "@/features/ultrasound-images/components/ultrasound-image-preview";
-import { ULTRASOUND_VIEW_OPTIONS, formatFileSize } from "@/features/ultrasound-images/constants/upload.constants";
-import type { UltrasoundImageRecord } from "@/features/ultrasound-images/types/ultrasound-image.types";
 
-type ConfirmInput = { cardiacView: UltrasoundImageRecord["cardiacView"]; fetalCardiacUltrasoundConfirmed: boolean; deIdentificationConfirmed: boolean; qualityConfirmed: boolean };
-interface UploadedImagesGridProps { images: UltrasoundImageRecord[]; onView: (image: UltrasoundImageRecord) => void; onReplace: (image: UltrasoundImageRecord) => void; onRemove: (image: UltrasoundImageRecord) => void; onConfirm?: (image: UltrasoundImageRecord, input: ConfirmInput) => void; readOnly?: boolean; }
+import { useId, useState } from "react";
+import { FiAlertTriangle, FiCheck, FiMaximize2 } from "react-icons/fi";
+import { buttonStyles } from "@/components/ui/button-styles";
+import { controlStyles } from "@/components/ui/field-styles";
+import { StoredImagePreview } from "@/features/ultrasound-images/components/ultrasound-image-preview";
+import { formatFileSize } from "@/features/doctor/case-files/utils/file-content";
+import {
+  ULTRASOUND_VIEW_OPTIONS,
+  getViewLabel,
+} from "@/features/ultrasound-images/constants/upload.constants";
+import type {
+  CardiacView,
+  ImageConfirmation,
+  UltrasoundImageRecord,
+} from "@/features/ultrasound-images/types/ultrasound-image.types";
 
-function getImageStatusLabel(image: UltrasoundImageRecord): string {
-  if (image.technicalValidationStatus === "FAILED") return "Technical validation failed";
-  if (image.technicalValidationStatus !== "PASSED") return "Technical validation pending";
-  if (image.cardiacView === "UNKNOWN_OR_UNSUPPORTED") return "Unsupported";
-  if (image.clinicalValidationStatus === "BACKEND_VALIDATED") return "Backend validated";
-  if (image.clinicalValidationStatus === "CLINICIAN_CONFIRMED") return "Clinician confirmed";
-  if (image.clinicalValidationStatus === "REJECTED") return "Rejected";
-  return "Clinical confirmation required";
+interface UploadedImagesGridProps {
+  images: UltrasoundImageRecord[];
+  views: readonly CardiacView[];
+  onView: (image: UltrasoundImageRecord) => void;
+  onReplace: (image: UltrasoundImageRecord) => void;
+  onRemove: (image: UltrasoundImageRecord) => void;
+  /** Resolves to true only when the server has saved the answers. */
+  onConfirm: (
+    image: UltrasoundImageRecord,
+    input: ImageConfirmation,
+  ) => Promise<boolean>;
+  busy?: boolean;
+  readOnly?: boolean;
 }
 
-export function UploadedImagesGrid({ images, onView, onReplace, onRemove, onConfirm, readOnly = false }: UploadedImagesGridProps) {
-  if (!images.length) return <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center"><p className="text-sm font-semibold text-foreground">No ultrasound images uploaded</p><p className="mt-1 text-sm text-muted-foreground">Add an image, then confirm its supported fetal cardiac view.</p></div>;
-  return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{images.map((image) => { const viewLabel = ULTRASOUND_VIEW_OPTIONS.find((option) => option.value === image.cardiacView)?.label ?? "Unknown or unsupported"; return <article key={image.id} className="group overflow-hidden rounded-xl border border-border bg-card shadow-sm"><button type="button" onClick={() => onView(image)} className="relative block w-full" aria-label={`View ${image.safeDisplayName}`}><UltrasoundImagePreview src={image.url} alt={image.safeDisplayName} className="aspect-[4/3]" /><span className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100"><span className="flex size-10 items-center justify-center rounded-full bg-background/90"><LuEye className="size-5" /></span></span></button><div className="space-y-4 p-4"><div><p className="truncate text-sm font-semibold text-foreground">{image.safeDisplayName}</p><p className="mt-1 text-xs text-muted-foreground">{viewLabel} · {formatFileSize(image.fileSize)} · {image.width} × {image.height}px</p><p className="mt-1 text-xs font-medium text-amber-700 ">{getImageStatusLabel(image)}</p></div>{!readOnly && onConfirm && image.clinicalValidationStatus === "CONFIRMATION_REQUIRED" ? <ImageConfirmation image={image} onConfirm={onConfirm} /> : null}{!readOnly ? <div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => onReplace(image)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold"><LuReplace className="size-4" />Replace</button><button type="button" onClick={() => onRemove(image)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-destructive/30 px-3 text-sm font-semibold text-destructive"><LuTrash2 className="size-4" />Remove</button></div> : null}</div></article>; })}</div>;
+type ImageStatus = { label: string; tone: "good" | "wait" | "bad" };
+
+function getImageStatus(image: UltrasoundImageRecord): ImageStatus {
+  if (image.technicalValidationStatus === "FAILED")
+    return { label: "File check failed", tone: "bad" };
+  if (image.technicalValidationStatus !== "PASSED")
+    return { label: "File check running", tone: "wait" };
+  if (image.clinicalValidationStatus === "REJECTED")
+    return { label: "Rejected", tone: "bad" };
+  if (image.clinicalValidationStatus === "CONFIRMATION_REQUIRED")
+    return { label: "Needs your confirmation", tone: "wait" };
+  if (image.cardiacView === "UNKNOWN_OR_UNSUPPORTED")
+    return { label: "View not supported", tone: "bad" };
+  if (image.clinicalValidationStatus === "BACKEND_VALIDATED")
+    return { label: "Checked by the system", tone: "good" };
+  return { label: "Confirmed", tone: "good" };
 }
 
-function ImageConfirmation({ image, onConfirm }: { image: UltrasoundImageRecord; onConfirm: NonNullable<UploadedImagesGridProps["onConfirm"]> }) {
+const toneStyles: Record<ImageStatus["tone"], string> = {
+  good: "bg-emerald-50 text-emerald-800",
+  wait: "bg-amber-50 text-amber-900",
+  bad: "bg-red-50 text-red-800",
+};
+
+const CONFIRMATIONS = [
+  {
+    key: "fetalCardiacUltrasoundConfirmed",
+    label: "This is a fetal heart ultrasound",
+  },
+  {
+    key: "deIdentificationConfirmed",
+    label: "No name, ID or date can be seen",
+  },
+  { key: "qualityConfirmed", label: "The image is clear enough to review" },
+] as const;
+
+export function UploadedImagesGrid({
+  images,
+  views,
+  onView,
+  onReplace,
+  onRemove,
+  onConfirm,
+  busy = false,
+  readOnly = false,
+}: UploadedImagesGridProps) {
+  return (
+    <ul className="grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      {images.map((image, index) => {
+        const viewLabel = getViewLabel(image.cardiacView);
+        const editable = !readOnly && !image.readOnly;
+        const status = getImageStatus(image);
+        const StatusIcon = status.tone === "good" ? FiCheck : FiAlertTriangle;
+
+        return (
+          <li
+            key={image.id}
+            className="overflow-hidden rounded-xl border border-border bg-card"
+          >
+            <button
+              type="button"
+              onClick={() => onView(image)}
+              className="relative block w-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              aria-label={`View image ${index + 1} larger`}
+            >
+              <StoredImagePreview
+                image={image}
+                alt={`Image ${index + 1}, ${viewLabel}`}
+                className="aspect-[4/3]"
+              />
+              <span className="absolute bottom-2.5 right-2.5 grid size-9 place-items-center rounded-lg bg-white/90 text-navy">
+                <FiMaximize2 className="size-4" aria-hidden="true" />
+              </span>
+            </button>
+
+            <div className="p-4">
+              <p
+                className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold ${toneStyles[status.tone]}`}
+              >
+                <StatusIcon className="size-4 shrink-0" aria-hidden="true" />
+                {status.label}
+              </p>
+              <p className="mt-3 font-semibold text-foreground">
+                Image {index + 1}: {viewLabel}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {formatFileSize(image.sizeBytes)}, {image.width} ×{" "}
+                {image.height} px
+              </p>
+
+              {editable && image.usedInAnalysis ? (
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                  An earlier analysis used this image, so its answers are
+                  locked. You can still replace or remove it.
+                </p>
+              ) : editable ? (
+                <ImageConfirmationForm
+                  key={image.updatedAt}
+                  image={image}
+                  views={views}
+                  busy={busy}
+                  onConfirm={onConfirm}
+                />
+              ) : null}
+            </div>
+
+            {editable ? (
+              <div className="flex gap-1 border-t border-border p-1.5">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onReplace(image)}
+                  aria-label={`Replace image ${index + 1}`}
+                  className={`${buttonStyles.quiet} flex-1`}
+                >
+                  Replace
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onRemove(image)}
+                  aria-label={`Remove image ${index + 1}`}
+                  className={`${buttonStyles.quietDanger} flex-1`}
+                >
+                  Remove
+                </button>
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Starts from the saved answers, so a new or replaced image starts with none. */
+function ImageConfirmationForm({
+  image,
+  views,
+  busy,
+  onConfirm,
+}: {
+  image: UltrasoundImageRecord;
+  views: readonly CardiacView[];
+  busy: boolean;
+  onConfirm: UploadedImagesGridProps["onConfirm"];
+}) {
+  const viewId = useId();
   const [cardiacView, setCardiacView] = useState(image.cardiacView);
-  const [confirmed, setConfirmed] = useState({ fetalCardiacUltrasoundConfirmed: false, deIdentificationConfirmed: false, qualityConfirmed: false });
-  const ready = cardiacView !== "UNKNOWN_OR_UNSUPPORTED" && Object.values(confirmed).every(Boolean);
-  return <div className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3"><p className="text-xs font-semibold text-foreground">Clinical confirmation required</p><select value={cardiacView} onChange={(event) => setCardiacView(event.target.value as UltrasoundImageRecord["cardiacView"])} className="min-h-10 w-full rounded-lg border border-border bg-background px-2 text-sm"><option value="UNKNOWN_OR_UNSUPPORTED">Unknown or unsupported</option>{ULTRASOUND_VIEW_OPTIONS.filter((option) => option.value !== "UNKNOWN_OR_UNSUPPORTED").map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>{(Object.keys(confirmed) as Array<keyof typeof confirmed>).map((key) => <label key={key} className="flex items-start gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={confirmed[key]} onChange={(event) => setConfirmed((current) => ({ ...current, [key]: event.target.checked }))} />{key === "fetalCardiacUltrasoundConfirmed" ? "Fetal cardiac ultrasound confirmed" : key === "deIdentificationConfirmed" ? "No direct identifiers are visible" : "Image quality is suitable for review"}</label>)}<button type="button" disabled={!ready} onClick={() => onConfirm(image, { cardiacView, ...confirmed })} className="min-h-10 w-full rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">Confirm image</button></div>;
+  const [confirmed, setConfirmed] = useState({
+    fetalCardiacUltrasoundConfirmed: image.fetalCardiacUltrasoundConfirmed,
+    deIdentificationConfirmed: image.deIdentificationConfirmed,
+    qualityConfirmed: image.qualityConfirmed,
+  });
+  const saved = image.clinicalValidationStatus !== "CONFIRMATION_REQUIRED";
+  const [editing, setEditing] = useState(!saved);
+  const [saving, setSaving] = useState(false);
+  const ready =
+    cardiacView !== "UNKNOWN_OR_UNSUPPORTED" &&
+    Object.values(confirmed).every(Boolean);
+
+  async function submit() {
+    setSaving(true);
+    if ((await onConfirm(image, { cardiacView, ...confirmed })) && saved)
+      setEditing(false);
+    setSaving(false);
+  }
+
+  if (!editing)
+    return (
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className={`${buttonStyles.quiet} -ml-3 mt-2`}
+      >
+        Change answers
+      </button>
+    );
+
+  return (
+    <div className="mt-4 space-y-3 border-t border-border pt-4">
+      <div>
+        <label
+          htmlFor={viewId}
+          className="mb-1.5 block text-[0.9375rem] font-semibold text-foreground"
+        >
+          Which heart view is this?
+        </label>
+        <select
+          id={viewId}
+          value={cardiacView}
+          disabled={saving}
+          onChange={(event) =>
+            setCardiacView(event.target.value as CardiacView)
+          }
+          className={`h-12 ${controlStyles}`}
+        >
+          <option value="UNKNOWN_OR_UNSUPPORTED">Choose a view</option>
+          {ULTRASOUND_VIEW_OPTIONS.filter((option) =>
+            views.includes(option.value),
+          ).map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        {CONFIRMATIONS.map(({ key, label }) => (
+          <label
+            key={key}
+            className="flex min-h-10 cursor-pointer items-center gap-3 text-[0.9375rem] leading-snug text-foreground"
+          >
+            <input
+              type="checkbox"
+              className="size-5 shrink-0 accent-primary"
+              disabled={saving}
+              checked={confirmed[key]}
+              onChange={(event) =>
+                setConfirmed((current) => ({
+                  ...current,
+                  [key]: event.target.checked,
+                }))
+              }
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+      <button
+        type="button"
+        disabled={saving || busy || (!ready && !saved)}
+        onClick={() => void submit()}
+        className={`${buttonStyles.primary} w-full`}
+      >
+        {saving
+          ? "Saving…"
+          : ready || !saved
+            ? "Confirm image"
+            : "Withdraw confirmation"}
+      </button>
+    </div>
+  );
 }

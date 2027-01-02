@@ -10,10 +10,12 @@ export function useDoctorDashboard(range: DashboardTimeRange) {
   return useQuery({
     queryKey: [DASHBOARD_QUERY_KEY, range],
     queryFn: ({ signal }) => getDoctorDashboard({ range, signal }),
-    staleTime: 60_000,
+    // The numbers follow the cases, so they are read again on every visit.
+    staleTime: 0,
     gcTime: 10 * 60_000,
     retry: 1,
     placeholderData: keepPreviousData,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
+    networkMode: "always",
   });
 }

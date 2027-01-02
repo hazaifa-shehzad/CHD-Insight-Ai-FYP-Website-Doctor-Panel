@@ -8,7 +8,6 @@ interface ResetPasswordScreenProps {
 export function ResetPasswordScreen({ token }: ResetPasswordScreenProps) {
   return (
     <AuthShell
-      eyebrow="Secure account recovery"
       title="Create a new password"
       description="Choose a strong password for your CHD Insight AI account. The reset link can only be used for a limited time."
       footer={

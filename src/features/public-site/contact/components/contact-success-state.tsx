@@ -1,9 +1,10 @@
 "use client";
 
 import { motion } from "motion/react";
-import { FiCheckCircle, FiCopy, FiRefreshCw } from "react-icons/fi";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
+import { buttonStyles } from "@/components/ui/button-styles";
 import type { ContactSubmissionResponse } from "@/features/contact/types/contact.types";
 
 interface ContactSuccessStateProps {
@@ -12,6 +13,14 @@ interface ContactSuccessStateProps {
 }
 
 export function ContactSuccessState({ response, onReset }: ContactSuccessStateProps) {
+  const panelRef = useRef<HTMLElement>(null);
+
+  // the long form is replaced by this short panel, so bring it into view
+  useEffect(() => {
+    panelRef.current?.focus({ preventScroll: true });
+    panelRef.current?.scrollIntoView({ block: "start" });
+  }, []);
+
   const copyReference = async () => {
     try {
       await navigator.clipboard.writeText(response.referenceId);
@@ -23,26 +32,27 @@ export function ContactSuccessState({ response, onReset }: ContactSuccessStatePr
 
   return (
     <motion.section
+      ref={panelRef}
+      tabIndex={-1}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
       aria-labelledby="contact-success-title"
-      className="border border-primary/30 bg-primary/5 p-6 sm:p-8"
+      className="scroll-mt-28 self-start rounded-xl bg-accent p-6 outline-none sm:p-10"
     >
-      <span className="flex size-12 items-center justify-center bg-primary text-primary-foreground">
-        <FiCheckCircle aria-hidden="true" className="size-6" />
-      </span>
-      <h2 id="contact-success-title" className="mt-5 text-2xl font-semibold text-foreground">Enquiry submitted</h2>
-      <p className="mt-3 leading-7 text-muted-foreground">{response.message}</p>
+      <h2 id="contact-success-title" className="text-3xl font-bold tracking-[-0.03em]">
+        Enquiry submitted
+      </h2>
+      <p className="mt-3 text-lg leading-8">{response.message}</p>
 
-      <dl className="mt-6 grid gap-4 border-y border-primary/20 py-5 sm:grid-cols-2">
+      <dl className="mt-6 grid gap-4">
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reference ID</dt>
-          <dd className="mt-1 break-all font-mono text-sm text-foreground">{response.referenceId}</dd>
+          <dt className="text-sm text-muted-foreground">Reference ID</dt>
+          <dd className="mt-1 break-all font-semibold">{response.referenceId}</dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Submitted</dt>
-          <dd className="mt-1 text-sm text-foreground">
+          <dt className="text-sm text-muted-foreground">Submitted</dt>
+          <dd className="mt-1 font-semibold">
             {new Intl.DateTimeFormat(undefined, {
               dateStyle: "medium",
               timeStyle: "short",
@@ -55,17 +65,15 @@ export function ContactSuccessState({ response, onReset }: ContactSuccessStatePr
         <button
           type="button"
           onClick={copyReference}
-          className="inline-flex min-h-11 items-center justify-center gap-2 border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className={buttonStyles.secondary}
         >
-          <FiCopy aria-hidden="true" />
           Copy reference
         </button>
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex min-h-11 items-center justify-center gap-2 bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className={buttonStyles.primary}
         >
-          <FiRefreshCw aria-hidden="true" />
           Send another enquiry
         </button>
       </div>

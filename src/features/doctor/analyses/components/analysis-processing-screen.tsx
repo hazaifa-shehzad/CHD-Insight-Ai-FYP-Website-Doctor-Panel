@@ -1,13 +1,15 @@
 "use client";
 
+import { analysisError } from "../hooks/use-start-analysis";
+import { isProcessingAnalysisStatus } from "../utils/analysis-status.utils";
+import { ApiError } from "@/lib/api-error";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import { FiArrowLeft, FiCheckCircle, FiRefreshCw } from "react-icons/fi";
+import { FiArrowLeft, FiCheck, FiRefreshCw } from "react-icons/fi";
+import { buttonStyles } from "@/components/ui/button-styles";
 import { AnalysisFailedState } from "@/features/analyses/components/analysis-failed-state";
-import {
-  getCaseStatusBadgeClasses,
-  getCaseStatusLabel,
-} from "@/features/cases/utils/case-status.utils";
+import { CaseStepNavigation } from "@/features/cases/components/case-step-navigation";
+import { CasePageHeader } from "@/features/cases/components/case-page-header";
 import { AnalysisSkeleton } from "@/features/analyses/components/analysis-skeleton";
 import { AnalysisStatusCard } from "@/features/analyses/components/analysis-status-card";
 import { useAnalysisStatus } from "@/features/analyses/hooks/use-analysis-status";
@@ -16,21 +18,23 @@ import { getAnalysisResultHref } from "@/features/analyses/utils/analysis-status
 interface AnalysisProcessingScreenProps {
   analysisId: string;
   caseHref?: string;
-  resultHref?: string;
+  caseId?: string;
 }
 
 export function AnalysisProcessingScreen({
   analysisId,
   caseHref,
-  resultHref,
+  caseId,
 }: AnalysisProcessingScreenProps) {
   const shouldReduceMotion = useReducedMotion();
-  const statusQuery = useAnalysisStatus(analysisId);
+  const statusQuery = useAnalysisStatus(analysisId, caseId);
 
   if (statusQuery.isLoading) {
     return <AnalysisSkeleton />;
   }
 
+  if (statusQuery.isPaused)
+    return <p role="status">Offline. Monitoring resumes when connected.</p>;
   if (statusQuery.isError || !statusQuery.data) {
     return (
       <section className="rounded-xl border border-destructive/20 bg-destructive/5 p-6">
@@ -38,10 +42,15 @@ export function AnalysisProcessingScreen({
           Analysis status is unavailable
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          The status could not be refreshed. Your submitted case remains saved.
+          {analysisError(statusQuery.error)} No new analysis was requested.
         </p>
         <button
           type="button"
+          disabled={
+            statusQuery.isFetching ||
+            (statusQuery.error instanceof ApiError &&
+              !!statusQuery.error.retryAfterSeconds)
+          }
           onClick={() => void statusQuery.refetch()}
           className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
@@ -53,77 +62,96 @@ export function AnalysisProcessingScreen({
   }
 
   const analysis = statusQuery.data;
+  const steps = !caseId && (
+    <CaseStepNavigation caseId={analysis.caseId} activeStep="analysis" />
+  );
 
   if (analysis.status === "FAILED") {
-    return <AnalysisFailedState analysis={analysis} />;
+    return (
+      <>
+        {steps}
+        <AnalysisFailedState analysis={analysis} />
+      </>
+    );
   }
 
   if (analysis.status === "COMPLETED") {
     return (
-      <motion.section
-        className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-6 shadow-sm sm:p-8"
-        initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: shouldReduceMotion ? 0 : 0.3 }}
-        aria-labelledby="analysis-complete-title"
-      >
-        <span className="flex size-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 ">
-          <FiCheckCircle className="size-6" aria-hidden="true" />
-        </span>
-        <h1 id="analysis-complete-title" className="mt-5 text-2xl font-semibold text-foreground sm:text-3xl">
-          Analysis completed
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-          The multimodal output is ready. Review the prediction, confidence, model metadata, and clinical decision-support disclaimer together.
-        </p>
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <Link
-            href={resultHref ?? getAnalysisResultHref(analysis.id)}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      <>
+        {steps}
+        <motion.section
+          className="rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8"
+          initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.3 }}
+          aria-labelledby="analysis-complete-title"
+        >
+          <span className="grid size-12 place-items-center rounded-full bg-emerald-50 text-emerald-800">
+            <FiCheck className="size-6" aria-hidden="true" />
+          </span>
+          <h1
+            id="analysis-complete-title"
+            className="mt-5 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
           >
-            Review result
-          </Link>
-          {caseHref ? (
+            Analysis complete
+          </h1>
+          <p className="mt-2 max-w-2xl leading-7 text-muted-foreground">
+            The result for {analysis.caseReference} is ready for your review.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link
-              href={caseHref}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              href={getAnalysisResultHref(analysis.id)}
+              className={buttonStyles.primary}
             >
-              <FiArrowLeft className="size-4" aria-hidden="true" />
-              Back to case
+              Review result
             </Link>
-          ) : null}
-        </div>
-      </motion.section>
+            {caseHref ? (
+              <Link href={caseHref} className={buttonStyles.secondary}>
+                <FiArrowLeft className="size-4" aria-hidden="true" />
+                Back to case
+              </Link>
+            ) : null}
+          </div>
+        </motion.section>
+      </>
     );
   }
 
-  return (
-    <motion.main
-      className="space-y-6"
-      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: shouldReduceMotion ? 0 : 0.28 }}
-    >
-      <header>
-        <p className="text-sm font-semibold text-primary">AI analysis</p>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Processing case {analysis.caseReference}
+  if (!isProcessingAnalysisStatus(analysis.status))
+    return (
+      <>
+        {steps}
+        <section className="rounded-xl border bg-card p-6">
+          <h1 className="text-xl font-semibold">
+            {analysis.status === "CANCELLED"
+              ? "Analysis cancelled"
+              : "Analysis has not started"}
           </h1>
-          <span
-            className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses("processing")}`}
+          <Link
+            className="underline"
+            href={"/doctor/cases/" + analysis.caseId + "/review"}
           >
-            {getCaseStatusLabel("processing")}
-          </span>
-        </div>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-          Keep this page open or return later. The analysis record is saved and duplicate submissions are prevented.
-        </p>
-      </header>
-      <AnalysisStatusCard analysis={analysis} />
-      <div className="rounded-xl border border-border bg-card p-5 text-sm leading-6 text-muted-foreground shadow-sm sm:p-6">
-        Input validation, image processing, clinical processing, multimodal fusion, and explanation generation are completed as separate traceable stages.
-      </div>
-    </motion.main>
+            Review case
+          </Link>
+        </section>
+      </>
+    );
+  return (
+    <>
+      {steps}
+      <motion.div
+        className="space-y-6"
+        initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: shouldReduceMotion ? 0 : 0.28 }}
+      >
+        <CasePageHeader
+          title="Analysis in progress"
+          description="You can stay on this page or come back later. The case is saved."
+          caseReference={analysis.caseReference}
+        />
+        <AnalysisStatusCard analysis={analysis} />
+      </motion.div>
+    </>
   );
 }

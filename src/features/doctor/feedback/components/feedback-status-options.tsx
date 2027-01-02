@@ -6,7 +6,7 @@ import { FEEDBACK_STATUS_OPTIONS } from "@/features/doctor/feedback/constants/fe
 import type { FeedbackStatus } from "@/features/doctor/feedback/types/feedback.types";
 
 interface FeedbackStatusOptionsProps {
-  value: FeedbackStatus;
+  value: FeedbackStatus | undefined;
   onChange: (value: FeedbackStatus) => void;
   disabled?: boolean;
   error?: string;

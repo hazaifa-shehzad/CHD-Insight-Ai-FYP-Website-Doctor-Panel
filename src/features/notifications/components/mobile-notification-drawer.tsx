@@ -16,14 +16,12 @@ import type { Notification } from "@/features/notifications/types/notification.t
 
 export function MobileNotificationDrawer() {
   const [open, setOpen] = useState(false);
-  const notifications = useNotifications({
-    filter: "all",
-    page: 1,
-    pageSize: NOTIFICATIONS_DROPDOWN_SIZE,
-  });
-  const unreadCount = useUnreadNotificationCount();
+  const notifications = useNotifications(
+    { filter: "all", page: 1, pageSize: NOTIFICATIONS_DROPDOWN_SIZE },
+    open,
+  );
   const markRead = useMarkNotificationRead();
-  const count = unreadCount.data ?? notifications.data?.unreadCount ?? 0;
+  const count = useUnreadNotificationCount().data;
 
   const handleOpen = (notification: Notification) => {
     if (!notification.readAt) markRead.mutate(notification.id);
@@ -58,7 +56,9 @@ export function MobileNotificationDrawer() {
                 Notifications
               </Dialog.Title>
               <Dialog.Description className="text-xs text-muted-foreground">
-                {count} unread
+                {count === undefined
+                  ? "Unread count unavailable"
+                  : `${count} unread`}
               </Dialog.Description>
             </div>
             <div className="flex items-center gap-1">
@@ -75,9 +75,7 @@ export function MobileNotificationDrawer() {
             </div>
           </div>
           <div className="max-h-[calc(92dvh-5.5rem)] overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {notifications.isLoading ? (
-              <NotificationsSkeleton compact />
-            ) : null}
+            {notifications.isLoading ? <NotificationsSkeleton compact /> : null}
             {notifications.data ? (
               <NotificationList
                 compact
@@ -92,7 +90,9 @@ export function MobileNotificationDrawer() {
             {notifications.isError ? (
               <div className="px-5 py-12 text-center" role="alert">
                 <p className="text-sm font-semibold text-foreground">
-                  Notifications are unavailable
+                  {notifications.data
+                    ? "Notifications could not be updated"
+                    : "Notifications are unavailable"}
                 </p>
                 <button
                   className="mt-3 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

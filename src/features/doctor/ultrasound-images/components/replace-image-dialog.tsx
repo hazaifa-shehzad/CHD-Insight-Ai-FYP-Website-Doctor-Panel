@@ -1,100 +1,124 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { toast } from "sonner";
 import { LuImagePlus, LuLoaderCircle, LuReplace, LuX } from "react-icons/lu";
+import { WorkspaceVisible } from "@/auth/components/doctor-access-gate";
+import { uncertainWrite } from "@/features/cases/utils/case-errors";
+import {
+  fileError,
+  useCaseFileMutation,
+} from "@/features/doctor/case-files/hooks/use-case-file-mutation";
+import {
+  acceptedExtensions,
+  fileChecksum,
+  formatFileSize,
+  formatNames,
+} from "@/features/doctor/case-files/utils/file-content";
 import { ultrasoundImagesApi } from "@/features/ultrasound-images/api/ultrasound-images.api";
 import { ImageValidationErrors } from "@/features/ultrasound-images/components/image-validation-errors";
 import { UltrasoundImagePreview } from "@/features/ultrasound-images/components/ultrasound-image-preview";
 import { UploadProgress } from "@/features/ultrasound-images/components/upload-progress";
-import { ULTRASOUND_ACCEPT_ATTRIBUTE } from "@/features/ultrasound-images/constants/upload.constants";
-import { useImagePreview } from "@/features/ultrasound-images/hooks/use-image-preview";
+import { useFindStoredImage } from "@/features/ultrasound-images/hooks/use-image-uploads";
 import { ultrasoundImagesQueryKey } from "@/features/ultrasound-images/hooks/use-ultrasound-images";
-import { ANALYSIS_QUERY_KEYS } from "@/features/analyses/constants/analysis.constants";
 import type {
+  ReplaceUltrasoundImageVariables,
   UltrasoundImageRecord,
   UltrasoundImageValidationError,
+  UploadRequirements,
 } from "@/features/ultrasound-images/types/ultrasound-image.types";
 import { validateUltrasoundImage } from "@/features/ultrasound-images/utils/validate-ultrasound-image";
 
 interface ReplaceImageDialogProps {
   caseId: string;
-  image: UltrasoundImageRecord | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  image: UltrasoundImageRecord;
+  images: readonly UltrasoundImageRecord[];
+  rules: UploadRequirements;
+  onClose: () => void;
 }
 
 export function ReplaceImageDialog({
   caseId,
   image,
-  open,
-  onOpenChange,
+  images,
+  rules,
+  onClose,
 }: ReplaceImageDialogProps) {
-  const queryClient = useQueryClient();
+  const visible = useContext(WorkspaceVisible);
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<UltrasoundImageValidationError[]>([]);
   const [progress, setProgress] = useState(0);
-  const previewState = useImagePreview(file);
+  const [replacing, setReplacing] = useState(false);
+  const findStored = useFindStoredImage(caseId);
+  const replacement = useCaseFileMutation(
+    caseId,
+    ultrasoundImagesQueryKey(caseId),
+    (input: ReplaceUltrasoundImageVariables) =>
+      ultrasoundImagesApi.replace(caseId, input),
+  );
 
-  const replaceMutation = useMutation({
-    mutationFn: async () => {
-      if (!file || !image) {
-        throw new Error("A replacement image is required.");
-      }
+  const reject = (
+    message: string,
+    code: UltrasoundImageValidationError["code"] = "rejected",
+  ) => setErrors([{ code, message }]);
 
-      return ultrasoundImagesApi.replace(caseId, {
-        imageId: image.id,
-        file,
-        viewType: image.viewType,
-        onProgress: setProgress,
-      });
-    },
-    onSuccess: async (response) => {
-      await queryClient.invalidateQueries({
-        queryKey: ultrasoundImagesQueryKey(caseId),
-      });
-      await queryClient.invalidateQueries({
-        queryKey: ANALYSIS_QUERY_KEYS.readiness(caseId),
-      });
-      toast.success(response.message);
-      setFile(null);
-      setErrors([]);
-      setProgress(0);
-      onOpenChange(false);
-    },
-    onError: () => toast.error("The image could not be replaced."),
-  });
-
-  const selectFile = async (selectedFile: File | null) => {
+  const selectFile = async (selectedFile: File | undefined) => {
     setFile(null);
     setErrors([]);
-    setProgress(0);
-
     if (!selectedFile) return;
-    const validation = await validateUltrasoundImage(selectedFile);
-    if (!validation.isValid) {
-      setErrors(validation.errors);
-      return;
-    }
+    const { error } = await validateUltrasoundImage(selectedFile, rules);
+    if (error) return setErrors([error]);
+    const checksum = await fileChecksum(selectedFile);
+    if (checksum && images.some((item) => item.checksum === checksum))
+      return reject("This image is already on this case.", "duplicate_file");
     setFile(selectedFile);
+  };
+
+  const replace = async () => {
+    if (!file || replacing) return;
+    setReplacing(true);
+    setErrors([]);
+    setProgress(0);
+    const done = () => {
+      toast.success("Image replaced. It needs your confirmation.");
+      onClose();
+    };
+    try {
+      await replacement.mutateAsync({
+        imageId: image.id,
+        file,
+        onProgress: setProgress,
+      });
+      done();
+    } catch (error) {
+      if (!uncertainWrite(error)) {
+        reject(fileError(error));
+      } else {
+        // The reply was lost. Read the list before offering another attempt.
+        const found = await findStored(await fileChecksum(file));
+        if (found === "stored") done();
+        else if (found === "absent")
+          reject(
+            "The replacement did not finish. Your original image is kept.",
+          );
+        else {
+          toast.error("The replacement could not be confirmed.", {
+            description: "Load the images again before you try once more.",
+          });
+          onClose();
+        }
+      }
+    } finally {
+      setReplacing(false);
+    }
   };
 
   return (
     <Dialog.Root
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen && replaceMutation.isPending) {
-          return;
-        }
-
-        if (!nextOpen) {
-          setFile(null);
-          setErrors([]);
-          setProgress(0);
-        }
-        onOpenChange(nextOpen);
+      open={visible}
+      onOpenChange={(open) => {
+        if (!open && visible && !replacing) onClose();
       }}
     >
       <Dialog.Portal>
@@ -106,14 +130,14 @@ export function ReplaceImageDialog({
                 Replace ultrasound image
               </Dialog.Title>
               <Dialog.Description className="mt-1 text-sm leading-6 text-muted-foreground">
-                The replacement will keep the same case association and clinical
-                view classification.
+                The current image stays until the new one is saved. The new
+                image then needs its own heart view and confirmation.
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
               <button
                 type="button"
-                disabled={replaceMutation.isPending}
+                disabled={replacing}
                 className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
                 aria-label="Close replace image dialog"
               >
@@ -126,19 +150,18 @@ export function ReplaceImageDialog({
             <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-card p-5 text-center transition hover:border-primary/40 hover:bg-muted/20 focus-within:ring-2 focus-within:ring-primary/30">
               <input
                 type="file"
-                accept={ULTRASOUND_ACCEPT_ATTRIBUTE}
+                accept={acceptedExtensions(rules.allowedMimeTypes).join()}
                 className="sr-only"
-                disabled={replaceMutation.isPending}
-                onChange={(event) =>
-                  void selectFile(event.target.files?.[0] ?? null)
-                }
+                disabled={replacing}
+                onChange={(event) => void selectFile(event.target.files?.[0])}
               />
               <LuImagePlus className="size-6 text-primary" aria-hidden="true" />
               <span className="mt-2 text-sm font-semibold text-foreground">
                 Choose replacement image
               </span>
-              <span className="mt-1 text-xs text-muted-foreground">
-                Any browser-readable image
+              <span className="mt-1 text-sm text-muted-foreground">
+                {formatNames(rules.allowedMimeTypes)}, up to{" "}
+                {formatFileSize(rules.maximumFileSizeBytes)}
               </span>
             </label>
 
@@ -147,24 +170,15 @@ export function ReplaceImageDialog({
               onDismiss={() => setErrors([])}
             />
 
-            {previewState.isLoading ? (
-              <div className="flex h-56 items-center justify-center rounded-xl bg-muted">
-                <LuLoaderCircle
-                  className="size-5 animate-spin text-primary motion-reduce:animate-none"
-                  aria-label="Loading preview"
-                />
-              </div>
-            ) : null}
-
-            {previewState.preview ? (
+            {file ? (
               <UltrasoundImagePreview
-                src={previewState.preview.url}
+                blob={file}
                 alt="Replacement ultrasound preview"
                 className="aspect-[4/3] rounded-xl border border-border"
               />
             ) : null}
 
-            {replaceMutation.isPending ? (
+            {replacing ? (
               <UploadProgress
                 progress={progress}
                 label="Replacement progress"
@@ -176,7 +190,7 @@ export function ReplaceImageDialog({
             <Dialog.Close asChild>
               <button
                 type="button"
-                disabled={replaceMutation.isPending}
+                disabled={replacing}
                 className="min-h-11 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted disabled:opacity-60"
               >
                 Cancel
@@ -184,11 +198,11 @@ export function ReplaceImageDialog({
             </Dialog.Close>
             <button
               type="button"
-              onClick={() => replaceMutation.mutate()}
-              disabled={!file || replaceMutation.isPending}
+              onClick={() => void replace()}
+              disabled={!file || replacing}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {replaceMutation.isPending ? (
+              {replacing ? (
                 <LuLoaderCircle
                   className="size-4 animate-spin motion-reduce:animate-none"
                   aria-hidden="true"
@@ -196,7 +210,7 @@ export function ReplaceImageDialog({
               ) : (
                 <LuReplace className="size-4" aria-hidden="true" />
               )}
-              {replaceMutation.isPending ? "Replacing…" : "Replace image"}
+              {replacing ? "Replacing…" : "Replace image"}
             </button>
           </div>
         </Dialog.Content>

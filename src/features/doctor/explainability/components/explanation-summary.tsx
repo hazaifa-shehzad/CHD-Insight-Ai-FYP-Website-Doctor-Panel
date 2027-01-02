@@ -1,8 +1,4 @@
-import {
-  HiCheckCircle,
-  HiOutlineDocumentText,
-  HiOutlineShieldExclamation,
-} from "react-icons/hi2";
+import { HiCheckCircle, HiOutlineShieldExclamation } from "react-icons/hi2";
 
 import type { ExplanationNarrative } from "../types/explainability.types";
 
@@ -17,13 +13,7 @@ export function ExplanationSummary({ summary }: ExplanationSummaryProps) {
       className="rounded-xl border border-border bg-card p-5 shadow-sm"
     >
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-          <HiOutlineDocumentText aria-hidden="true" className="size-5" />
-        </span>
         <div>
-          <p className="text-sm font-medium text-primary">
-            Integrated explanation
-          </p>
           <h2
             id="explanation-summary-title"
             className="text-xl font-semibold text-foreground"

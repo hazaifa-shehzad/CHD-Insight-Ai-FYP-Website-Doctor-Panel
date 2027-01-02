@@ -1,285 +1,131 @@
-import axios from "axios";
-import type {
-  RemoveUltrasoundImageResponse,
-  ReplaceUltrasoundImageVariables,
-  UltrasoundImageRecord,
-  UltrasoundImageResponse,
-  UltrasoundImagesResponse,
-  UploadUltrasoundImageVariables,
-} from "@/features/ultrasound-images/types/ultrasound-image.types";
-import { createImagePreview } from "@/features/ultrasound-images/utils/create-image-preview";
-import { revokeImagePreview } from "@/features/ultrasound-images/utils/revoke-image-preview";
+import { z } from "zod";
 import { casesApi } from "@/features/cases/api/cases.api";
-import { assertCaseWriteAllowed } from "@/features/cases/utils/case-permissions";
+import { getCasePermissions } from "@/features/cases/utils/case-permissions";
+import { downloadPrivateFile } from "@/features/doctor/case-files/utils/download-private-file";
+import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
+import {
+  imageConfirmationSchema,
+  ultrasoundImageSchema,
+} from "../schemas/ultrasound-image.schema";
+import type {
+  ImageConfirmation,
+  ReplaceUltrasoundImageVariables,
+  StoredImage,
+  UploadUltrasoundImageVariables,
+} from "../types/ultrasound-image.types";
 
-const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
-  withCredentials: true,
-  timeout: 60_000,
-});
+const imagesPath = (caseId: string) =>
+  `/cases/${encodeURIComponent(caseId)}/images`;
+const imagePath = (caseId: string, imageId: string) =>
+  `${imagesPath(caseId)}/${encodeURIComponent(imageId)}`;
 
-const mockStore = new Map<string, UltrasoundImageRecord[]>();
-const isMockApiEnabled = (): boolean =>
-  !process.env.NEXT_PUBLIC_API_BASE_URL ||
-  process.env.NEXT_PUBLIC_USE_MOCK_API === "true";
-const isNetworkUnavailable = (error: unknown) =>
-  axios.isAxiosError(error) && !error.response;
-
-const makeMockImageProvisionallyAccepted = (
-  image: UltrasoundImageRecord,
-): UltrasoundImageRecord => ({
-  ...image,
-  cardiacView:
-    image.cardiacView === "UNKNOWN_OR_UNSUPPORTED"
-      ? "FOUR_CHAMBER"
-      : image.cardiacView,
-  viewType:
-    image.viewType === "UNKNOWN_OR_UNSUPPORTED"
-      ? "FOUR_CHAMBER"
-      : image.viewType,
-  technicalValidationStatus: "PASSED",
-  clinicalValidationStatus: "CLINICIAN_CONFIRMED",
-  fetalCardiacUltrasoundConfirmed: true,
-  deIdentificationConfirmed: true,
-  qualityConfirmed: true,
-});
-
-const createMockImage = async (
+function readImage(
+  response: { status: number; data: unknown },
+  status: number,
   caseId: string,
-  variables: UploadUltrasoundImageVariables,
-  existingId?: string,
-): Promise<UltrasoundImageRecord> => {
-  if (variables.signal?.aborted) throw new axios.CanceledError();
-  variables.onProgress?.(15);
-  const preview = await createImagePreview(variables.file);
-  variables.onProgress?.(70);
-  await new Promise((resolve) => window.setTimeout(resolve, 120));
-  if (variables.signal?.aborted) throw new axios.CanceledError();
-  variables.onProgress?.(100);
-  const now = new Date().toISOString();
-  const id = existingId ?? `image-${crypto.randomUUID()}`;
-  // The local fallback cannot classify an image. Treat it as provisional input
-  // so the UI remains usable until the backend performs that validation.
-  const cardiacView = variables.cardiacView ?? variables.viewType ?? "FOUR_CHAMBER";
+) {
+  const result = z
+    .object({ data: ultrasoundImageSchema })
+    .safeParse(response.data);
+  if (
+    response.status !== status ||
+    !result.success ||
+    result.data.data.caseId !== caseId
+  )
+    throw new ApiError("invalid", "The server did not confirm the change.");
+  return result.data.data;
+}
 
-  return {
-    id,
-    imageId: id,
-    fileId: id,
-    caseId,
-    displayName: `Ultrasound-${caseId}-${id.slice(-4)}.jpg`,
-    safeDisplayName: `Ultrasound-${caseId}-${id.slice(-4)}.jpg`,
-    originalFilename: variables.file.name,
-    mimeType: variables.file.type,
-    sizeBytes: variables.file.size,
-    fileSize: variables.file.size,
-    width: preview.width,
-    height: preview.height,
-    cardiacView,
-    viewType: cardiacView,
-    url: preview.url,
-    uploadedBy: "Current clinician",
-    uploadStatus: "READY",
-    usedInAnalysis: false,
-    technicalValidationStatus: "PASSED",
-    clinicalValidationStatus: "CLINICIAN_CONFIRMED",
-    fetalCardiacUltrasoundConfirmed: true,
-    deIdentificationConfirmed: true,
-    qualityConfirmed: true,
-    readOnly: false,
-    uploadedAt: now,
-    updatedAt: now,
-  };
-};
+async function assertImagesEditable(caseId: string) {
+  if (
+    !getCasePermissions(await casesApi.getCase(caseId))
+      .canChangeUltrasoundImages
+  )
+    throw new ApiError("http", "This case is now read-only.", 409);
+}
 
-const buildFormData = (variables: UploadUltrasoundImageVariables): FormData => {
+function buildFormData(file: File) {
   const formData = new FormData();
-  formData.append("file", variables.file);
-  formData.append("cardiacView", variables.cardiacView ?? variables.viewType ?? "UNKNOWN_OR_UNSUPPORTED");
+  // The original bytes. The heart view is chosen when the doctor confirms the
+  // image, so a new or replacement file never inherits an earlier answer.
+  formData.append("file", file);
+  formData.append("cardiacView", "UNKNOWN_OR_UNSUPPORTED");
   return formData;
-};
+}
+
+const trackUpload = (input: UploadUltrasoundImageVariables) => ({
+  signal: input.signal,
+  onUploadProgress: ({ loaded, total }: { loaded: number; total?: number }) => {
+    if (total) input.onProgress?.(Math.round((loaded / total) * 100));
+  },
+});
 
 export const ultrasoundImagesApi = {
-  async list(caseId: string): Promise<UltrasoundImagesResponse> {
-    if (isMockApiEnabled()) {
-      return {
-        data: (mockStore.get(caseId) ?? []).map(
-          makeMockImageProvisionallyAccepted,
-        ),
-      };
-    }
-
-    try {
-      const response = await api.get<UltrasoundImagesResponse>(
-        `/cases/${caseId}/images`,
-      );
-      return response.data;
-    } catch (error) {
-      if (!isNetworkUnavailable(error)) throw error;
-      return {
-        data: (mockStore.get(caseId) ?? []).map(
-          makeMockImageProvisionallyAccepted,
-        ),
-      };
-    }
+  async list(caseId: string, signal?: AbortSignal) {
+    const response = await apiClient.get<unknown>(imagesPath(caseId), {
+      signal,
+    });
+    const result = z
+      .object({ data: z.array(ultrasoundImageSchema) })
+      .safeParse(response.data);
+    if (
+      response.status !== 200 ||
+      !result.success ||
+      result.data.data.some((image) => image.caseId !== caseId)
+    )
+      throw new ApiError("invalid", "The image list could not be verified.");
+    return result.data.data;
   },
 
-  async upload(
-    caseId: string,
-    variables: UploadUltrasoundImageVariables,
-  ): Promise<UltrasoundImageResponse> {
-    const clinicalCase = await casesApi.getCase(caseId);
-    assertCaseWriteAllowed(clinicalCase, "ultrasound_images");
-
-    if (isMockApiEnabled()) {
-      const image = await createMockImage(caseId, variables);
-      mockStore.set(caseId, [...(mockStore.get(caseId) ?? []), image]);
-      return { data: image, message: "Ultrasound image uploaded." };
-    }
-
-    try {
-      const response = await api.post<UltrasoundImageResponse>(
-        `/cases/${caseId}/images`,
-        buildFormData(variables),
-        {
-          signal: variables.signal,
-          onUploadProgress: (event) => {
-            if (event.total)
-              variables.onProgress?.(
-                Math.round((event.loaded / event.total) * 100),
-              );
-          },
-        },
-      );
-      return response.data;
-    } catch (error) {
-      if (!isNetworkUnavailable(error)) throw error;
-      const image = await createMockImage(caseId, variables);
-      mockStore.set(caseId, [...(mockStore.get(caseId) ?? []), image]);
-      return { data: image, message: "Ultrasound image uploaded." };
-    }
+  async upload(caseId: string, input: UploadUltrasoundImageVariables) {
+    await assertImagesEditable(caseId);
+    const response = await apiClient.post<unknown>(
+      imagesPath(caseId),
+      buildFormData(input.file),
+      trackUpload(input),
+    );
+    return readImage(response, 201, caseId);
   },
 
-  async replace(
-    caseId: string,
-    variables: ReplaceUltrasoundImageVariables,
-  ): Promise<UltrasoundImageResponse> {
-    const clinicalCase = await casesApi.getCase(caseId);
-    assertCaseWriteAllowed(clinicalCase, "ultrasound_images");
-
-    if (isMockApiEnabled()) {
-      const currentImages = mockStore.get(caseId) ?? [];
-      const existing = currentImages.find(
-        (image) => image.id === variables.imageId,
-      );
-      if (!existing) {
-        throw new Error("The ultrasound image no longer exists.");
-      }
-
-      const replacement = await createMockImage(
-        caseId,
-        variables,
-        variables.imageId,
-      );
-      replacement.uploadedAt = existing.uploadedAt;
-      revokeImagePreview(existing.url);
-      mockStore.set(
-        caseId,
-        currentImages.map((image) =>
-          image.id === variables.imageId ? replacement : image,
-        ),
-      );
-      return { data: replacement, message: "Ultrasound image replaced." };
-    }
-
-    try {
-      const response = await api.put<UltrasoundImageResponse>(
-        `/cases/${caseId}/images/${variables.imageId}`,
-        buildFormData(variables),
-      );
-      return response.data;
-    } catch (error) {
-      if (!isNetworkUnavailable(error)) throw error;
-      const currentImages = mockStore.get(caseId) ?? [];
-      const existing = currentImages.find(
-        (image) => image.id === variables.imageId,
-      );
-      if (!existing) throw new Error("The ultrasound image no longer exists.");
-      const replacement = await createMockImage(
-        caseId,
-        variables,
-        variables.imageId,
-      );
-      replacement.uploadedAt = existing.uploadedAt;
-      revokeImagePreview(existing.url);
-      mockStore.set(
-        caseId,
-        currentImages.map((image) =>
-          image.id === variables.imageId ? replacement : image,
-        ),
-      );
-      return { data: replacement, message: "Ultrasound image replaced." };
-    }
+  async replace(caseId: string, input: ReplaceUltrasoundImageVariables) {
+    await assertImagesEditable(caseId);
+    const response = await apiClient.put<unknown>(
+      imagePath(caseId, input.imageId),
+      buildFormData(input.file),
+      trackUpload(input),
+    );
+    return readImage(response, 200, caseId);
   },
 
-  async remove(
-    caseId: string,
-    imageId: string,
-  ): Promise<RemoveUltrasoundImageResponse> {
-    const clinicalCase = await casesApi.getCase(caseId);
-    assertCaseWriteAllowed(clinicalCase, "ultrasound_images");
-
-    if (isMockApiEnabled()) {
-      const currentImages = mockStore.get(caseId) ?? [];
-      const image = currentImages.find((candidate) => candidate.id === imageId);
-      revokeImagePreview(image?.url);
-      mockStore.set(
-        caseId,
-        currentImages.filter((candidate) => candidate.id !== imageId),
-      );
-      return { message: "Ultrasound image removed." };
-    }
-
-    try {
-      const response = await api.delete<RemoveUltrasoundImageResponse>(
-        `/cases/${caseId}/images/${imageId}`,
-      );
-      return response.data;
-    } catch (error) {
-      if (!isNetworkUnavailable(error)) throw error;
-      const currentImages = mockStore.get(caseId) ?? [];
-      const image = currentImages.find((candidate) => candidate.id === imageId);
-      revokeImagePreview(image?.url);
-      mockStore.set(
-        caseId,
-        currentImages.filter((candidate) => candidate.id !== imageId),
-      );
-      return { message: "Ultrasound image removed." };
-    }
+  async remove(caseId: string, imageId: string) {
+    await assertImagesEditable(caseId);
+    const response = await apiClient.delete<unknown>(
+      imagePath(caseId, imageId),
+    );
+    if (
+      response.status !== 200 ||
+      !z.object({ message: z.string().min(1) }).safeParse(response.data).success
+    )
+      throw new ApiError("invalid", "The server did not confirm the removal.");
   },
 
-  async confirm(
-    caseId: string,
-    imageId: string,
-    input: { cardiacView: UltrasoundImageRecord["cardiacView"]; fetalCardiacUltrasoundConfirmed: boolean; deIdentificationConfirmed: boolean; qualityConfirmed: boolean },
-  ): Promise<UltrasoundImageResponse> {
-    const clinicalCase = await casesApi.getCase(caseId);
-    assertCaseWriteAllowed(clinicalCase, "ultrasound_images");
-    if (!isMockApiEnabled()) {
-      try {
-        const response = await api.patch<UltrasoundImageResponse>(
-          `/cases/${caseId}/images/${imageId}/confirmation`, input,
-        );
-        return response.data;
-      } catch (error) {
-        if (!isNetworkUnavailable(error)) throw error;
-      }
-    }
-    const current = mockStore.get(caseId) ?? [];
-    const existing = current.find((image) => image.id === imageId);
-    if (!existing) throw new Error("The ultrasound image no longer exists.");
-    const updated = { ...existing, ...input, clinicalValidationStatus: input.cardiacView !== "UNKNOWN_OR_UNSUPPORTED" && input.fetalCardiacUltrasoundConfirmed && input.deIdentificationConfirmed && input.qualityConfirmed ? "CLINICIAN_CONFIRMED" as const : "CONFIRMATION_REQUIRED" as const, updatedAt: new Date().toISOString() };
-    mockStore.set(caseId, current.map((image) => image.id === imageId ? updated : image));
-    return { data: updated, message: "Clinical image confirmation saved." };
+  async confirm(caseId: string, imageId: string, input: ImageConfirmation) {
+    await assertImagesEditable(caseId);
+    const response = await apiClient.patch<unknown>(
+      `${imagePath(caseId, imageId)}/confirmation`,
+      imageConfirmationSchema.parse(input),
+    );
+    const saved = readImage(response, 200, caseId);
+    if (saved.id !== imageId)
+      throw new ApiError("invalid", "The server did not confirm the change.");
+    return saved;
   },
+
+  download: (image: StoredImage, signal?: AbortSignal) =>
+    downloadPrivateFile(
+      `${imagePath(image.caseId, image.id)}/download`,
+      { mimeTypes: ["image/png", "image/jpeg"], sizeBytes: image.sizeBytes },
+      signal,
+    ),
 };

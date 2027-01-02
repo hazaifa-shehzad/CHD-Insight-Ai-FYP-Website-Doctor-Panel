@@ -8,9 +8,13 @@ export type ClinicalSectionId =
   | "risks-screening"
   | "medical-histories";
 
-export type ClinicalInputType = "number" | "select" | "multiselect" | "textarea";
+export type ClinicalInputType =
+  "number" | "number-array" | "select" | "multiselect" | "textarea";
 
-export interface ClinicalFieldOption { label: string; value: string; }
+export interface ClinicalFieldOption {
+  label: string;
+  value: string | number;
+}
 
 export interface ClinicalFieldDefinition {
   key: keyof ClinicalDataValues;
@@ -20,11 +24,10 @@ export interface ClinicalFieldDefinition {
   section: ClinicalSectionId;
   inputType: ClinicalInputType;
   unit?: string;
-  requiredForAnalysis?: boolean;
+  requiredForCompletion?: boolean;
   allowedOptions?: readonly ClinicalFieldOption[];
-  minimum?: number;
-  maximum?: number;
-  step?: number;
+  maximumItems?: number;
+  sourceCodes?: readonly number[];
   integerOnly?: boolean;
   missingValueBehaviour: "optional" | "not_recorded";
   modelMappingKey?: string;

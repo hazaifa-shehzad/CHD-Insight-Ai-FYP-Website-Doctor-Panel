@@ -1,4 +1,3 @@
-import { HiOutlineMapPin } from "react-icons/hi2";
 
 import type { AttentionRegion } from "../types/explainability.types";
 import { formatProbability } from "../utils/explainability.utils";
@@ -14,11 +13,7 @@ export function ImageAttentionSummary({ regions }: ImageAttentionSummaryProps) {
       className="rounded-xl border border-border bg-card p-5 shadow-sm"
     >
       <div className="mb-5 flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-          <HiOutlineMapPin aria-hidden="true" className="size-5" />
-        </span>
         <div>
-          <p className="text-sm font-medium text-primary">Regional attention</p>
           <h2
             id="attention-summary-title"
             className="text-lg font-semibold text-foreground"

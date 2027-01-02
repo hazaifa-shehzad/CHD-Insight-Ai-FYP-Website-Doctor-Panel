@@ -4,6 +4,10 @@ import { fileURLToPath } from "node:url";
 export default defineConfig({
   resolve: {
     alias: {
+      "@/auth": fileURLToPath(new URL("./src/features/auth", import.meta.url)),
+      "@/features/contact": fileURLToPath(
+        new URL("./src/features/public-site/contact", import.meta.url),
+      ),
       "@/features/analyses": fileURLToPath(
         new URL("./src/features/doctor/analyses", import.meta.url),
       ),

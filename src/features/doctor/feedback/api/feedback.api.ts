@@ -1,62 +1,91 @@
-import axios from "axios";
-import type { FeedbackContext, FeedbackRecord, SubmitFeedbackInput } from "@/features/doctor/feedback/types/feedback.types";
-import { casesApi } from "@/features/cases/api/cases.api";
+import { z } from "zod";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1";
-const USE_MOCK_API = process.env.NEXT_PUBLIC_USE_MOCK_API !== "false";
-const MOCK_DELAY_MS = 450;
-const mockFeedbackByCase = new Map<string, FeedbackRecord>();
+import type {
+  FeedbackContext,
+  FeedbackRecord,
+  SubmitFeedbackInput,
+} from "@/features/doctor/feedback/types/feedback.types";
+import { sameFeedback } from "@/features/doctor/feedback/utils/feedback.utils";
+import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
 
-const wait = (duration: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, duration));
+const feedbackPath = (caseId: string) =>
+  `/doctor/cases/${z.uuid().parse(caseId)}/feedback`;
 
-const createMockContext = async (caseId: string): Promise<FeedbackContext> => {
-  const clinicalCase = await casesApi.getCase(caseId);
-  return {
-    caseId,
-    caseReference: clinicalCase.caseReference,
-    predictionLabel: "CHD",
-    analysisCompletedAt: clinicalCase.updatedAt,
-    modelVersion: "Fusion-v1.0.0",
-    existingFeedback: mockFeedbackByCase.get(caseId) ?? null,
-  };
-};
+const moment = z.iso.datetime({ offset: true });
+const recordSchema = z.object({
+  id: z.uuid(),
+  caseId: z.uuid(),
+  analysisId: z.uuid(),
+  caseReference: z.string().min(1),
+  predictionLabel: z.enum(["CHD", "Non-CHD"]),
+  status: z.enum(["consistent", "inconsistent", "needs_review"]),
+  clinicalLabel: z.enum(["non_chd", "chd", "uncertain"]).nullable(),
+  comments: z.string().nullable(),
+  submittedAt: moment,
+  updatedAt: moment,
+});
 
-export const getFeedback = async (caseId: string): Promise<FeedbackContext> => {
-  if (USE_MOCK_API) {
-    await wait(MOCK_DELAY_MS);
-    return createMockContext(caseId);
-  }
-  const response = await axios.get<FeedbackContext>(`${API_BASE_URL}/doctor/cases/${caseId}/feedback`, {
-    withCredentials: true,
-  });
-  return response.data;
-};
-
-export const submitFeedback = async (input: SubmitFeedbackInput): Promise<FeedbackRecord> => {
-  if (USE_MOCK_API) {
-    await wait(MOCK_DELAY_MS);
-    const now = new Date().toISOString();
-    const context = await createMockContext(input.caseId);
-    const previous = mockFeedbackByCase.get(input.caseId);
-    const record: FeedbackRecord = {
-      id: previous?.id ?? `feedback-${input.caseId}`,
-      caseId: input.caseId,
-      caseReference: context.caseReference,
-      predictionLabel: context.predictionLabel,
-      status: input.status,
-      clinicalLabel: input.clinicalLabel ?? null,
-      comments: input.comments ?? null,
-      submittedAt: previous?.submittedAt ?? now,
-      updatedAt: now,
-    };
-    mockFeedbackByCase.set(input.caseId, record);
-    return record;
-  }
-  const response = await axios.put<FeedbackRecord>(
-    `${API_BASE_URL}/doctor/cases/${input.caseId}/feedback`,
-    input,
-    { withCredentials: true },
+const contextSchema = z
+  .object({
+    caseId: z.uuid(),
+    analysisId: z.uuid(),
+    caseReference: z.string().min(1),
+    predictionLabel: z.enum(["CHD", "Non-CHD"]),
+    analysisCompletedAt: moment,
+    modelVersion: z.string().min(1),
+    existingFeedback: recordSchema.nullable(),
+  })
+  // Saved feedback must describe the same analysis as the page around it.
+  .refine(
+    ({ existingFeedback: saved, ...context }) =>
+      !saved ||
+      (saved.caseId === context.caseId &&
+        saved.analysisId === context.analysisId &&
+        saved.predictionLabel === context.predictionLabel),
   );
-  return response.data;
-};
+
+/** The newest completed analysis of a case, with this doctor's feedback on it. */
+export async function getFeedback(
+  caseId: string,
+  signal?: AbortSignal,
+): Promise<FeedbackContext> {
+  const response = await apiClient.get<unknown>(feedbackPath(caseId), {
+    signal,
+  });
+  const parsed = contextSchema.safeParse(response.data);
+  if (
+    response.status !== 200 ||
+    !parsed.success ||
+    parsed.data.caseId !== caseId
+  )
+    throw new ApiError("invalid", "The saved feedback could not be verified.");
+  return parsed.data;
+}
+
+/**
+ * The input names the analysis and the saved version that the doctor saw. The
+ * server refuses the save with 409 when either of them is no longer the newest.
+ */
+export async function submitFeedback(
+  input: SubmitFeedbackInput,
+  signal?: AbortSignal,
+): Promise<FeedbackRecord> {
+  const response = await apiClient.put<unknown>(
+    feedbackPath(input.caseId),
+    input,
+    { signal },
+  );
+  const parsed = recordSchema.safeParse(response.data);
+  if (
+    response.status !== 200 ||
+    !parsed.success ||
+    parsed.data.caseId !== input.caseId ||
+    !sameFeedback(parsed.data, input)
+  )
+    throw new ApiError(
+      "invalid",
+      "The server did not confirm that the feedback was saved.",
+    );
+  return parsed.data;
+}

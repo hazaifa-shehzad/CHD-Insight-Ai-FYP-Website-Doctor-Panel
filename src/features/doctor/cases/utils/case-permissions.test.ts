@@ -51,6 +51,12 @@ describe("case editing permissions", () => {
     expect(permissions.canRetryAnalysis).toBe(false);
   });
 
+  it("allows file corrections on a failed case, as the server does", () => {
+    const permissions = getCasePermissions({ status: "failed" });
+    expect(permissions.canChangeUltrasoundImages).toBe(true);
+    expect(permissions.canChangeSupportingDocuments).toBe(true);
+  });
+
   it("allows restore only when an archived case grants it", () => {
     expect(
       getCasePermissions({ status: "archived", canRestore: true })

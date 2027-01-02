@@ -1,10 +1,12 @@
+import { Suspense } from "react";
+
+import { ReportsSkeleton } from "@/features/doctor/reports/components/reports-skeleton";
 import { ReportsScreen } from "@/features/doctor/reports/components/reports-screen";
 
-export default async function ReportsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ search?: string }>;
-}) {
-  const { search } = await searchParams;
-  return <ReportsScreen defaultSearch={search ?? ""} />;
+export default function ReportsPage() {
+  return (
+    <Suspense fallback={<ReportsSkeleton />}>
+      <ReportsScreen />
+    </Suspense>
+  );
 }

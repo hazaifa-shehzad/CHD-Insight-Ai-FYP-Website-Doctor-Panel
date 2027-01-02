@@ -8,9 +8,9 @@ import type {
 } from "@/features/clinical-data/types/clinical-data.types";
 import {
   calculateFormProgress,
-  calculateSectionProgress,
+  calculateSectionStatus,
 } from "@/features/clinical-data/utils/calculate-form-progress";
-import { getMissingRequiredFieldLabels } from "@/features/clinical-data/utils/clinical-form.utils";
+import { getMissingRequiredFieldLabels } from "@/features/clinical-data/utils/calculate-form-progress";
 
 export const useClinicalFormProgress = (
   control: Control<ClinicalDataValues>,
@@ -21,7 +21,7 @@ export const useClinicalFormProgress = (
   return useMemo(
     () => ({
       progress: calculateFormProgress(values),
-      sectionProgress: calculateSectionProgress(values),
+      sectionStatus: calculateSectionStatus(values),
       missingFieldLabels: getMissingRequiredFieldLabels(values),
     }),
     [values],

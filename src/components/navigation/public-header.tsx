@@ -3,11 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FiMenu, FiX } from "react-icons/fi";
+
+import { BeatLine } from "@/components/navigation/beat-line";
+import { buttonStyles } from "@/components/ui/button-styles";
 
 const publicLinks = [
   { href: "/", label: "Home" },
+  { href: "/heart-atlas", label: "3D Heart" },
   { href: "/how-it-works", label: "How It Works" },
   { href: "/research", label: "Research" },
   { href: "/about", label: "About" },
@@ -15,52 +19,102 @@ const publicLinks = [
 ] as const;
 
 const isActive = (pathname: string, href: string) =>
-  href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  href === "/"
+    ? pathname === "/"
+    : pathname === href || pathname.startsWith(`${href}/`);
 
 export function PublicHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const barRef = useRef<HTMLElement>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [beatX, setBeatX] = useState<number | null>(null);
 
-  const links = publicLinks.map((item) => (
-    <Link
-      key={item.href}
-      href={item.href}
-      onClick={() => setOpen(false)}
-      aria-current={isActive(pathname, item.href) ? "page" : undefined}
-      className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-        isActive(pathname, item.href)
-          ? "bg-primary/10 text-primary"
-          : "text-muted-foreground hover:bg-muted hover:text-foreground"
-      }`}
-    >
-      {item.label}
-    </Link>
-  ));
+  // the heartbeat sits under the current page, or under the link being pointed at
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return undefined;
+    const place = () => {
+      const centre = (selector: string) => {
+        const box = bar.querySelector(selector)?.getBoundingClientRect();
+        return box && box.width > 0 ? box.left + box.width / 2 : null;
+      };
+      // with no menu item to mark, the beat rests under the logo
+      setBeatX(
+        centre(
+          hovered ? `[data-beat="${hovered}"]` : "[data-beat][aria-current]",
+        ) ?? centre("img"),
+      );
+    };
+    place();
+    const sizes = new ResizeObserver(place);
+    sizes.observe(bar);
+    return () => sizes.disconnect();
+  }, [hovered, pathname]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className="mx-auto flex min-h-20 w-full max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
+    <header ref={barRef} className="room sticky top-0 z-50">
+      <div className="mx-auto flex h-[4.5rem] w-full max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-10">
         <Link
           href="/"
           aria-label="CHD Insight AI home"
-          className="mr-auto flex h-20 w-40 shrink-0 items-center overflow-hidden"
+          className="mr-auto shrink-0"
           onClick={() => setOpen(false)}
         >
           <Image
-            src="/logo.png"
+            src="/brand/logo-light.webp"
             alt="CHD Insight AI"
-            width={160}
-            height={107}
-            className="h-auto w-40 max-w-none"
+            width={720}
+            height={267}
+            priority
+            className="h-[3.25rem] w-auto"
           />
         </Link>
-        <nav aria-label="Public navigation" className="hidden items-center gap-1 lg:flex">{links}</nav>
-        <Link href="/login" className="hidden min-h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 sm:inline-flex">
+        <nav
+          aria-label="Public navigation"
+          className="hidden items-center gap-1 lg:flex"
+          onMouseLeave={() => setHovered(null)}
+        >
+          {publicLinks.map((item) => {
+            const active = isActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                data-beat={item.href}
+                onMouseEnter={() => setHovered(item.href)}
+                onFocus={() => setHovered(item.href)}
+                onBlur={() => setHovered(null)}
+                className={`rounded-md px-3.5 py-2 text-base font-semibold transition-colors ${
+                  active
+                    ? "text-primary-strong"
+                    : "text-foreground/85 hover:text-foreground"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <Link
+          href="/login"
+          className={`${buttonStyles.primary} ml-3 max-sm:hidden`}
+        >
           Clinical Portal
         </Link>
         <button
           type="button"
-          className="inline-flex size-10 items-center justify-center rounded-lg border border-border lg:hidden"
+          className="inline-flex size-11 items-center justify-center rounded-lg text-xl hover:bg-muted lg:hidden"
           aria-label={open ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={open}
           aria-controls="mobile-public-navigation"
@@ -70,15 +124,38 @@ export function PublicHeader() {
         </button>
       </div>
       {open ? (
-        <nav id="mobile-public-navigation" aria-label="Mobile public navigation" className="border-t border-border bg-background px-4 py-3 lg:hidden">
-          <div className="mx-auto flex max-w-7xl flex-col gap-1">
-            {links}
-            <Link href="/login" onClick={() => setOpen(false)} className="mt-2 rounded-lg bg-primary px-4 py-3 text-center text-sm font-semibold text-primary-foreground">
+        <nav
+          id="mobile-public-navigation"
+          aria-label="Mobile public navigation"
+          className="absolute inset-x-0 top-full max-h-[calc(100svh-4.5rem)] overflow-y-auto bg-background px-4 pb-6 pt-5 shadow-lg sm:px-6 lg:hidden"
+        >
+          <div className="flex flex-col">
+            {publicLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                aria-current={
+                  isActive(pathname, item.href) ? "page" : undefined
+                }
+                className={`rounded-lg px-2 py-3 text-xl font-semibold ${
+                  isActive(pathname, item.href) ? "text-primary-strong" : ""
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+            <Link
+              href="/login"
+              onClick={() => setOpen(false)}
+              className={`${buttonStyles.primary} mt-4`}
+            >
               Clinical Portal
             </Link>
           </div>
         </nav>
       ) : null}
+      <BeatLine x={beatX} />
     </header>
   );
 }

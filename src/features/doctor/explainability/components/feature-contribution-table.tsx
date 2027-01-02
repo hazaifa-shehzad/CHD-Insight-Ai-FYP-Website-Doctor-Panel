@@ -22,7 +22,7 @@ export function FeatureContributionTable({
         <caption className="sr-only">
           Clinical feature values, importance, and prediction direction
         </caption>
-        <thead className="bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
+        <thead className="bg-muted/60 text-sm text-muted-foreground">
           <tr>
             <th scope="col" className="px-4 py-3 font-semibold">
               Feature
@@ -65,15 +65,15 @@ export function FeatureContributionTable({
                 <td className="px-4 py-3 text-foreground">
                   {Math.round(feature.importance * 100)}%
                 </td>
-                <td className="px-4 py-3 font-mono text-foreground">
+                <td className="px-4 py-3 tabular-nums text-foreground">
                   {getContributionLabel(feature.contribution)}
                 </td>
                 <td className="px-4 py-3">
                   <span
                     className={
                       supportsChd
-                        ? "inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 "
-                        : "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 "
+                        ? "inline-flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-700 "
+                        : "inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-700 "
                     }
                   >
                     <DirectionIcon aria-hidden="true" className="size-3.5" />

@@ -6,5 +6,5 @@ export default async function CaseReportsPage({
   params: Promise<{ caseId: string }>;
 }) {
   const { caseId } = await params;
-  return <ReportsScreen caseId={caseId} defaultSearch={caseId} />;
+  return <ReportsScreen caseId={caseId} />;
 }

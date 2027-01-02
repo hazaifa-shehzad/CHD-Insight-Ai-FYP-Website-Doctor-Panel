@@ -1,34 +1,39 @@
 "use client";
 
 import { LuLoaderCircle, LuRefreshCw, LuTrash2 } from "react-icons/lu";
+import { buttonStyles } from "@/components/ui/button-styles";
 import { ImageValidationErrors } from "@/features/ultrasound-images/components/image-validation-errors";
 import { UltrasoundImagePreview } from "@/features/ultrasound-images/components/ultrasound-image-preview";
 import { UploadProgress } from "@/features/ultrasound-images/components/upload-progress";
-import { formatFileSize } from "@/features/ultrasound-images/constants/upload.constants";
+import { formatFileSize } from "@/features/doctor/case-files/utils/file-content";
 import type { PendingUltrasoundImage } from "@/features/ultrasound-images/types/ultrasound-image.types";
 
 interface ImageUploadCardProps {
   item: PendingUltrasoundImage;
   onDismiss: () => void;
   onRetry: () => void;
+  onRecheck: () => void;
 }
 
 export function ImageUploadCard({
   item,
   onDismiss,
   onRetry,
+  onRecheck,
 }: ImageUploadCardProps) {
-  const canRetry = item.status === "error" && item.errors.length === 0;
-  const canDismiss =
-    item.status === "error" ||
-    item.status === "validating" ||
-    item.status === "uploading";
+  const stopped = item.status === "error" || item.status === "unconfirmed";
+  const retry =
+    item.status === "unconfirmed"
+      ? { label: "Check again", run: onRecheck }
+      : item.canRetry
+        ? { label: "Retry upload", run: onRetry }
+        : null;
 
   return (
-    <article className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <article className="overflow-hidden rounded-xl border border-border bg-card">
       <UltrasoundImagePreview
-        src={item.previewUrl}
-        alt={`Pending ultrasound image ${item.file.name}`}
+        blob={item.file}
+        alt="Image waiting to be uploaded"
         className="aspect-[4/3]"
       />
       <div className="space-y-4 p-4">
@@ -37,14 +42,14 @@ export function ImageUploadCard({
             <p className="truncate text-sm font-semibold text-foreground">
               {item.file.name}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               {formatFileSize(item.file.size)}
               {item.width && item.height
-                ? ` · ${item.width} × ${item.height}px`
+                ? `, ${item.width} × ${item.height} px`
                 : ""}
             </p>
           </div>
-          {item.status === "validating" || item.status === "uploading" ? (
+          {!stopped ? (
             <LuLoaderCircle
               className="size-4 shrink-0 animate-spin text-primary motion-reduce:animate-none"
               aria-label="Processing image"
@@ -52,9 +57,15 @@ export function ImageUploadCard({
           ) : null}
         </div>
 
-        {item.status === "validating" ? (
-          <p className="text-xs font-medium text-muted-foreground">
-            Checking file content and image quality…
+        {item.status === "queued" || item.status === "validating" ? (
+          <p className="text-sm font-medium text-muted-foreground">
+            {item.status === "queued" ? "Waiting…" : "Checking the file…"}
+          </p>
+        ) : null}
+        {item.status === "unconfirmed" ? (
+          <p role="alert" className="text-sm leading-6 text-foreground">
+            The connection dropped, so we don&apos;t know if this image was
+            saved. Check again before uploading it a second time.
           </p>
         ) : null}
 
@@ -63,30 +74,26 @@ export function ImageUploadCard({
         ) : null}
         <ImageValidationErrors errors={item.errors} />
 
-        {canDismiss ? (
-          <div className="flex flex-col gap-2 sm:flex-row">
-            {canRetry ? (
-              <button
-                type="button"
-                onClick={onRetry}
-                className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-              >
-                <LuRefreshCw className="size-4" aria-hidden="true" />
-                Retry upload
-              </button>
-            ) : null}
-            {canDismiss ? (
-              <button
-                type="button"
-                onClick={onDismiss}
-                className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-destructive/30 px-3 text-sm font-semibold text-destructive transition hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/30"
-              >
-                <LuTrash2 className="size-4" aria-hidden="true" />
-                {item.status === "error" ? "Remove" : "Cancel upload"}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
+        <div className="flex flex-col gap-2 sm:flex-row">
+          {retry ? (
+            <button
+              type="button"
+              onClick={retry.run}
+              className={`${buttonStyles.secondary} flex-1`}
+            >
+              <LuRefreshCw className="size-4" aria-hidden="true" />
+              {retry.label}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={onDismiss}
+            className={`${buttonStyles.quietDanger} flex-1`}
+          >
+            <LuTrash2 className="size-4" aria-hidden="true" />
+            {stopped ? "Dismiss" : "Cancel upload"}
+          </button>
+        </div>
       </div>
     </article>
   );

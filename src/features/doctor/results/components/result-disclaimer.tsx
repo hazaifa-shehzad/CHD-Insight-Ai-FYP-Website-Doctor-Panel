@@ -1,30 +1,16 @@
-import { FiAlertTriangle } from "react-icons/fi";
 import { RESULT_DISCLAIMER } from "@/features/results/constants/result.constants";
 
-interface ResultDisclaimerProps {
-  text?: string;
-}
-
-export function ResultDisclaimer({
-  text = RESULT_DISCLAIMER,
-}: ResultDisclaimerProps) {
+/** The limits saved with this result, followed by the product's own. */
+export function ResultDisclaimer({ text }: { text: string }) {
   return (
-    <aside
-      className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-5 text-amber-900  sm:p-6"
-      aria-labelledby="result-disclaimer-title"
-    >
-      <div className="flex items-start gap-3">
-        <FiAlertTriangle
-          className="mt-0.5 size-5 shrink-0"
-          aria-hidden="true"
-        />
-        <div>
-          <h2 id="result-disclaimer-title" className="font-semibold">
-            Clinical decision-support disclaimer
-          </h2>
-          <p className="mt-2 text-sm leading-6 opacity-90">{text}</p>
-        </div>
-      </div>
-    </aside>
+    <div className="border-t border-border bg-muted/40 px-6 py-5 sm:px-8">
+      <h3 className="font-semibold text-foreground">This is not a diagnosis</h3>
+      <p className="mt-1 max-w-4xl text-[0.9375rem] leading-7 text-foreground">
+        {text}
+      </p>
+      <p className="mt-2 max-w-4xl text-[0.9375rem] leading-7 text-foreground">
+        {RESULT_DISCLAIMER}
+      </p>
+    </div>
   );
 }

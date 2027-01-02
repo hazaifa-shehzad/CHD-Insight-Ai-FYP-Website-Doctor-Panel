@@ -9,13 +9,11 @@ import type { DashboardTimeRange } from "@/features/doctor/dashboard/types/dashb
 interface DashboardTimeFilterProps {
   value: DashboardTimeRange;
   onChange: (value: DashboardTimeRange) => void;
-  disabled?: boolean;
 }
 
 export function DashboardTimeFilter({
   value,
   onChange,
-  disabled = false,
 }: DashboardTimeFilterProps) {
   return (
     <label className="relative inline-flex min-w-44 items-center">
@@ -26,7 +24,6 @@ export function DashboardTimeFilter({
       />
       <select
         value={value}
-        disabled={disabled}
         onChange={(event: ChangeEvent<HTMLSelectElement>) =>
           onChange(event.target.value as DashboardTimeRange)
         }

@@ -12,7 +12,6 @@ import {
   HiChevronLeft,
   HiChevronRight,
   HiChevronUp,
-  HiOutlineFolderOpen,
 } from "react-icons/hi2";
 
 import {
@@ -33,12 +32,14 @@ import {
   isCaseSortField,
 } from "@/features/cases/utils/case-query.utils";
 import {
+  formatStudyDate,
   getCasePriorityBadgeClasses,
   getCaseStatusBadgeClasses,
   getCaseStatusLabel,
 } from "@/features/cases/utils/case-status.utils";
 
 interface CasesTableProps {
+  filtered: boolean;
   data: ClinicalCase[];
   total: number;
   page: number;
@@ -51,19 +52,11 @@ interface CasesTableProps {
   onSortChange: (sortBy: CaseSortField, direction: SortDirection) => void;
   onPreview: (clinicalCase: ClinicalCase) => void;
   onArchive: (clinicalCase: ClinicalCase) => void;
-  onDeleteDraft: (clinicalCase: ClinicalCase) => void;
-}
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("en", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(value));
 }
 
 export function CasesTable({
   data,
+  filtered,
   total,
   page,
   pageSize,
@@ -75,11 +68,10 @@ export function CasesTable({
   onSortChange,
   onPreview,
   onArchive,
-  onDeleteDraft,
 }: CasesTableProps) {
   const actions = useMemo(
-    () => ({ onPreview, onArchive, onDeleteDraft }),
-    [onArchive, onDeleteDraft, onPreview],
+    () => ({ onPreview, onArchive }),
+    [onArchive, onPreview],
   );
   const columns = useMemo(() => createCaseTableColumns(actions), [actions]);
   const table = useReactTable({
@@ -108,15 +100,13 @@ export function CasesTable({
   if (data.length === 0) {
     return (
       <section className="rounded-xl border border-dashed border-border bg-card px-5 py-14 text-center">
-        <span className="mx-auto inline-flex size-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-          <HiOutlineFolderOpen aria-hidden="true" className="size-6" />
-        </span>
         <h2 className="mt-4 text-lg font-semibold text-foreground">
-          No cases found
+          {filtered ? "No matching cases" : "No cases yet"}
         </h2>
         <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted-foreground">
-          No clinical cases match the current search and filters. Adjust the
-          filters or create a new case.
+          {filtered
+            ? "Adjust the search or filters to see more cases."
+            : "Create a new case to get started."}
         </p>
         <Link
           className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -140,7 +130,14 @@ export function CasesTable({
                   const active = sortBy === header.column.id;
                   return (
                     <th
-                      className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                      className="px-5 py-3.5 text-sm font-semibold text-muted-foreground"
+                      aria-sort={
+                        active
+                          ? sortDirection === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : undefined
+                      }
                       key={header.id}
                       scope="col"
                     >
@@ -195,6 +192,26 @@ export function CasesTable({
       </div>
 
       <div className="divide-y divide-border md:hidden">
+        <div className="flex items-center gap-3 p-4 text-sm">
+          <select
+            aria-label="Sort cases"
+            className="rounded border border-border bg-card p-2"
+            value={sortBy}
+            onChange={(e) => {
+              if (isCaseSortField(e.target.value))
+                onSortChange(e.target.value, sortDirection);
+            }}
+          >
+            <option value="updatedAt">Updated</option>
+            <option value="caseReference">Case</option>
+            <option value="studyDate">Study date</option>
+            <option value="priority">Priority</option>
+            <option value="status">Status</option>
+          </select>
+          <button type="button" onClick={() => handleSort(sortBy)}>
+            {sortDirection === "asc" ? "Ascending" : "Descending"}
+          </button>
+        </div>
         {data.map((clinicalCase) => (
           <article className="p-4" key={clinicalCase.id}>
             <div className="flex items-start justify-between gap-3">
@@ -203,24 +220,27 @@ export function CasesTable({
                   className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   href={CASE_ROUTES.details(clinicalCase.id)}
                 >
-                  {clinicalCase.caseReference}
+                  <span className="break-all">
+                    {clinicalCase.caseReference}
+                  </span>
                 </Link>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {clinicalCase.referringClinician} · {clinicalCase.facility}
+                  {clinicalCase.referringClinician} · {clinicalCase.facility} ·
+                  Images: {clinicalCase.imageCount}
                 </p>
               </div>
               <CaseRowActions {...actions} clinicalCase={clinicalCase} />
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               <span
-                className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
+                className={`inline-flex rounded-md px-2 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
                   clinicalCase.status,
                 )}`}
               >
                 {getCaseStatusLabel(clinicalCase.status)}
               </span>
               <span
-                className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${getCasePriorityBadgeClasses(
+                className={`inline-flex rounded-md px-2 py-1 text-xs font-semibold capitalize ${getCasePriorityBadgeClasses(
                   clinicalCase.priority,
                 )}`}
               >
@@ -231,7 +251,7 @@ export function CasesTable({
               <div>
                 <dt className="text-xs text-muted-foreground">Study date</dt>
                 <dd className="mt-0.5 font-medium text-foreground">
-                  {formatDate(clinicalCase.studyDate)}
+                  {formatStudyDate(clinicalCase.studyDate)}
                 </dd>
               </div>
               <div>
@@ -283,7 +303,7 @@ export function CasesTable({
           <button
             aria-label="Next page"
             className="inline-flex size-9 items-center justify-center rounded-lg border border-border bg-background text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
-            disabled={page >= totalPages}
+            disabled={page >= totalPages || page * pageSize > 100_000}
             onClick={() => onPageChange(page + 1)}
             type="button"
           >

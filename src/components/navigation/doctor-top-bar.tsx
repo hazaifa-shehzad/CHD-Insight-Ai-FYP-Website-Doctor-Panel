@@ -14,6 +14,10 @@ import { useLogout } from "@/auth/hooks/use-logout";
 import { MobileNotificationDrawer } from "@/features/notifications/components/mobile-notification-drawer";
 import { NotificationDropdown } from "@/features/notifications/components/notification-dropdown";
 import { useDoctorProfile } from "@/features/doctor/profile/hooks/use-doctor-profile";
+import {
+  getDoctorDisplayName,
+  getDoctorInitials,
+} from "@/features/doctor/profile/utils/profile.utils";
 
 interface PageContext {
   title: string;
@@ -66,6 +70,7 @@ function getPageContext(pathname: string): PageContext {
   }
 
   const routeTitles: Record<string, string> = {
+    "/doctor/heart-atlas": "3D Heart",
     "/doctor/history": "History",
     "/doctor/reports": "Reports",
     "/doctor/notifications": "Notifications",
@@ -79,10 +84,10 @@ function DoctorProfileMenu() {
   const logout = useLogout();
   const profile = profileQuery.data?.profile;
   const displayName = profile
-    ? `${profile.firstName} ${profile.lastName}`
+    ? getDoctorDisplayName(profile)
     : "Doctor";
   const initials = profile
-    ? `${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`.toUpperCase()
+    ? getDoctorInitials(profile)
     : "DR";
 
   return (
@@ -93,7 +98,7 @@ function DoctorProfileMenu() {
           className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-background px-1.5 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-2.5"
           type="button"
         >
-          <span className="grid size-7 place-items-center rounded-md bg-primary/10 text-xs font-bold text-primary">
+          <span className="grid size-7 place-items-center rounded-md bg-accent text-xs font-semibold text-accent-foreground">
             {initials}
           </span>
           <span className="hidden max-w-36 truncate xl:block">
@@ -109,7 +114,7 @@ function DoctorProfileMenu() {
         <DropdownMenu.Content asChild align="end" sideOffset={8}>
           <motion.div
             animate={{ opacity: 1, y: 0 }}
-            className="z-50 w-56 rounded-xl border border-border bg-card p-1.5 shadow-xl outline-none"
+            className="z-50 w-56 rounded-xl border border-border bg-card p-1.5 shadow-lg outline-none"
             initial={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.15 }}
           >
@@ -130,11 +135,10 @@ function DoctorProfileMenu() {
             </DropdownMenu.Item>
             <DropdownMenu.Item
               className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium text-destructive outline-none hover:bg-destructive/10 focus:bg-destructive/10 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
-              disabled={logout.isPending}
-              onSelect={() => logout.mutate()}
+              onSelect={logout}
             >
               <FiLogOut aria-hidden="true" />
-              {logout.isPending ? "Signing out…" : "Logout"}
+              Logout
             </DropdownMenu.Item>
           </motion.div>
         </DropdownMenu.Content>
@@ -153,7 +157,7 @@ export function DoctorTopBar() {
         {page.parent ? (
           <nav
             aria-label="Breadcrumb"
-            className="hidden items-center gap-1 text-xs text-muted-foreground sm:flex"
+            className="hidden items-center gap-1 text-sm text-muted-foreground sm:flex"
           >
             <Link className="hover:text-foreground" href={page.parent.href}>
               {page.parent.label}
@@ -162,7 +166,7 @@ export function DoctorTopBar() {
             <span aria-current="page">{page.title}</span>
           </nav>
         ) : null}
-        <p className="truncate text-base font-semibold tracking-tight sm:text-lg">
+        <p className="truncate text-lg font-semibold tracking-tight sm:text-xl">
           {page.title}
         </p>
       </div>

@@ -51,15 +51,10 @@ export function ForgotPasswordForm() {
           <span className="inline-flex size-10 items-center justify-center bg-background text-primary shadow-sm ring-1 ring-border">
             <HiOutlineEnvelope className="size-5" aria-hidden="true" />
           </span>
-          <h2 className="mt-4 text-lg font-semibold">Check your inbox</h2>
+          <h2 className="mt-4 text-lg font-semibold">Request received</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             {AUTH_MESSAGES.forgotPasswordSuccess}
           </p>
-          {forgotPasswordMutation.variables?.email ? (
-            <p className="mt-3 break-all text-sm font-medium text-foreground">
-              {forgotPasswordMutation.variables.email}
-            </p>
-          ) : null}
         </div>
 
         <button
@@ -82,11 +77,11 @@ export function ForgotPasswordForm() {
   }
 
   const requestError = forgotPasswordMutation.error
-    ? getAuthErrorMessage(forgotPasswordMutation.error)
+    ? getAuthErrorMessage(forgotPasswordMutation.error,"recovery")
     : null;
 
   return (
-    <form className="space-y-5" onSubmit={onSubmit} noValidate>
+    <form method="post" className="space-y-5" onSubmit={onSubmit} noValidate>
       {requestError ? (
         <div className={AUTH_STYLES.error} role="alert" aria-live="polite">
           {requestError}

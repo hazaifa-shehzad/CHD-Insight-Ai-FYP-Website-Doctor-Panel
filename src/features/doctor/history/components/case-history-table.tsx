@@ -6,12 +6,16 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { FiChevronLeft, FiChevronRight, FiInbox } from "react-icons/fi";
+import Link from "next/link";
+import { buttonStyles } from "@/components/ui/button-styles";
+import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
 import { createHistoryTableColumns } from "@/features/doctor/history/components/history-table-columns";
 import type {
   CaseHistoryResponse,
   HistorySortField,
   SortDirection,
 } from "@/features/doctor/history/types/history.types";
+import { HISTORY_PAGE_SIZES } from "@/features/doctor/history/utils/history-query.utils";
 
 interface CaseHistoryTableProps {
   data: CaseHistoryResponse;
@@ -19,8 +23,17 @@ interface CaseHistoryTableProps {
   sortDirection: SortDirection;
   onSort: (field: HistorySortField) => void;
   onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
   isFetching?: boolean;
+  /** False when the doctor has no cases at all. */
+  filtered: boolean;
 }
+
+const COLUMN_SORT: Record<string, HistorySortField> = {
+  caseReference: "caseReference",
+  status: "status",
+  dates: "updatedAt",
+};
 
 export function CaseHistoryTable({
   data,
@@ -28,7 +41,9 @@ export function CaseHistoryTable({
   sortDirection,
   onSort,
   onPageChange,
+  onPageSizeChange,
   isFetching = false,
+  filtered,
 }: CaseHistoryTableProps) {
   const table = useReactTable({
     data: data.items,
@@ -43,11 +58,21 @@ export function CaseHistoryTable({
           aria-hidden="true"
         />
         <h2 className="mt-3 font-semibold text-foreground">
-          No case history found.
+          {filtered ? "No cases match these filters." : "No cases yet."}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Adjust the search term or filters to view more case records.
+          {filtered
+            ? "Change the search or the filters, or reset them."
+            : "A case appears here as soon as you create it."}
         </p>
+        {filtered ? null : (
+          <Link
+            href={CASE_ROUTES.new}
+            className={`mt-5 ${buttonStyles.primary}`}
+          >
+            New case
+          </Link>
+        )}
       </section>
     );
   }
@@ -58,7 +83,12 @@ export function CaseHistoryTable({
       className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
       aria-busy={isFetching}
     >
-      <div className="overflow-x-auto">
+      <div
+        className="relative overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        role="region"
+        aria-label="Case history table"
+        tabIndex={0}
+      >
         <table className="w-full min-w-[860px] border-collapse text-left text-sm">
           <thead className="border-b border-border bg-muted/50">
             {table.getHeaderGroups().map((group) => (
@@ -66,7 +96,15 @@ export function CaseHistoryTable({
                 {group.headers.map((header) => (
                   <th
                     key={header.id}
-                    className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                    scope="col"
+                    aria-sort={
+                      COLUMN_SORT[header.id] === sortBy
+                        ? sortDirection === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : undefined
+                    }
+                    className="px-4 py-3.5 text-sm font-semibold text-muted-foreground"
                   >
                     {header.isPlaceholder
                       ? null
@@ -99,7 +137,7 @@ export function CaseHistoryTable({
         <p className="text-sm text-muted-foreground">
           Showing{" "}
           <span className="font-semibold text-foreground">
-            {firstItem}–{lastItem}
+            {firstItem} to {lastItem}
           </span>{" "}
           of{" "}
           <span className="font-semibold text-foreground">
@@ -107,7 +145,21 @@ export function CaseHistoryTable({
           </span>{" "}
           cases
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="mr-2 inline-flex items-center gap-2 text-sm text-muted-foreground">
+            Rows
+            <select
+              value={data.pageSize}
+              onChange={(event) => onPageSizeChange(Number(event.target.value))}
+              className="h-9 rounded-lg border border-input bg-background px-2 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
+            >
+              {HISTORY_PAGE_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             onClick={() => onPageChange(data.page - 1)}

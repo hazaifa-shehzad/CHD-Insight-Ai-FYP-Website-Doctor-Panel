@@ -25,14 +25,5 @@ export interface ActiveSession {
 }
 
 export interface DoctorProfileResponse { profile: DoctorProfile; sessions: ActiveSession[] }
-export interface UpdateProfileInput {
-  firstName: string;
-  lastName: string;
-  title: string;
-  specialization: string;
-  medicalLicenseNumber: string;
-  institution: string;
-  phoneNumber: string;
-}
 export interface ChangePasswordInput { currentPassword: string; newPassword: string }
 export interface RevokeSessionInput { sessionId: string }

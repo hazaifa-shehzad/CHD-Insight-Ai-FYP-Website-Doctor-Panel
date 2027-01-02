@@ -13,7 +13,7 @@ export function LoginScreen({ redirectTo }: LoginScreenProps) {
       footer={
         <p>
           Research use only. Access is limited to authorized users reviewing
-          the prototype.
+          the system.
         </p>
       }
     >

@@ -6,7 +6,6 @@ import { useForm } from "react-hook-form";
 import { HiOutlineArrowPath, HiOutlineArrowRight } from "react-icons/hi2";
 
 import {
-  AUTH_DEMO_CREDENTIALS,
   AUTH_ROUTES,
   AUTH_STYLES,
 } from "@/auth/constants/auth.constants";
@@ -31,15 +30,13 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: AUTH_DEMO_CREDENTIALS.email,
-      password: AUTH_DEMO_CREDENTIALS.password,
+      email: "",
+      password: "",
       rememberMe: false,
     },
   });
 
-  const onSubmit = handleSubmit((values) => {
-    loginMutation.mutate(values);
-  });
+  const onSubmit = handleSubmit((values) => loginMutation.mutate(values));
 
   const requestError = loginMutation.error
     ? getAuthErrorMessage(loginMutation.error)
@@ -47,23 +44,11 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
 
   return (
     <form
-      action="/api/v1/auth/login"
-      className="space-y-5"
+      className="space-y-5 short:space-y-3"
       method="post"
       onSubmit={onSubmit}
       noValidate
     >
-      <div className="rounded-lg border border-primary/25 bg-primary/10 px-4 py-3 text-sm leading-6 text-foreground">
-        <p className="font-semibold text-primary">Local demo access</p>
-        <p>
-          Use any valid email with the default password{" "}
-          <code className="rounded bg-background px-1.5 py-0.5 font-mono text-xs">
-            {AUTH_DEMO_CREDENTIALS.password}
-          </code>
-          .
-        </p>
-      </div>
-
       {requestError ? (
         <div className={AUTH_STYLES.error} role="alert" aria-live="polite">
           {requestError}
@@ -81,7 +66,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
           inputMode="email"
           className={AUTH_STYLES.field}
           placeholder="doctor@hospital.org"
-          disabled={loginMutation.isPending}
+          disabled={loginMutation.isPending || loginMutation.isSuccess}
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? "login-email-error" : undefined}
           {...register("email")}
@@ -102,7 +87,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
         label="Password"
         autoComplete="current-password"
         placeholder="Enter your password"
-        disabled={loginMutation.isPending}
+        disabled={loginMutation.isPending || loginMutation.isSuccess}
         error={errors.password?.message}
         {...register("password")}
       />
@@ -112,7 +97,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
           <input
             type="checkbox"
             className={AUTH_STYLES.checkbox}
-            disabled={loginMutation.isPending}
+            disabled={loginMutation.isPending || loginMutation.isSuccess}
             {...register("rememberMe")}
           />
           Keep me signed in on this device
@@ -129,7 +114,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
       <button
         type="submit"
         className={AUTH_STYLES.primaryButton}
-        disabled={loginMutation.isPending}
+        disabled={loginMutation.isPending || loginMutation.isSuccess}
       >
         {loginMutation.isPending ? (
           <>
@@ -148,7 +133,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
       </button>
 
       <p className="text-center text-xs leading-5 text-muted-foreground">
-        Access is limited to authorized clinical and research personnel.
+        Access is limited to authorized doctors.
       </p>
     </form>
   );

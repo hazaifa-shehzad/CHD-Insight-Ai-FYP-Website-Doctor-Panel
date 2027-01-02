@@ -5,13 +5,13 @@ import type {
   ReportStatusFilter,
 } from "../types/report.types";
 
-export const REPORTS_QUERY_KEY = "reports";
 export const REPORTS_QUERY_KEYS = {
   all: ["reports"] as const,
-  list: (filters: ReportFilters) => ["reports", filters] as const,
-  detail: (reportId: string) => ["report", reportId] as const,
+  list: (filters: ReportFilters) => ["reports", "list", filters] as const,
+  detail: (reportId: string) => ["reports", "detail", reportId] as const,
+  ofAnalysis: (analysisId: string) =>
+    ["reports", "analysis", analysisId] as const,
 };
-export const DEFAULT_REPORT_CASE_ID = "";
 
 export const DEFAULT_REPORT_FILTERS: ReportFilters = {
   search: "",
@@ -50,5 +50,5 @@ export const REPORT_SORT_OPTIONS: Array<{
 }> = [
   { value: "newest", label: "Newest first" },
   { value: "oldest", label: "Oldest first" },
-  { value: "case-asc", label: "Case ID A–Z" },
+  { value: "case-asc", label: "Case reference A to Z" },
 ];

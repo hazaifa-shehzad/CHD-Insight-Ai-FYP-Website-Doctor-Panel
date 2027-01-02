@@ -1,8 +1,15 @@
-import { PREDICTION_LABELS } from "@/features/results/constants/result.constants";
-import type {
-  AnalysisResult,
-  PredictionLabel,
-} from "@/features/results/types/result.types";
+/**
+ * Four decimals are enough to read. A score that would then look equal to the
+ * threshold, or to 0 or 1, is shown in full.
+ */
+export function formatModelScore(score: number, threshold?: number): string {
+  const short = score.toFixed(4);
+  const misleading = [0, 1, threshold].some(
+    (limit) =>
+      limit !== undefined && score !== limit && short === limit.toFixed(4),
+  );
+  return misleading ? String(score) : short;
+}
 
 export function formatResultDate(value: string): string {
   return new Intl.DateTimeFormat("en", {
@@ -24,12 +31,4 @@ export function formatDuration(durationMs: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${minutes} min ${seconds} sec`;
-}
-
-export function getPredictionLabel(prediction: PredictionLabel): string {
-  return PREDICTION_LABELS[prediction];
-}
-
-export function buildResultSummary(result: AnalysisResult): string {
-  return `${result.caseReference}: ${getPredictionLabel(result.prediction)}. Clinical decision support only.`;
 }

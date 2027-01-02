@@ -1,75 +1,51 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import { FiCpu, FiRefreshCw } from "react-icons/fi";
+import { FiRefreshCw } from "react-icons/fi";
 
 import type { AiServiceStatusData } from "@/features/doctor/dashboard/types/dashboard.types";
 import { formatDateTime } from "@/features/doctor/dashboard/utils/dashboard.utils";
 
 interface AiServiceStatusProps {
   service: AiServiceStatusData;
+  /** False when the newest check got no answer, so the service may have changed. */
+  isCurrent: boolean;
   isRefreshing: boolean;
   onRefresh: () => void;
 }
 
 const statusConfig: Record<
   AiServiceStatusData["status"],
-  { label: string; dot: string; text: string; surface: string }
+  { label: string; dot: string }
 > = {
-  operational: {
-    label: "Operational",
-    dot: "bg-emerald-500",
-    text: "text-emerald-700 ",
-    surface: "bg-emerald-500/10",
-  },
-  degraded: {
-    label: "Degraded performance",
-    dot: "bg-amber-500",
-    text: "text-amber-800 ",
-    surface: "bg-amber-500/10",
-  },
-  offline: {
-    label: "Offline",
-    dot: "bg-destructive",
-    text: "text-destructive",
-    surface: "bg-destructive/10",
-  },
+  operational: { label: "Operational", dot: "bg-emerald-600" },
+  degraded: { label: "Degraded performance", dot: "bg-amber-500" },
+  offline: { label: "Offline", dot: "bg-destructive" },
 };
 
 export function AiServiceStatus({
   service,
+  isCurrent,
   isRefreshing,
   onRefresh,
 }: AiServiceStatusProps) {
-  const reduceMotion = useReducedMotion();
-  const config = statusConfig[service.status];
+  const config = isCurrent
+    ? statusConfig[service.status]
+    : { label: "Unknown", dot: "bg-muted-foreground" };
 
   return (
-    <motion.section
-      initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.25 }}
-      transition={{ duration: 0.35, delay: 0.05, ease: "easeOut" }}
-      className="rounded-xl border border-border bg-card p-5 shadow-sm"
+    <section
+      className="rounded-xl border border-border bg-card p-5"
       aria-labelledby="ai-status-heading"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2
-            id="ai-status-heading"
-            className="text-base font-semibold text-card-foreground"
-          >
-            AI service status
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Prediction service health and processing readiness.
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="ai-status-heading" className="text-lg font-semibold">
+          AI service status
+        </h2>
         <button
           type="button"
           onClick={onRefresh}
           disabled={isRefreshing}
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          className="-my-1 inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
           aria-label="Refresh AI service status"
         >
           <FiRefreshCw
@@ -82,44 +58,41 @@ export function AiServiceStatus({
           />
         </button>
       </div>
-
-      <div className={`mt-5 rounded-lg p-4 ${config.surface}`}>
-        <div className="flex items-center justify-between gap-3">
-          <span
-            className={`inline-flex items-center gap-2 text-sm font-semibold ${config.text}`}
-          >
+      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
+        <Item label="Status">
+          <span className="inline-flex items-center gap-2">
             <span
               aria-hidden="true"
-              className={`size-2.5 rounded-full ${config.dot}`}
+              className={`size-2.5 shrink-0 rounded-full ${config.dot}`}
             />
             {config.label}
           </span>
-          <FiCpu aria-hidden="true" className={`size-5 ${config.text}`} />
-        </div>
-      </div>
-
-      <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
-        <div>
-          <dt className="text-muted-foreground">Model</dt>
-          <dd className="mt-1 font-semibold text-card-foreground">
-            {service.modelVersion}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Latency</dt>
-          <dd className="mt-1 font-semibold text-card-foreground">
-            {service.latencyMs === null
-              ? "Unavailable"
-              : `${service.latencyMs} ms`}
-          </dd>
-        </div>
-        <div className="col-span-2">
-          <dt className="text-muted-foreground">Last checked</dt>
-          <dd className="mt-1 font-semibold text-card-foreground">
-            {formatDateTime(service.lastCheckedAt)}
-          </dd>
-        </div>
+        </Item>
+        <Item label="Model">{service.modelVersion ?? "Not reported"}</Item>
+        <Item label="Latency">
+          {service.latencyMs === null
+            ? "Not measured"
+            : `${service.latencyMs} ms`}
+        </Item>
+        <Item label="Last checked">
+          {formatDateTime(service.lastCheckedAt)}
+        </Item>
       </dl>
-    </motion.section>
+    </section>
+  );
+}
+
+function Item({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 font-semibold">{children}</dd>
+    </div>
   );
 }

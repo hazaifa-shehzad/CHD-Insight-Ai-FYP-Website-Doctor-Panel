@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FiAlertCircle, FiRefreshCw } from "react-icons/fi";
+import { FiRefreshCw } from "react-icons/fi";
 import { RetryAnalysisDialog } from "@/features/analyses/components/retry-analysis-dialog";
 import { useRetryAnalysis } from "@/features/analyses/hooks/use-retry-analysis";
 import type { Analysis } from "@/features/analyses/types/analysis.types";
@@ -12,10 +12,10 @@ interface AnalysisFailedStateProps {
 
 export function AnalysisFailedState({ analysis }: AnalysisFailedStateProps) {
   const [retryOpen, setRetryOpen] = useState(false);
-  const retryMutation = useRetryAnalysis();
+  const retryMutation = useRetryAnalysis(analysis);
 
   async function handleRetry(reason?: string) {
-    await retryMutation.mutateAsync({ analysisId: analysis.id, reason });
+    await retryMutation.submit(reason);
   }
 
   return (
@@ -25,28 +25,24 @@ export function AnalysisFailedState({ analysis }: AnalysisFailedStateProps) {
     >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
-            <FiAlertCircle className="size-5" aria-hidden="true" />
-          </span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.15em] text-destructive">
-              Processing stopped
-            </p>
-            <h2 id="analysis-failed-title" className="mt-1 text-xl font-semibold text-foreground">
+            <h2
+              id="analysis-failed-title"
+              className="mt-1 text-xl font-semibold text-foreground"
+            >
               The analysis could not be completed
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              {analysis.errorMessage ??
-                "A recoverable processing error occurred. The saved case inputs remain unchanged."}
+              Case {analysis.caseReference}, attempt {analysis.version}.{" "}
+              {analysis.canRetry
+                ? "Retry uses the original approved clinical and ultrasound snapshot."
+                : "Retry is unavailable. Check the latest attempt, inputs and research approval."}
             </p>
-            {analysis.errorCode ? (
-              <p className="mt-3 text-xs font-medium text-muted-foreground">
-                Reference: {analysis.errorCode}
-              </p>
-            ) : null}
           </div>
         </div>
-        {analysis.canRetry ? (
+        {analysis.canRetry &&
+        !retryMutation.busy &&
+        !retryMutation.coolingDown ? (
           <button
             type="button"
             onClick={() => setRetryOpen(true)}
@@ -58,12 +54,23 @@ export function AnalysisFailedState({ analysis }: AnalysisFailedStateProps) {
         ) : null}
       </div>
 
+      {retryMutation.error && (
+        <p role="alert" className="my-4">
+          {retryMutation.error}
+        </p>
+      )}
+      <a
+        className="mt-4 inline-block underline"
+        href={"/doctor/cases/" + analysis.caseId + "/analysis"}
+      >
+        Check latest case analyses
+      </a>
       <RetryAnalysisDialog
         open={retryOpen}
         onOpenChange={setRetryOpen}
         analysisId={analysis.id}
         onConfirm={handleRetry}
-        isSubmitting={retryMutation.isPending}
+        isSubmitting={retryMutation.busy}
       />
     </section>
   );

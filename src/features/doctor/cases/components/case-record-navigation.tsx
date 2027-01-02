@@ -44,11 +44,6 @@ export function CaseRecordNavigation({ caseId }: { caseId: string }) {
       activePath: `${base}/result`,
     },
     {
-      label: "Explainability",
-      href: `${base}/explainability`,
-      activePath: `${base}/explainability`,
-    },
-    {
       label: "Generated Reports",
       href: `${base}/reports`,
       activePath: `${base}/reports`,

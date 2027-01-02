@@ -3,23 +3,17 @@
 import {
   flexRender,
   getCoreRowModel,
-  getSortedRowModel,
-  type SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import { useMemo, useState } from "react";
-import {
-  HiChevronLeft,
-  HiChevronRight,
-  HiOutlineDocumentText,
-} from "react-icons/hi2";
+import { useMemo } from "react";
+import { HiChevronLeft, HiChevronRight } from "react-icons/hi2";
 
 import type { ReportListItem } from "../types/report.types";
 import { getReportColumns } from "./reports-table-columns";
 
 interface ReportsTableProps {
   reports: ReportListItem[];
-  onView: (reportId: string) => void;
+  detailsQuery: string;
   page: number;
   totalPages: number;
   onPageChange: (page: number) => void;
@@ -27,53 +21,26 @@ interface ReportsTableProps {
 
 export function ReportsTable({
   reports,
-  onView,
+  detailsQuery,
   page,
   totalPages,
   onPageChange,
 }: ReportsTableProps) {
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const columns = useMemo(() => getReportColumns({ onView }), [onView]);
+  const columns = useMemo(() => getReportColumns(detailsQuery), [detailsQuery]);
   const table = useReactTable({
     data: reports,
     columns,
-    state: { sorting },
-    onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
-
-  if (reports.length === 0) {
-    return (
-      <div className="rounded-xl border border-dashed border-border bg-card px-6 py-14 text-center">
-        <HiOutlineDocumentText
-          aria-hidden="true"
-          className="mx-auto size-9 text-muted-foreground"
-        />
-        <h2 className="mt-4 font-semibold text-foreground">
-          No reports generated yet.
-        </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Complete a case analysis and generate its report from the result page.
-        </p>
-        <a
-          href="/doctor/history"
-          className="mt-5 inline-flex min-h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground"
-        >
-          Open case history
-        </a>
-      </div>
-    );
-  }
 
   return (
     <section
-      aria-label="Clinical reports"
+      aria-label="Reports"
       className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
     >
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[860px] border-collapse text-left text-sm">
-          <thead className="border-b border-border bg-muted/55 text-xs uppercase tracking-wide text-muted-foreground">
+          <thead className="border-b border-border bg-muted/55 text-sm text-muted-foreground">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (

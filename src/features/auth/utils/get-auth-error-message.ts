@@ -1,94 +1,36 @@
-import axios from "axios";
-
 import { AUTH_MESSAGES } from "@/auth/constants/auth.constants";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-function extractMessage(payload: unknown): string | undefined {
-  if (!isRecord(payload)) {
-    return undefined;
-  }
-
-  const directMessage = payload.message;
-  if (typeof directMessage === "string" && directMessage.trim().length > 0) {
-    return directMessage.trim();
-  }
-
-  const errors = payload.errors;
-  if (Array.isArray(errors)) {
-    const firstMessage = errors.find(
-      (entry): entry is string =>
-        typeof entry === "string" && entry.trim().length > 0,
-    );
-
-    return firstMessage?.trim();
-  }
-
-  if (isRecord(errors)) {
-    for (const value of Object.values(errors)) {
-      if (typeof value === "string" && value.trim().length > 0) {
-        return value.trim();
-      }
-
-      if (Array.isArray(value)) {
-        const firstMessage = value.find(
-          (entry): entry is string =>
-            typeof entry === "string" && entry.trim().length > 0,
-        );
-
-        if (firstMessage) {
-          return firstMessage.trim();
-        }
-      }
-    }
-  }
-
-  return undefined;
-}
+import { ApiError } from "@/lib/api-error";
 
 export function getAuthErrorMessage(
   error: unknown,
-  fallback = AUTH_MESSAGES.genericError,
+  operation: "login" | "recovery" | "reset" | "change" = "login",
 ): string {
-  if (!axios.isAxiosError(error)) {
-    return error instanceof Error && error.message.trim().length > 0
-      ? error.message
-      : fallback;
-  }
+  if (!(error instanceof ApiError)) return AUTH_MESSAGES.genericError;
+  if(operation==="recovery" && error.status===503) return "Email recovery is unavailable. Contact your authorized support team.";
+  if(operation==="reset" && error.status===422) return AUTH_MESSAGES.invalidResetLink;
+  if(operation==="change" && error.status===401) return "Check your current password or sign in again.";
 
-  const serverMessage = extractMessage(error.response?.data);
-  if (serverMessage) {
-    return serverMessage;
-  }
-
-  if (error.code === "ECONNABORTED") {
-    return "The request timed out. Check your connection and try again.";
-  }
-
-  if (!error.response) {
-    return "Unable to reach the server. Check your connection and try again.";
-  }
-
-  switch (error.response.status) {
+  switch (error.status) {
     case 400:
       return "The submitted information is invalid. Review the form and try again.";
     case 401:
-      return "The email address or password is incorrect.";
+      // The server gives one answer for all of these, so an account is never revealed.
+      return "The email address or password is incorrect, or the account is not active.";
     case 403:
+      // Sign-in and recovery return this only for a page address the server does not trust.
+      if(operation!=="change") return "This page address is not allowed to sign in. Open the portal from its official address.";
       return "Your account does not have permission to perform this action.";
     case 404:
       return "The requested authentication service could not be found.";
     case 409:
       return "This request conflicts with the current account state.";
-    case 422:
-      return "Some information needs attention before you can continue.";
     case 429:
-      return "Too many attempts were made. Please wait before trying again.";
+      return error.retryAfterSeconds
+        ? `Too many attempts. Try again in ${error.retryAfterSeconds} seconds.`
+        : "Too many attempts were made. Please wait before trying again.";
     default:
-      return error.response.status >= 500
+      return error.status && error.status >= 500
         ? "The authentication service is temporarily unavailable. Please try again."
-        : fallback;
+        : error.message;
   }
 }

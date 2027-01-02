@@ -9,6 +9,7 @@ import {
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table";
+import Link from "next/link";
 import { type ChangeEvent, useMemo, useState } from "react";
 import {
   FiArrowDown,
@@ -20,6 +21,7 @@ import {
   FiSearch,
 } from "react-icons/fi";
 
+import { getAnalysisResultHref } from "@/features/analyses/utils/analysis-status.utils";
 import type {
   CasePrediction,
   CaseStatus,
@@ -27,7 +29,8 @@ import type {
 } from "@/features/doctor/dashboard/types/dashboard.types";
 import {
   formatCaseStatusLabel,
-  formatConfidence,
+  formatCaseScore,
+  formatPregnancyWeek,
   formatDateTime,
   formatPredictionLabel,
 } from "@/features/doctor/dashboard/utils/dashboard.utils";
@@ -41,38 +44,51 @@ interface RecentCasesTableProps {
 const columnHelper = createColumnHelper<RecentCase>();
 
 const predictionClasses: Record<CasePrediction, string> = {
-  chd: "border-destructive/25 bg-destructive/10 text-destructive",
-  "non-chd": "border-primary/25 bg-primary/10 text-primary",
-  pending:
-    "border-amber-500/30 bg-amber-500/10 text-amber-800 ",
+  chd: "bg-primary",
+  "non-chd": "bg-[var(--chart-other)]",
+  pending: "ring-2 ring-inset ring-[var(--chart-other)]",
 };
 
 const statusClasses: Record<CaseStatus, string> = {
-  completed: "bg-emerald-500",
-  ready_for_analysis: "bg-blue-500",
-  processing: "bg-sky-500",
-  draft: "bg-amber-500",
-  failed: "bg-destructive",
-  archived: "bg-slate-500",
+  completed: "text-foreground",
+  ready_for_analysis: "text-primary-strong",
+  processing: "text-primary-strong",
+  draft: "text-muted-foreground",
+  failed: "text-destructive",
+  archived: "text-muted-foreground",
 };
 
 function PredictionBadge({ prediction }: { prediction: CasePrediction }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${predictionClasses[prediction]}`}
-    >
+    <span className="inline-flex items-center gap-2 text-sm font-semibold text-card-foreground">
+      <span
+        aria-hidden="true"
+        className={`size-2.5 rounded-full ${predictionClasses[prediction]}`}
+      />
       {formatPredictionLabel(prediction)}
     </span>
   );
 }
 
+/** Opens the analysis that this prediction belongs to, not just the newest one. */
+function PredictionLink({ item }: { item: RecentCase }) {
+  const badge = <PredictionBadge prediction={item.prediction} />;
+  return item.analysisId ? (
+    <Link
+      href={getAnalysisResultHref(item.analysisId)}
+      aria-label={`${formatPredictionLabel(item.prediction)}: open the result of ${item.caseReference}`}
+      className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {badge}
+    </Link>
+  ) : (
+    badge
+  );
+}
+
 function StatusLabel({ status }: { status: CaseStatus }) {
   return (
-    <span className="inline-flex items-center gap-2 text-sm text-card-foreground">
-      <span
-        aria-hidden="true"
-        className={`size-2 rounded-full ${statusClasses[status]}`}
-      />
+    <span className={`text-sm ${statusClasses[status]}`}>
       {formatCaseStatusLabel(status)}
     </span>
   );
@@ -117,17 +133,17 @@ export function RecentCasesTable({
       }),
       columnHelper.accessor("gestationalAgeWeeks", {
         header: "Gestational age",
-        cell: ({ getValue }) => `${getValue()} weeks`,
+        cell: ({ getValue }) => formatPregnancyWeek(getValue()),
       }),
       columnHelper.accessor("prediction", {
         header: "Prediction",
-        cell: ({ getValue }) => <PredictionBadge prediction={getValue()} />,
+        cell: ({ row }) => <PredictionLink item={row.original} />,
       }),
-      columnHelper.accessor("confidence", {
-        header: "Confidence",
-        cell: ({ getValue }) => (
+      columnHelper.accessor("predictionScore", {
+        header: "Model score",
+        cell: ({ row }) => (
           <span className="font-medium text-card-foreground">
-            {formatConfidence(getValue())}
+            {formatCaseScore(row.original)}
           </span>
         ),
       }),
@@ -136,7 +152,7 @@ export function RecentCasesTable({
         cell: ({ getValue }) => <StatusLabel status={getValue()} />,
       }),
       columnHelper.accessor("submittedAt", {
-        header: "Submitted",
+        header: "Created",
         cell: ({ getValue }) => formatDateTime(getValue()),
       }),
       columnHelper.display({
@@ -190,19 +206,19 @@ export function RecentCasesTable({
 
   return (
     <section
-      className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+      className="overflow-hidden rounded-xl border border-border bg-card"
       aria-labelledby="recent-cases-heading"
     >
-      <div className="flex flex-col gap-4 border-b border-border p-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h2
             id="recent-cases-heading"
-            className="text-base font-semibold text-card-foreground"
+            className="text-lg font-semibold text-card-foreground"
           >
             Recent cases
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Review the latest prenatal screening submissions and AI results.
+            The newest cases of this period, up to five.
           </p>
         </div>
 
@@ -230,8 +246,8 @@ export function RecentCasesTable({
             >
               <option value="submittedAt:desc">Newest first</option>
               <option value="submittedAt:asc">Oldest first</option>
-              <option value="caseReference:asc">Case reference A–Z</option>
-              <option value="caseReference:desc">Case reference Z–A</option>
+              <option value="caseReference:asc">Case reference A to Z</option>
+              <option value="caseReference:desc">Case reference Z to A</option>
             </select>
             <FiChevronDown
               aria-hidden="true"
@@ -252,18 +268,20 @@ export function RecentCasesTable({
         <div className="px-5 py-12 text-center">
           <p className="font-medium text-card-foreground">No cases found</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Try a different case reference or prediction.
+            {cases.length === 0
+              ? "No cases were created in this period."
+              : "Try a different case reference or prediction."}
           </p>
         </div>
       ) : (
         <>
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[920px] border-collapse text-left text-sm">
-              <thead className="bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
+              <thead className="border-y border-border text-sm text-muted-foreground">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr key={headerGroup.id}>
                     {headerGroup.headers.map((header) => (
-                      <th key={header.id} className="px-5 py-3 font-semibold">
+                      <th key={header.id} className="px-5 py-3 font-medium">
                         {header.isPlaceholder ? null : header.column.getCanSort() ? (
                           <button
                             type="button"
@@ -275,9 +293,15 @@ export function RecentCasesTable({
                               header.getContext(),
                             )}
                             {header.column.getIsSorted() === "asc" ? (
-                              <FiArrowUp aria-hidden="true" className="size-3.5" />
+                              <FiArrowUp
+                                aria-hidden="true"
+                                className="size-3.5"
+                              />
                             ) : header.column.getIsSorted() === "desc" ? (
-                              <FiArrowDown aria-hidden="true" className="size-3.5" />
+                              <FiArrowDown
+                                aria-hidden="true"
+                                className="size-3.5"
+                              />
                             ) : null}
                           </button>
                         ) : (
@@ -293,13 +317,19 @@ export function RecentCasesTable({
               </thead>
               <tbody className="divide-y divide-border">
                 {pageRows.map((row) => (
-                  <tr key={row.id} className="transition-colors hover:bg-muted/35">
+                  <tr
+                    key={row.id}
+                    className="transition-colors hover:bg-muted/35"
+                  >
                     {row.getVisibleCells().map((cell) => (
                       <td
                         key={cell.id}
-                        className="whitespace-nowrap px-5 py-4 text-muted-foreground"
+                        className="whitespace-nowrap px-5 py-3 tabular-nums text-card-foreground"
                       >
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
+                        )}
                       </td>
                     ))}
                   </tr>
@@ -315,12 +345,13 @@ export function RecentCasesTable({
               return (
                 <article key={item.id} className="p-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-card-foreground">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-card-foreground wrap-anywhere">
                         {item.caseReference}
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {item.gestationalAgeWeeks} weeks gestation
+                        Gestational age:{" "}
+                        {formatPregnancyWeek(item.gestationalAgeWeeks)}
                       </p>
                     </div>
                     <button
@@ -333,18 +364,18 @@ export function RecentCasesTable({
                     </button>
                   </div>
                   <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <PredictionBadge prediction={item.prediction} />
+                    <PredictionLink item={item} />
                     <StatusLabel status={item.status} />
                   </div>
                   <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
                     <div>
-                      <dt className="text-muted-foreground">Confidence</dt>
+                      <dt className="text-muted-foreground">Model score</dt>
                       <dd className="mt-1 font-semibold text-card-foreground">
-                        {formatConfidence(item.confidence)}
+                        {formatCaseScore(item)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-muted-foreground">Submitted</dt>
+                      <dt className="text-muted-foreground">Created</dt>
                       <dd className="mt-1 font-semibold text-card-foreground">
                         {formatDateTime(item.submittedAt)}
                       </dd>
@@ -359,7 +390,7 @@ export function RecentCasesTable({
 
       <div className="flex flex-col gap-3 border-t border-border px-5 py-4 text-sm sm:flex-row sm:items-center sm:justify-between">
         <p className="text-muted-foreground">
-          Showing {pageRows.length} of {filteredCases.length} cases
+          Showing {pageRows.length} of {cases.length} recent cases
         </p>
         <div className="flex items-center gap-2">
           <button

@@ -1,241 +1,224 @@
-import axios from "axios";
-import { analysesApi } from "@/features/analyses/api/analyses.api";
-import { casesApi } from "@/features/cases/api/cases.api";
-import { getDoctorProfile } from "@/features/doctor/profile/api/profile.api";
-import { resultsApi } from "@/features/results/api/results.api";
-import { RESULT_DISCLAIMER } from "@/features/results/constants/result.constants";
-import { filterAndSortReports } from "../utils/report.utils";
+import { z } from "zod";
+
+import { downloadPrivateFile } from "@/features/doctor/case-files/utils/download-private-file";
+import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
+import { checkResponse } from "@/lib/api-response";
+import { DEFAULT_REPORT_FILTERS } from "../constants/report.constants";
 import type {
   DownloadedReport,
   GenerateReportInput,
   RegenerateReportInput,
   Report,
   ReportFilters,
+  ReportListItem,
   ReportsResponse,
 } from "../types/report.types";
 
-const reportsClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
-  timeout: 20_000,
-  withCredentials: true,
-  headers: { Accept: "application/json" },
+const text = z.string().min(1);
+const version = z.number().int().positive();
+const moment = z.iso.datetime({ offset: true });
+const score = z.number().min(0).max(1);
+
+const listItemSchema = z.object({
+  id: z.uuid(),
+  reportId: z.uuid(),
+  caseId: z.uuid(),
+  caseReference: text,
+  caseStatus: text,
+  analysisId: z.uuid(),
+  analysisVersion: version,
+  status: z.enum(["PROCESSING", "GENERATED", "FAILED"]),
+  result: z.enum(["CHD", "NON_CHD"]),
+  modelVersion: text,
+  reportVersion: version,
+  generatedAt: moment.nullable(),
+  // A report marked as a demonstration must never be shown as a patient report.
+  isDemonstration: z.literal(false).optional(),
 });
-const mockMode =
-  !process.env.NEXT_PUBLIC_API_BASE_URL ||
-  process.env.NEXT_PUBLIC_USE_MOCK_API === "true";
 
-const generatedReports = new Map<string, Report>();
+const reportsSchema = z.object({
+  items: z.array(listItemSchema),
+  total: z.number().int().nonnegative(),
+  page: version,
+  pageSize: version,
+  totalPages: z.number().int().nonnegative(),
+  modelVersions: z.array(z.string()),
+});
 
-const isNetworkUnavailable = (error: unknown) =>
-  axios.isAxiosError(error) && !error.response;
-
-async function withFallback<T>(
-  request: () => Promise<T>,
-  fallback: () => Promise<T>,
-): Promise<T> {
-  if (mockMode) return fallback();
-  try {
-    return await request();
-  } catch (error) {
-    if (!isNetworkUnavailable(error)) throw error;
-    return fallback();
-  }
-}
-
-const createReportId = (analysisId: string, version: number) =>
-  `RPT-${analysisId
-    .replace(/[^a-z0-9]/gi, "")
-    .slice(-8)
-    .toUpperCase()}-V${version}`;
-
-async function createReportFromAnalysis(
-  analysisId: string,
-  reportVersion: number,
-  generatedAt = new Date().toISOString(),
-): Promise<Report> {
-  const analysis = await analysesApi.getAnalysis(analysisId);
-  if (analysis.status !== "COMPLETED" || !analysis.completedAt) {
-    throw new Error("Reports can only be generated from a completed analysis.");
-  }
-
-  const snapshot = analysis.inputSnapshot;
-  if (
-    !snapshot ||
-    Object.keys(snapshot.clinicalValues).length === 0 ||
-    snapshot.ultrasoundImageIds.length === 0
-  ) {
-    throw new Error(
-      "The completed analysis does not have the required immutable clinical and ultrasound snapshot.",
+const reportSchema = listItemSchema
+  .extend({
+    status: z.literal("GENERATED"),
+    generatedAt: moment,
+    caseSummary: z.object({
+      caseId: z.uuid(),
+      caseReference: text,
+      analysisId: z.uuid(),
+      analysisVersion: version,
+      analysisCompletedAt: moment,
+      studyDate: z.iso.date(),
+      referringClinician: z.string(),
+      facility: z.string(),
+      authorizedDoctor: z.string(),
+    }),
+    clinicalSummary: z.object({
+      snapshotId: z.uuid(),
+      values: z.record(z.string(), z.unknown()),
+      imageIds: z.array(z.uuid()).min(1),
+    }),
+    predictionSummary: z.object({
+      label: z.enum(["CHD", "Non-CHD"]),
+      predictionScore: score,
+      selectedThreshold: score,
+      recommendedAction: text,
+    }),
+    explainabilitySummary: z.object({
+      narrative: z.string().nullish(),
+    }),
+    modelInformation: z.object({
+      modelName: text,
+      modelVersion: text,
+      clinicalPreprocessingVersion: text,
+      imagePreprocessingVersion: z.string().nullish(),
+      reportVersion: version,
+      generatedAt: moment,
+    }),
+    disclaimer: z.string().trim().min(1),
+  })
+  // Every part must describe the same report. The class is checked, never worked out.
+  .refine((report) => {
+    const { caseSummary, predictionSummary: prediction } = report;
+    const isChd = report.result === "CHD";
+    return (
+      report.id === report.reportId &&
+      caseSummary.caseId === report.caseId &&
+      caseSummary.caseReference === report.caseReference &&
+      caseSummary.analysisId === report.analysisId &&
+      caseSummary.analysisVersion === report.analysisVersion &&
+      report.modelInformation.modelVersion === report.modelVersion &&
+      report.modelInformation.reportVersion === report.reportVersion &&
+      isChd === (prediction.label === "CHD") &&
+      isChd === prediction.predictionScore >= prediction.selectedThreshold
     );
-  }
+  });
 
-  const [clinicalCase, result, profileResponse] = await Promise.all([
-    casesApi.getCase(analysis.caseId),
-    resultsApi.getResult(analysis.id),
-    getDoctorProfile(),
-  ]);
-  if (result.prediction !== "CHD" && result.prediction !== "NON_CHD") {
-    throw new Error("The analysis does not have a finalized binary result.");
-  }
+const invalidReport = () =>
+  new ApiError("invalid", "The server did not return a valid report.");
 
-  const authorizedDoctor = `${profileResponse.profile.firstName} ${profileResponse.profile.lastName}`;
-  const reportId = createReportId(analysis.id, reportVersion);
-  return {
-    id: reportId,
-    reportId,
-    caseId: clinicalCase.id,
-    caseReference: clinicalCase.caseReference,
-    caseStatus: clinicalCase.status,
-    analysisId: analysis.id,
-    analysisVersion: analysis.version ?? 1,
-    status: "GENERATED",
-    result: result.prediction,
-    modelVersion: result.model.version,
-    reportVersion,
-    generatedAt,
-    generatedBy: authorizedDoctor,
-    isDemonstration: result.isDemonstration === true,
-    caseSummary: {
-      caseId: clinicalCase.id,
-      caseReference: clinicalCase.caseReference,
-      analysisId: analysis.id,
-      analysisVersion: analysis.version ?? 1,
-      analysisCompletedAt: analysis.completedAt,
-      studyDate: clinicalCase.studyDate,
-      referringClinician: clinicalCase.referringClinician,
-      facility: clinicalCase.facility,
-      authorizedDoctor,
-    },
-    clinicalSummary: {
-      snapshotId: snapshot.id,
-      values: { ...snapshot.clinicalValues },
-      imageIds: [...snapshot.ultrasoundImageIds],
-    },
-    predictionSummary: {
-      label: result.prediction === "CHD" ? "CHD" : "Non-CHD",
-      confidence: result.confidence,
-      recommendedAction:
-        "Review this decision-support output together with the complete clinical assessment.",
-    },
-    explainabilitySummary: { narrative: result.explanationSummary },
-    modelInformation: {
-      modelName: result.model.name,
-      modelVersion: result.model.version,
-      clinicalPreprocessingVersion: result.model.preprocessingVersion,
-      imagePreprocessingVersion: snapshot.imagePreprocessingVersion,
-      reportVersion,
-      generatedAt,
-    },
-    disclaimer: RESULT_DISCLAIMER,
-  };
-}
+const readReport = (payload: unknown, matches: (r: Report) => boolean) => {
+  const report = checkResponse<Report>(
+    payload,
+    reportSchema,
+    invalidReport().message,
+  );
+  if (!matches(report)) throw invalidReport();
+  return report;
+};
 
-async function listMock(filters: ReportFilters): Promise<ReportsResponse> {
-  const reports = [...generatedReports.values()];
-  const items = filterAndSortReports(reports, filters);
-  const total = items.length;
-  const totalPages = Math.max(1, Math.ceil(total / filters.pageSize));
-  const page = Math.min(filters.page, totalPages);
-  return {
-    items: items.slice((page - 1) * filters.pageSize, page * filters.pageSize),
-    total,
-    page,
-    pageSize: filters.pageSize,
-    totalPages,
-    modelVersions: [...new Set(reports.map((report) => report.modelVersion))],
-  };
-}
-
-function createMockPdf(report: Report): Blob {
-  const text = `${report.reportId} ${report.caseReference} ${report.result} v${report.reportVersion}`;
-  const body = `BT /F1 12 Tf 72 720 Td (${text.replace(/[()]/g, "")}) Tj ET`;
-  const pdf = `%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length ${body.length}>>stream\n${body}\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF`;
-  return new Blob([pdf], { type: "application/pdf" });
-}
+const reportPath = (reportId: string) => `/reports/${z.uuid().parse(reportId)}`;
 
 export const reportsApi = {
-  list(filters: ReportFilters): Promise<ReportsResponse> {
-    return withFallback(
-      async () =>
-        (
-          await reportsClient.get<ReportsResponse>("/reports", {
-            params: filters,
-          })
-        ).data,
-      () => listMock(filters),
+  async list(
+    filters: ReportFilters,
+    signal?: AbortSignal,
+  ): Promise<ReportsResponse> {
+    const response = await apiClient.get<unknown>("/reports", {
+      params: filters,
+      signal,
+    });
+    const page = checkResponse<ReportsResponse>(
+      response.data,
+      reportsSchema,
+      "The server did not return a valid report list.",
+    );
+    const { caseId, analysisId } = filters;
+    if (
+      page.items.some(
+        (item) =>
+          (caseId && item.caseId !== caseId) ||
+          (analysisId && item.analysisId !== analysisId),
+      )
+    )
+      throw invalidReport();
+    return page;
+  },
+
+  /** The newest finished report of exactly this analysis, or null when it has none. */
+  async findLatest(
+    analysisId: string,
+    signal?: AbortSignal,
+  ): Promise<ReportListItem | null> {
+    const { items } = await reportsApi.list(
+      {
+        ...DEFAULT_REPORT_FILTERS,
+        status: "GENERATED",
+        analysisId: z.uuid().parse(analysisId),
+        pageSize: 100,
+      },
+      signal,
+    );
+    return items.reduce<ReportListItem | null>(
+      (latest, item) =>
+        latest && latest.reportVersion > item.reportVersion ? latest : item,
+      null,
     );
   },
 
-  getById(reportId: string): Promise<Report> {
-    return withFallback(
-      async () =>
-        (
-          await reportsClient.get<Report>(
-            `/reports/${encodeURIComponent(reportId)}`,
-          )
-        ).data,
-      async () => {
-        const report = generatedReports.get(reportId);
-        if (!report) throw new Error("The requested report was not found.");
-        return report;
-      },
+  async getById(reportId: string, signal?: AbortSignal): Promise<Report> {
+    const response = await apiClient.get<unknown>(reportPath(reportId), {
+      signal,
+    });
+    return readReport(response.data, ({ id }) => id === reportId);
+  },
+
+  /** The server answers 201 for a new report and 200 for one that already exists. */
+  async generate(
+    { analysisId }: GenerateReportInput,
+    signal?: AbortSignal,
+  ): Promise<{ report: Report; reused: boolean }> {
+    const response = await apiClient.post<unknown>(
+      "/reports",
+      { analysisId: z.uuid().parse(analysisId) },
+      { signal },
+    );
+    if (response.status !== 200 && response.status !== 201)
+      throw invalidReport();
+    const report = readReport(
+      response.data,
+      (item) => item.analysisId === analysisId,
+    );
+    return { report, reused: response.status === 200 };
+  },
+
+  async regenerate(
+    { reportId, analysisId, reason }: RegenerateReportInput,
+    signal?: AbortSignal,
+  ): Promise<Report> {
+    const response = await apiClient.post<unknown>(
+      `${reportPath(reportId)}/regenerate`,
+      { reason },
+      { signal },
+    );
+    return readReport(
+      response.data,
+      (item) => item.analysisId === analysisId && item.id !== reportId,
     );
   },
 
-  generate(input: GenerateReportInput): Promise<Report> {
-    return withFallback(
-      async () => (await reportsClient.post<Report>("/reports", input)).data,
-      async () => {
-        const existing = [...generatedReports.values()].find(
-          (report) => report.analysisId === input.analysisId,
-        );
-        if (existing) return existing;
-        const report = await createReportFromAnalysis(input.analysisId, 1);
-        generatedReports.set(report.reportId, report);
-        return report;
-      },
+  /** The PDF is made and stored by the server. It is never built in the browser. */
+  async download(
+    reportId: string,
+    signal?: AbortSignal,
+  ): Promise<DownloadedReport> {
+    const blob = await downloadPrivateFile(
+      `${reportPath(reportId)}/download`,
+      { mimeTypes: ["application/pdf"] },
+      signal,
     );
-  },
-
-  regenerate(input: RegenerateReportInput): Promise<Report> {
-    return withFallback(
-      async () =>
-        (
-          await reportsClient.post<Report>(
-            `/reports/${encodeURIComponent(input.reportId)}/regenerate`,
-            { reason: input.reason },
-          )
-        ).data,
-      async () => {
-        const source = generatedReports.get(input.reportId);
-        if (!source) throw new Error("The original report was not found.");
-        const report = await createReportFromAnalysis(
-          source.analysisId,
-          source.reportVersion + 1,
-        );
-        generatedReports.set(report.reportId, report);
-        return report;
-      },
-    );
-  },
-
-  download(reportId: string): Promise<DownloadedReport> {
-    return withFallback(
-      async () => {
-        const response = await reportsClient.get<Blob>(
-          `/reports/${encodeURIComponent(reportId)}/download`,
-          { responseType: "blob" },
-        );
-        return { blob: response.data, filename: `${reportId}.pdf` };
-      },
-      async () => {
-        const report = generatedReports.get(reportId);
-        if (!report) throw new Error("The report is not ready to download.");
-        return {
-          blob: createMockPdf(report),
-          filename: `CHD-Report-${report.caseReference}-V${report.reportVersion}.pdf`,
-        };
-      },
-    );
+    const start = await blob.slice(0, 5).text();
+    const end = await blob.slice(-1024).text();
+    if (start !== "%PDF-" || !end.trimEnd().endsWith("%%EOF"))
+      throw new ApiError("invalid", "The file could not be verified.");
+    return { blob, filename: `CHD-report-${reportId}.pdf` };
   },
 };

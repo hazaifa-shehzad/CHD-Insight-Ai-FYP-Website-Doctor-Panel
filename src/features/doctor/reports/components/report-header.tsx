@@ -1,4 +1,8 @@
+import Link from "next/link";
 import { HiArrowLeft } from "react-icons/hi2";
+
+import { getAnalysisResultHref } from "@/features/analyses/utils/analysis-status.utils";
+import { CASE_ROUTES } from "@/features/cases/constants/case.constants";
 import {
   getCaseStatusBadgeClasses,
   getCaseStatusLabel,
@@ -16,9 +20,14 @@ import { RegenerateReportDialog } from "./regenerate-report-dialog";
 interface ReportHeaderProps {
   report: Report;
   onBack: () => void;
+  onOpenReport: (reportId: string) => void;
 }
 
-export function ReportHeader({ report, onBack }: ReportHeaderProps) {
+export function ReportHeader({
+  report,
+  onBack,
+  onOpenReport,
+}: ReportHeaderProps) {
   return (
     <header className="space-y-4">
       <button
@@ -31,43 +40,55 @@ export function ReportHeader({ report, onBack }: ReportHeaderProps) {
       </button>
 
       <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-sm lg:flex-row lg:items-center lg:justify-between sm:p-6">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getReportStatusClassName(report.status)}`}
+              className={`inline-flex rounded-md px-2 py-1 text-xs font-semibold ${getReportStatusClassName(report.status)}`}
             >
               {getReportStatusLabel(report.status)}
             </span>
             <span className="text-sm text-muted-foreground">
-              Generated {formatReportDate(report.generatedAt)}
+              Version {report.reportVersion}, generated{" "}
+              {formatReportDate(report.generatedAt)}
             </span>
           </div>
           <h1 className="mt-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Decision-support report · {report.caseReference}
+            Research report
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            <span className="mr-2">Case reference {report.caseReference}</span>
+            <span className="mr-2 wrap-anywhere">
+              Case reference {report.caseReference}
+            </span>
             <span
-              className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
+              className={`inline-flex rounded-md px-2 py-1 text-xs font-semibold ${getCaseStatusBadgeClasses(
                 report.caseStatus,
               )}`}
             >
               {getCaseStatusLabel(report.caseStatus)}
             </span>
           </p>
-          {report.isDemonstration ? (
-            <p className="mt-2 text-sm font-medium text-amber-700 ">
-              Demonstration report
-            </p>
-          ) : null}
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-primary">
+            <Link
+              className="hover:underline"
+              href={getAnalysisResultHref(report.analysisId)}
+            >
+              View analysis result
+            </Link>
+            <Link
+              className="hover:underline"
+              href={CASE_ROUTES.details(report.caseId)}
+            >
+              Open case
+            </Link>
+          </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          {report.status === "GENERATED" ? (
-            <>
-              <RegenerateReportDialog reportId={report.id} />
-              <DownloadReportButton reportId={report.id} />
-            </>
-          ) : null}
+          <RegenerateReportDialog
+            key={report.id}
+            report={report}
+            onRegenerated={onOpenReport}
+          />
+          <DownloadReportButton reportId={report.id} />
         </div>
       </div>
     </header>

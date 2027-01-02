@@ -1,19 +1,11 @@
-import { RoutedExplainabilityScreen } from "@/components/routing/doctor-screen-adapters";
-import { CaseCompletedTab } from "@/features/doctor/cases/components/case-completed-tab";
+import { redirect } from "next/navigation";
 
+/** The model has no verified explanation yet, so old links open the result. */
 export default async function CaseExplainabilityPage({
   params,
 }: {
   params: Promise<{ caseId: string }>;
 }) {
   const { caseId } = await params;
-  return (
-    <CaseCompletedTab
-      caseId={caseId}
-      emptyTitle="No explainability record"
-      emptyDescription="Explainability becomes available with a completed analysis result."
-    >
-      <RoutedExplainabilityScreen analysisId={caseId} />
-    </CaseCompletedTab>
-  );
+  redirect(`/doctor/cases/${encodeURIComponent(caseId)}/result`);
 }

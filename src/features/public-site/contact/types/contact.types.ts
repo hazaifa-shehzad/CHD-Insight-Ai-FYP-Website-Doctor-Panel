@@ -35,7 +35,6 @@ export type ContactSubmissionPayload = ContactFormValues;
 export interface ContactSubmissionResponse {
   readonly referenceId: string;
   readonly submittedAt: string;
-  readonly delivery: "api" | "local";
   readonly message: string;
 }
 
@@ -43,5 +42,4 @@ export interface ContactChannel {
   readonly title: string;
   readonly description: string;
   readonly action: string;
-  readonly icon: "message" | "research" | "clinical" | "clock";
 }

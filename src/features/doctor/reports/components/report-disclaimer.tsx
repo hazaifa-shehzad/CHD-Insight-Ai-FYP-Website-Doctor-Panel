@@ -12,7 +12,7 @@ export function ReportDisclaimer({ text }: ReportDisclaimerProps) {
         className="mt-0.5 size-5 shrink-0"
       />
       <div>
-        <h2 className="font-semibold">Clinical disclaimer</h2>
+        <h2 className="font-semibold">Research limitations</h2>
         <p className="mt-1 opacity-90">{text}</p>
       </div>
     </aside>

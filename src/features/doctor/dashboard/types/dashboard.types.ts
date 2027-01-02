@@ -9,11 +9,10 @@ import type { CaseStatus } from "@/features/cases/types/case.types";
 
 export type AiServiceHealth = "operational" | "degraded" | "offline";
 
-export type MetricTone = "neutral" | "critical" | "positive" | "warning";
-
 export interface DashboardMetric {
   value: number;
-  changePercentage: number;
+  /** Null when there is nothing earlier to compare with. */
+  changePercentage: number | null;
   comparisonLabel: string;
 }
 
@@ -25,33 +24,40 @@ export interface DashboardMetrics {
 }
 
 export interface CaseTrendPoint {
+  /** A day in UTC, such as 2026-01-31. */
   date: string;
-  label: string;
   totalCases: number;
   chdCases: number;
   nonChdCases: number;
 }
 
-export interface ChartDistributionPoint {
-  key: string;
-  label: string;
+export interface CaseStatusPoint {
+  key: CaseStatus;
+  value: number;
+}
+
+/** The class names as the server stores them. */
+export interface PredictionDistributionPoint {
+  key: "CHD" | "Non_CHD";
   value: number;
 }
 
 export interface RecentCase {
   id: string;
   caseReference: string;
-  gestationalAgeWeeks: number;
+  gestationalAgeWeeks: number | null;
   submittedAt: string;
   prediction: CasePrediction;
-  confidence: number | null;
+  predictionScore?: number | null;
+  /** The analysis that the prediction and the score belong to. */
+  analysisId?: string | null;
   status: CaseStatus;
 }
 
 export interface AiServiceStatusData {
   status: AiServiceHealth;
   latencyMs: number | null;
-  modelVersion: string;
+  modelVersion: string | null;
   lastCheckedAt: string;
 }
 
@@ -60,8 +66,8 @@ export interface DoctorDashboardData {
   lastUpdatedAt: string;
   metrics: DashboardMetrics;
   caseTrend: CaseTrendPoint[];
-  predictionDistribution: ChartDistributionPoint[];
-  caseStatus: ChartDistributionPoint[];
+  predictionDistribution: PredictionDistributionPoint[];
+  caseStatus: CaseStatusPoint[];
   recentCases: RecentCase[];
   aiService: AiServiceStatusData;
 }
